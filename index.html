@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dibbs & Kiffy</title>
+<meta name="description" content="Dibbs & Kiffy LLC makes the Diffy Cast picture books and Diffy Lab, a science app for curious kids.">
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* VOICE occasion: a children's-book studio, warm and calm, bedtime rather than party
+   IDEA a picture-book endpaper at night: the whole Diffy Cast gathered on a moonlit hill
+   PICTURE full-width night scene, moon and stars, the 19 painted cast cut-outs standing along the hill
+   COLOUR deep purple night ground, soft cream ink, hot pink lead, ice blue support, gold for the moon and links
+   TYPE Lilita One display + Nunito text (the same faces as the Diffy Lab app, bundled, no outside requests)
+   LAYOUT laptop: nav, then the hill scene with the name in the sky's upper left; phone: name above, hill below, cast cropped to the middle */
+:root{color-scheme:dark;--night:#1c1030;--deep:#120a22;--cream:#fff4e6;--soft:#d9c9ec;--pink:#ff5fa8;--ice:#8fd8ff;--gold:#ffc94d;--card:#2a1846;--edge:#4a3270}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--night);color:var(--cream);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--gold)}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:'Lilita One',Fredoka,system-ui,sans-serif;font-weight:400;line-height:1.05;letter-spacing:-.01em;margin:0}
+h2{font-size:clamp(32px,4.4vw,48px)}
+h3{font-size:22px}
+.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+nav{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px max(5vw,16px)}
+.mark{display:flex;align-items:center;gap:10px;color:var(--cream);text-decoration:none;font-family:'Lilita One',sans-serif;font-size:22px}
+.mark i{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff7d6,var(--gold) 60%,#d89b1d);box-shadow:0 0 18px #ffc94d88}
+nav ul{display:flex;gap:clamp(12px,2.4vw,28px);list-style:none;margin:0;padding:0;flex-wrap:wrap}
+nav ul a{color:var(--cream);text-decoration:none;font-weight:800;font-size:16px}
+nav ul a:hover{color:var(--gold)}
+.hero{position:relative;min-height:clamp(560px,86vh,820px);background:linear-gradient(180deg,#0d0620 0%,#2b1452 55%,#4a2270 100%);overflow:hidden;display:grid;grid-template-rows:1fr auto}
+.sky{position:absolute;inset:0}
+.hero-text{position:relative;z-index:2;align-self:start;padding:clamp(110px,15vh,150px) max(5vw,16px) 0;max-width:640px}
+.hero h1{font-size:clamp(46px,7vw,84px)}
+.hero p{font-size:clamp(18px,1.8vw,21px);color:var(--soft);margin:16px 0 26px;max-width:30em}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:999px;font-weight:800;text-decoration:none;font-size:17px}
+.btn.p{background:var(--pink);color:#2a0a1d}
+.btn.s{border:2px solid var(--ice);color:var(--ice)}
+.btn:hover{filter:brightness(1.08)}
+.hill{position:relative;z-index:1;height:clamp(230px,30vw,330px)}
+.hill svg{position:absolute;inset:auto 0 0 0;width:100%;height:100%}
+.cast{position:absolute;left:0;right:0;bottom:clamp(36px,5vw,64px);display:flex;justify-content:center;align-items:flex-end;gap:clamp(2px,.6vw,10px);padding:0 2vw}
+.cast img{height:var(--h);width:auto;filter:drop-shadow(0 6px 6px #0008);transition:transform .2s}
+.cast img:hover{transform:translateY(-6px)}
+.series{background:var(--deep)}
+.series-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end;margin-bottom:36px}
+.series-head p{margin:0;color:var(--soft)}
+.kicker{color:var(--pink);font-weight:800;margin:0 0 10px}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:18px}
+.book{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:14px 16px;text-decoration:none;color:var(--cream)}
+.book:hover{border-color:var(--gold)}
+.book .por{height:96px;display:grid;place-items:end center;background:radial-gradient(circle at 50% 70%,#4a2a78,transparent 70%);border-radius:12px}
+.book .por img{max-height:96px;width:auto}
+.book b{display:block;font-size:17px;line-height:1.3}
+.book small{color:var(--gold);font-weight:800}
+.more{margin-top:22px;color:var(--soft)}
+.lab{background:linear-gradient(180deg,var(--night),#24123f)}
+.lab-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center}
+.phone{justify-self:center;width:min(100%,300px);aspect-ratio:9/16;border-radius:42px;background:#0c0618;border:10px solid #3b2560;display:grid;place-items:center;align-content:center;gap:14px;padding:24px;box-shadow:0 30px 60px -30px #000}
+.phone img{width:62%;border-radius:22%}
+.phone b{font-family:'Lilita One',sans-serif;font-size:28px}
+.phone span{color:var(--soft);font-size:14px;text-align:center}
+.labs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+.labs span{padding:6px 14px;border-radius:999px;background:#ffffff12;border:1px solid var(--edge);font-weight:800;font-size:15px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0 0;padding:0;list-style:none}
+.facts li{border-left:3px solid var(--ice);padding:4px 0 4px 14px;color:var(--soft)}
+.facts li b{color:var(--cream);display:block}
+.tag{display:inline-block;background:var(--gold);color:#2a1a00;font-weight:800;border-radius:999px;padding:4px 14px;font-size:15px;margin-bottom:14px}
+.about{background:var(--deep)}
+.about-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(28px,5vw,72px)}
+.about p{color:var(--soft)}
+.contact{background:var(--card);border:1px solid var(--edge);border-radius:22px;padding:26px}
+.contact a.mail{font-family:'Lilita One',sans-serif;font-size:clamp(22px,2.6vw,28px);text-decoration:none;overflow-wrap:anywhere}
+.contact dl{margin:18px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;color:var(--soft)}
+.contact dt{font-weight:800;color:var(--cream)}
+.contact dd{margin:0}
+footer{background:var(--deep);padding:26px max(5vw,16px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--soft);font-size:15px}
+footer a{color:var(--soft)}
+@media (max-width:760px){
+ .series-head,.lab-grid,.about-grid{grid-template-columns:minmax(0,1fr)}
+ .phone{width:min(56%,200px);border-radius:30px;border-width:8px}
+ .facts{grid-template-columns:minmax(0,1fr)}
+ .hero{min-height:0}
+ .hero-text{padding-top:96px}
+ .hill{height:clamp(170px,42vw,240px)}
+ nav ul{gap:14px}
+ .cast{justify-content:center;flex-wrap:nowrap}
+}
+@media (max-width:520px){nav ul a{font-size:15px}.mark span{display:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cast img{transition:none}}
+</style>
+</head>
+<body>
+<header class="hero" id="top">
+ <nav aria-label="Main">
+  <a class="mark" href="#top"><i aria-hidden="true"></i><span>Dibbs &amp; Kiffy</span></a>
+  <ul><li><a href="#books">Books</a></li><li><a href="#diffy-lab">Diffy Lab</a></li><li><a href="#contact">Contact</a></li></ul>
+ </nav>
+ <svg class="sky" id="sky" aria-hidden="true"></svg>
+ <div class="hero-text">
+  <h1>Stories and science for curious kids</h1>
+  <p>We make the Diffy Cast picture books and Diffy Lab, a science playground for phones and tablets. Gentle, true, and made at home by Dibbs and Kiffy.</p>
+  <div class="btns"><a class="btn p" href="#books">See the books</a><a class="btn s" href="#diffy-lab">Meet Diffy Lab</a></div>
+ </div>
+ <div class="hill">
+  <svg viewBox="0 0 1440 330" preserveAspectRatio="none" aria-hidden="true">
+   <path d="M0 150 C 260 70 520 60 760 92 S 1220 140 1440 96 L1440 330 L0 330Z" fill="#3a1c5e"/>
+   <path d="M0 210 C 300 150 600 140 860 168 S 1260 210 1440 180 L1440 330 L0 330Z" fill="#26113f"/>
+   <path d="M0 268 C 360 236 760 232 1100 250 S 1360 262 1440 256 L1440 330 L0 330Z" fill="#120a22"/>
+  </svg>
+  <div class="cast" id="cast" role="img" aria-label="The nineteen animals of the Diffy Cast standing together on a hill"></div>
+ </div>
+</header>
+
+<main>
+<section class="band series" id="books">
+ <div class="wrap">
+  <div class="series-head">
+   <div><p class="kicker">A Diffy Cast Book</p><h2>Picture books for the little moments that feel very big</h2></div>
+   <p>Meet the Diffy Cast, a lovable group of animal friends learning how to navigate the little moments that can feel very big. Every book stands on its own, so families can begin anywhere. Paperbacks for ages 4 to 8, written to be read aloud.</p>
+  </div>
+  <div class="books" id="books-list"></div>
+  <p class="more">Twenty-one stories in all, one for every member of the cast. New titles join Amazon as they're released; the newest are listed under <a href="https://www.amazon.com/s?k=%22A+Diffy+Cast+Book%22&amp;i=stripbooks">A Diffy Cast Book</a>.</p>
+ </div>
+</section>
+
+<section class="band lab" id="diffy-lab">
+ <div class="wrap lab-grid">
+  <div class="phone" aria-hidden="true"><img src="img/diffy-lab-icon.webp" alt=""><b>Diffy Lab</b><span>iPhone &amp; iPad</span></div>
+  <div>
+   <span class="tag">Coming soon to the App Store</span>
+   <h2>A science playground in your pocket</h2>
+   <p>Build real molecules from all 118 elements, steer lasers through lenses, shape sound, grow crystals, wire circuits, move air around a house and drop things on other worlds. Every experiment follows real science, with challenges, lessons and a penguin story that ties it all together.</p>
+   <div class="labs" aria-label="The eight labs"><span>Molecules</span><span>Light</span><span>Sound</span><span>Life</span><span>Crystals</span><span>Electricity</span><span>Airflow</span><span>Gravity</span></div>
+   <ul class="facts">
+    <li><b>Free to start</b>A starter kit in every lab, then one unlock for everything.</li>
+    <li><b>No ads, ever</b>And no accounts or logins.</li>
+    <li><b>Nothing collected</b>Progress stays on your device. <a href="privacy.html">Privacy policy</a></li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band about" id="contact">
+ <div class="wrap about-grid">
+  <div>
+   <h2>About us</h2>
+   <p>Dibbs &amp; Kiffy LLC is a small family studio. We write the stories, design the games and test everything at our own kitchen table.</p>
+   <p>We make things we'd be happy to hand to a child: honest about how the world works, kind about how it feels, and free of ads and tracking.</p>
+  </div>
+  <div class="contact">
+   <h3>Get in touch</h3>
+   <p style="margin:6px 0 12px">Questions about the books, the app, schools or press:</p>
+   <a class="mail" id="mail" href="mailto:hello@dibbsandkiffy.com">hello@dibbsandkiffy.com</a>
+   <dl><dt>Company</dt><dd>Dibbs &amp; Kiffy LLC</dd><dt>Books</dt><dd>Paperbacks on Amazon</dd><dt>App</dt><dd>Diffy Lab, iPhone &amp; iPad</dd></dl>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer><span>© <span id="yr">2026</span> Dibbs &amp; Kiffy LLC. All rights reserved.</span><span><a href="privacy.html">Diffy Lab privacy policy</a> · <a href="#contact">Contact</a></span></footer>
+
+<script>
+{
+ const CAST=[['loonie',.92],['dilly',.9],['rammy',.72],['winsock',.7],['tilly',.66],['biggle',.82],['snowie',.8],['junee',.64],['toonie',.66],['wally',.62],['flowie',.66],['bravie',.66],['lily',.64],['waffles',.68],['niffs',.74],['wiggles',.7],['doonie',.86],['cilly',.74],['beecee',.82]];
+ const NAMES={loonie:'Loonie',dilly:'Dilly',rammy:'Rammy',winsock:'Winsock',tilly:'Tilly',biggle:'Biggle',snowie:'Snowie',junee:'Junee',toonie:'Toonie',wally:'Wally',flowie:'Flowie',bravie:'Bravie',lily:'Lily',waffles:'Waffles',niffs:'Niffs',wiggles:'Wiggles',doonie:'Doonie',cilly:'Cilly',beecee:'Beecee'};
+ const cast=document.getElementById('cast');
+ const placeCast=()=>{const w=innerWidth,n=w<520?9:w<900?13:19,base=w<520?92:w<900?118:Math.min(150,w/11);
+  const mid=Math.floor(CAST.length/2),pick=CAST.slice(mid-Math.floor(n/2),mid-Math.floor(n/2)+n);
+  cast.innerHTML=pick.map(([k,s])=>`<img src="cast/${k}.webp" alt="" title="${NAMES[k]}" style="--h:${Math.round(base*s)}px">`).join('')};
+ placeCast();let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(placeCast,120)});
+
+ const sky=document.getElementById('sky');
+ const drawSky=()=>{const W=sky.clientWidth,H=sky.clientHeight;let r=7,st='';const rnd=()=>(r=r*16807%2147483647)/2147483647;
+  for(let i=0;i<Math.round(W*H/9000);i++){const x=rnd()*W,y=rnd()*H*.72,s=rnd();st+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(.6+s*1.4).toFixed(2)}" fill="${s>.85?'#8fd8ff':'#fff4e6'}" opacity="${(.35+s*.6).toFixed(2)}"/>`}
+  const mx=W*(W<700?.84:.78),my=W<700?H*.5:H*.24,mr=W<700?30:Math.max(38,Math.min(W,H)*.09);
+  sky.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  sky.innerHTML=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffc94d" stop-opacity=".45"/><stop offset="1" stop-color="#ffc94d" stop-opacity="0"/></radialGradient><radialGradient id="moon" cx=".38" cy=".38"><stop offset="0" stop-color="#fff7d6"/><stop offset="1" stop-color="#ffd36e"/></radialGradient></defs>${st}<circle cx="${mx}" cy="${my}" r="${mr*3.2}" fill="url(#glow)"/><circle cx="${mx}" cy="${my}" r="${mr}" fill="url(#moon)"/><circle cx="${mx-mr*.32}" cy="${my+mr*.18}" r="${mr*.14}" fill="#f1c25a" opacity=".55"/><circle cx="${mx+mr*.3}" cy="${my-mr*.3}" r="${mr*.09}" fill="#f1c25a" opacity=".5"/>`};
+ const ro=new ResizeObserver(drawSky);ro.observe(sky);
+
+ const BOOKS=[['winsock','Winsock & Flowie and the Missing Night Sound','B0HLY9T7ZR'],['waffles','Waffles and the Mountain of Golden Butter','B0HNNLTDZF'],['wally','Wally and the Full-Up Inn','B0HNLG8K6S'],['beecee','Beecee and the Voice at the Gate','B0HPCRLK5J'],['wiggles','Wiggles and the Loud Night','B0HQBTHHBN'],['cilly','Cilly and the Green Water','B0HQXTK5J2'],['dilly',"Dilly Doesn't Fit",'B0HRRKM47H']];
+ const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ document.getElementById('books-list').innerHTML=BOOKS.map(([k,t,a])=>`<a class="book" href="https://www.amazon.com/dp/${a}"><div class="por"><img src="cast/${k}.webp" alt="${esc(NAMES[k])}" loading="lazy"></div><div><b>${esc(t)}</b><small>Paperback on Amazon</small></div></a>`).join('');
+ document.getElementById('yr').textContent=new Date().getFullYear();
+}
+</script>
+</body>
+</html>
