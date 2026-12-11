@@ -49,7 +49,7 @@ nav ul a:hover{color:var(--gold)}
 .series-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end;margin-bottom:36px}
 .series-head p{margin:0;color:var(--soft)}
 .kicker{color:var(--pink);font-weight:800;margin:0 0 10px}
-.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:18px}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px}
 .book{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:14px 16px;text-decoration:none;color:var(--cream)}
 .book:hover{border-color:var(--gold)}
 .book .por{height:96px;display:grid;place-items:end center;background:radial-gradient(circle at 50% 70%,#4a2a78,transparent 70%);border-radius:12px}
@@ -129,9 +129,9 @@ footer a{color:var(--soft)}
 
 <section class="band lab" id="diffy-lab">
  <div class="wrap lab-grid">
-  <div class="phone" aria-hidden="true"><img src="img/diffy-lab-icon.webp" alt=""><b>Diffy Lab</b><span>iPhone &amp; iPad</span></div>
+  <div class="phone" aria-hidden="true"><img src="img/diffy-lab-icon.webp" alt=""><b>Diffy Lab</b><span>iPhone, iPad &amp; Android</span></div>
   <div>
-   <span class="tag">Coming soon to the App Store</span>
+   <span class="tag">Coming soon to the App Store and Google Play</span>
    <h2>A science playground in your pocket</h2>
    <p>Build real molecules from all 118 elements, steer lasers through lenses, shape sound, grow crystals, wire circuits, move air around a house and drop things on other worlds. Every experiment follows real science, with challenges, lessons and a penguin story that ties it all together.</p>
    <div class="labs" aria-label="The eight labs"><span>Molecules</span><span>Light</span><span>Sound</span><span>Life</span><span>Crystals</span><span>Electricity</span><span>Airflow</span><span>Gravity</span></div>
@@ -155,7 +155,7 @@ footer a{color:var(--soft)}
    <h3>Get in touch</h3>
    <p style="margin:6px 0 12px">Questions about the books, the app, schools or press:</p>
    <a class="mail" id="mail" href="mailto:hello@dibbsandkiffy.com">hello@dibbsandkiffy.com</a>
-   <dl><dt>Company</dt><dd>Dibbs &amp; Kiffy LLC</dd><dt>Books</dt><dd>Paperbacks on Amazon</dd><dt>App</dt><dd>Diffy Lab, iPhone &amp; iPad</dd></dl>
+   <dl><dt>Company</dt><dd>Dibbs &amp; Kiffy LLC</dd><dt>Books</dt><dd>Paperbacks on Amazon</dd><dt>App</dt><dd>Diffy Lab, iPhone, iPad &amp; Android</dd></dl>
   </div>
  </div>
 </section>
@@ -181,9 +181,9 @@ footer a{color:var(--soft)}
   sky.innerHTML=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffc94d" stop-opacity=".45"/><stop offset="1" stop-color="#ffc94d" stop-opacity="0"/></radialGradient><radialGradient id="moon" cx=".38" cy=".38"><stop offset="0" stop-color="#fff7d6"/><stop offset="1" stop-color="#ffd36e"/></radialGradient></defs>${st}<circle cx="${mx}" cy="${my}" r="${mr*3.2}" fill="url(#glow)"/><circle cx="${mx}" cy="${my}" r="${mr}" fill="url(#moon)"/><circle cx="${mx-mr*.32}" cy="${my+mr*.18}" r="${mr*.14}" fill="#f1c25a" opacity=".55"/><circle cx="${mx+mr*.3}" cy="${my-mr*.3}" r="${mr*.09}" fill="#f1c25a" opacity=".5"/>`};
  const ro=new ResizeObserver(drawSky);ro.observe(sky);
 
- const BOOKS=[['winsock','Winsock & Flowie and the Missing Night Sound','B0HLY9T7ZR'],['waffles','Waffles and the Mountain of Golden Butter','B0HNNLTDZF'],['wally','Wally and the Full-Up Inn','B0HNLG8K6S'],['beecee','Beecee and the Voice at the Gate','B0HPCRLK5J'],['wiggles','Wiggles and the Loud Night','B0HQBTHHBN'],['cilly','Cilly and the Green Water','B0HQXTK5J2'],['dilly',"Dilly Doesn't Fit",'B0HRRKM47H']];
+ const BOOKS=[['winsock','Winsock & Flowie and the Missing Night Sound','B0HLY9T7ZR'],['waffles','Waffles and the Mountain of Golden Butter','B0HNNLTDZF'],['wally','Wally and the Full-Up Inn','B0HNLG8K6S'],['beecee','Beecee and the Voice at the Gate','B0HPCRLK5J'],['wiggles','Wiggles and the Loud Night','B0HQBTHHBN'],['cilly','Cilly and the Green Water','B0HQXTK5J2'],['dilly',"Dilly Doesn't Fit",'B0HRRKM47H'],['flowie','Flowie and the Long Way Up','9798953062077'],['tilly','Tilly Cannot Wait','9798953062084']];
  const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- document.getElementById('books-list').innerHTML=BOOKS.map(([k,t,a])=>`<a class="book" href="https://www.amazon.com/dp/${a}"><div class="por"><img src="cast/${k}.webp" alt="${esc(NAMES[k])}" loading="lazy"></div><div><b>${esc(t)}</b><small>Paperback on Amazon</small></div></a>`).join('');
+ document.getElementById('books-list').innerHTML=BOOKS.map(([k,t,a])=>`<a class="book" href="${a.startsWith('B0')?'https://www.amazon.com/dp/'+a:'https://www.amazon.com/s?k='+a+'&i=stripbooks'}"><div class="por"><img src="cast/${k}.webp" alt="${esc(NAMES[k])}" loading="lazy"></div><div><b>${esc(t)}</b><small>Paperback on Amazon</small></div></a>`).join('');
  document.getElementById('yr').textContent=new Date().getFullYear();
 }
 </script>
