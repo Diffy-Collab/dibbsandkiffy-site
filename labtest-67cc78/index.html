@@ -371,7 +371,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.24';
+var APP_VERSION='0.25';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -6115,7 +6115,7 @@ Object.assign(TIC,{ahouse:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><p
 @keyframes tslide{from{opacity:0;transform:translateX(26px) scale(.9)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#tools.opening .tb{animation:none}}`;document.head.append(st)}
 const TOOL_PINS=new Set(['gplay','gpause','run','listen','undo','quiz','reset']);
-function toolsMenu(){const t=$('#tools');if(!t||t.querySelector('.ttog'))return;const open=PG.toolsOpen===undefined?innerWidth>=700:PG.toolsOpen!==0;t.classList.toggle('shut',!open);
+function toolsMenu(){const t=$('#tools');if(!t||t.querySelector('.ttog'))return;const open=PG.toolsOpen===undefined?(innerWidth>=700&&innerHeight>500):PG.toolsOpen!==0;t.classList.toggle('shut',!open);
  for(const b of t.querySelectorAll('.tb'))if(TOOL_PINS.has(b.dataset.t))b.classList.add('pin');
  const n=t.querySelectorAll('.tb:not(.pin)').length,lab=open?'Hide tools':`Tools (${n})`;const btn=document.createElement('button');btn.className='tb ttog';btn.dataset.t='ttog';btn.setAttribute('aria-label',lab);btn.dataset.tip=lab;btn.setAttribute('aria-expanded',open);
  btn.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 6l6 6-6 6"/></svg><span>${lab}</span>`;t.prepend(btn)}
@@ -6255,6 +6255,73 @@ window.__freeSet=on=>{const was=isFull();setFull(!!on);if(was===!!on)return;try{
 setTimeout(()=>{for(const lab of Object.keys(XHUB)){const k=freeX(lab);if(k)FREEX.add(k)}
  for(const k of Object.keys(XF)){const f=XF[k];if(typeof f!=='function'||k==='gearhub')continue;XF[k]=function(){if(!isFull()&&!FREEX.has(k)){upsell('experiments');return}return f.apply(this,arguments)}}},0);
 window.__free={isFull,setFull,FREEX:()=>[...FREEX],campFree:()=>CAMP.filter((c,i)=>freeCampOK(i)).length,campOK:i=>freeCampOK(i)};
+
+/* ===== Phone layout: give the board most of the screen on phones (portrait and landscape) ===== */
+(function(){
+const css=`
+html.ph body{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
+html.ph header.top{flex-wrap:nowrap!important;padding:4px 8px!important;gap:6px!important;align-items:center;min-height:0}
+html.ph .brand{gap:6px!important;flex:none}
+html.ph #bname{display:none!important}
+html.ph .brand>svg{width:30px!important;height:30px!important}
+html.ph .brand .campbtn{width:36px!important;height:36px!important;padding:0!important}
+html.ph .brand .campbtn svg{width:22px!important;height:22px!important}
+html.ph .brand .rwbtn{width:30px!important;height:30px!important}
+html.ph #modes{order:0!important;flex:1 1 auto!important;margin:0!important;padding:2px!important;border-radius:12px;min-width:0}
+html.ph #modes::before{top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/3)}
+html.ph #modes button{min-width:0!important;height:32px;padding:0 2px!important;font-size:13px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.ph #xp{padding:2px!important;flex:none}
+html.ph #xp .xpm{display:none!important}
+html.ph #xp svg{width:30px!important;height:30px!important}
+html.ph #phinfo{display:grid}
+#phinfo{display:none;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--edge);background:var(--glass);color:var(--ink);font:700 17px/1 Nunito,sans-serif;padding:0}
+html.ph.cardon #phinfo{background:var(--acc);color:#140a26}
+html.ph #card{display:none!important}
+html.ph.cardon #card{display:grid!important;position:fixed;z-index:40;top:calc(48px + env(safe-area-inset-top));left:8px;right:8px;margin:0;max-height:62vh;overflow:auto;box-shadow:0 18px 50px -10px #000}
+html.ph #card .mini{display:none}
+html.ph .trayw{margin-top:2px}
+html.ph #tray .ttabs{gap:4px!important;margin-bottom:4px!important;padding:0!important}
+html.ph #tray .ttabs button{font-size:12px!important;padding:3px 10px!important;min-height:0!important}
+html.ph #tray .chip{min-height:0!important;padding:4px 6px!important;font-size:11px!important;gap:2px!important}
+html.ph #tray .chip .ic{width:26px!important;height:26px!important;font-size:12px!important}
+html.ph footer{padding:0 6px 4px!important}
+html.ph [data-app=lab] #labs, html.ph #labs{padding:4px 4px calc(4px + env(safe-area-inset-bottom))!important;gap:2px!important}
+html.ph #labs button{min-height:44px!important;padding:2px!important}
+html.ph #labs button span{display:none!important}
+html.ph #labs button svg{width:24px!important;height:24px!important}
+html.ph #stage{margin-left:6px!important;margin-right:6px!important}
+/* landscape: labs move to a thin rail on the left */
+html.phl body{grid-template-columns:52px minmax(0,1fr)!important;grid-template-areas:"rail top" "rail card" "rail stage" "rail tray"!important;padding-bottom:0!important}
+html.phl #labs{position:static!important;grid-area:rail;flex-direction:column!important;justify-content:flex-start!important;align-items:center;overflow-y:auto;border-top:0!important;border-right:1px solid var(--line);padding:4px 2px!important;background:rgba(8,4,18,.5)!important}
+html.phl #labs button{flex:none!important;width:44px;min-height:38px!important;max-width:none}
+html.phl #tray .chip span:not(.ic){display:none}
+html.phl #tray .ttabs{float:left;margin:0 6px 0 0!important}
+html.ph footer{margin-top:4px!important}
+html.ph #tray{padding:4px 8px!important;min-height:0!important}
+html.phl #tray .tg{padding:0!important}
+html.phl #tray .chip{padding:3px 5px!important}
+`;
+const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+const b=document.createElement('button');b.id='phinfo';b.type='button';b.textContent='i';b.setAttribute('aria-label','Show the lab card');b.title='Lab card: goals, tips and campaign';
+const top=document.querySelector('header.top');if(top)top.insertBefore(b,document.getElementById('xp')||null);
+b.addEventListener('click',e=>{e.stopPropagation();document.documentElement.classList.toggle('cardon')});
+document.addEventListener('click',e=>{const h=document.documentElement;if(!h.classList.contains('cardon'))return;if(e.target.closest('#card,#phinfo'))return;h.classList.remove('cardon')},true);
+const mq=()=>{const w=innerWidth,h=innerHeight,r=document.documentElement;const ph=w<=560||h<=500;r.classList.toggle('ph',ph);r.classList.toggle('phl',ph&&h<=500&&w>h)};
+mq();addEventListener('resize',mq);addEventListener('orientationchange',()=>setTimeout(mq,200));
+})();
+
+/* ===== iPhone sound: unlock audio on the first touch and play even with the silent switch on ===== */
+(function(){
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+let done=false;
+const unlock=()=>{
+  try{const ctxs=[window.XF&&XF._ac,S&&S.listen&&S.listen.ac,S&&S.eaudio&&S.eaudio.ac];ctxs.forEach(c=>{if(c&&c.state==='suspended')c.resume()})}catch(e){}
+  if(done)return;done=true;
+  try{const a=new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAACAgICA');a.loop=true;a.volume=0.01;a.setAttribute('playsinline','');a.play().catch(()=>{});window.__iosKeep=a}catch(e){}
+};
+['touchend','pointerup','click','keydown'].forEach(t=>addEventListener(t,unlock,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)unlock()});
+})();
 
 function openBasics(){const list=BASICS[S.lab]||[];openOv(`${L().name}: the basics`,`<p class="cu">Start here! These cards explain the big ideas behind this lab in plain words. Then try the lessons in Learn.</p><div class="bas">${list.map(([t,sv,b],i)=>{const sf=/safety/i.test(t);return `<article${sf?' class="safecard"':''}><div class="bimg">${sv}</div><div>${sf?'<span class="sftag">🛟 Safety card</span>':''}<h3><small>${i+1}</small> ${esc(t)}</h3><p>${b}</p></div></article>`}).join('')}</div>`);PG.basics=PG.basics||{};if(!PG.basics[S.lab]){PG.basics[S.lab]=1;saveP();addXP(5)}}
 
