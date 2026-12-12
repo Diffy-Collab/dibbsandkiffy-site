@@ -377,7 +377,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.39';
+var APP_VERSION='0.40';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -7144,7 +7144,7 @@ function trGuide(focus){const card=(k,s_)=>`<div id="aqg-${k}" style="padding:8p
 /* ===== AQUARIUM v2: content (register, challenges, lessons, basics, trivia, experiments, gear, links, campaign) ===== */
 ALLLABS.aqua=aqua;if(APP!=='words')LABS.aqua=aqua;S.lvl.aqua=S.lvl.aqua||0;S.les.aqua=S.les.aqua||0;LCOLR.aqua='#4fc3ff';
 {const nav=$('#labs');if(nav&&!nav.querySelector('[data-lab=aqua]')){const b=document.createElement('button');b.dataset.lab='aqua';b.setAttribute('aria-pressed','false');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-4.5 8-6 12-3l4-3v12l-4-3c-4 3-9 1.5-12-3z"/><circle cx="8" cy="11" r=".8" fill="currentColor"/></svg><span>Aquarium</span>';nav.append(b)}}
-{const st=document.createElement('style');st.textContent='body[data-lab=aqua]{--acc:#4fc3ff}html.phl #tray .chip span.aic{display:inline!important}html.ph #tray .chip span.aic{font-size:18px!important}';document.head.append(st)}
+{const st=document.createElement('style');st.textContent='body[data-lab=aqua]{--acc:#4fc3ff}html.phl #tray .chip span.aic{display:inline!important}html.ph #tray .chip span.aic{font-size:18px!important}html.ph #tray .chip img.aic{width:32px!important;height:22px!important}';document.head.append(st)}
 try{if(PAR.labs&&PAR.labs.aqua==null)PAR.labs.aqua=true;applyParent()}catch(e){}
 try{boardLoadAll()}catch(e){}
 const aqValid=t=>!!(t&&t.ver===2&&t.cfg&&t.w&&typeof t.w.food==='object'&&Array.isArray(t.hosp));
@@ -7491,6 +7491,13 @@ BADGES.push(['btank','aqua','🐟','Fishkeeper','Keep 6 animals alive in the tan
 setInterval(()=>{try{if(S.lab==='aqua'&&TKS&&!TKS.cfg.terra&&tkAnimals().filter(a=>a.hp>.5).length>=6&&TKS.day>1&&!PG.tkKeep){PG.tkKeep=1;saveP();checkBadges()}}catch(e){}},4000);
 {const ORD=['mol','cry','elec','light','sound','air','grav','life','aqua','pipe'];const nav=$('#labs');if(nav){const bs=[...nav.querySelectorAll('button[data-lab]')];bs.sort((x,y)=>{const i=ORD.indexOf(x.dataset.lab),j=ORD.indexOf(y.dataset.lab);return(i<0?99:i)-(j<0?99:j)});bs.forEach(b=>nav.append(b))}}
 window.__tk=()=>TKS;window.__aqTest=m=>{if(m==='f'){tkReset();tkStarter()}else if(m==='s'){tkReset(null,{salt:1});tkStarter()}else{tkReset(null,{terra:1,clim:m});trStarter()}};window.__tkx={tkObjs,tkMk,tkMove,tkStep,tkAnimals,aqTox,aqSalC,aqFlow,aqIssues,AQCH,trAnimals,aqPlants,aqCorals};
+/* ---------- tray icons drawn with the in-game painters (no more emoji stand-ins) ---------- */
+const AQICON={};
+function aqMakeIcon(k){if(AQICON[k]!==undefined)return AQICON[k];AQICON[k]=null;try{if(!TKS||TKS.cfg.terra||!W)return null;const cor=!!CORAL[k],s_=ASP[k]||(cor?{inv:1}:null);if(!s_)return null;
+ const BW=96,BH=64,[L]=FSH[s_.shape]||[22,9],f=cor?2:s_.inv?3.2:Math.min(2.6,70/L),o={type:'tk',k,x:BW/2/f,y:(cor?BH-6:BH/2+(s_.inv?6:0))/f,vx:1,hp:1,sz:1,g:k==='guppy'?{col:0,air:0}:undefined,born:TKS.day,dummy:1};
+ const sel=S.sel;S.sel=null;g.save();g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,BW,BH);g.setTransform(DPR*f,0,0,DPR*f,0,0);tkDrawObj(o,0,-999,(BH-2)/f);g.restore();S.sel=sel;
+ const c=document.createElement('canvas');c.width=BW*2;c.height=BH*2;c.getContext('2d').drawImage(cv,0,0,BW*DPR,BH*DPR,0,0,BW*2,BH*2);AQICON[k]=c.toDataURL('image/png');S.dirty=true}catch(e){AQICON[k]=null}return AQICON[k]}
+{const t0=aqTrayList;aqTrayList=function(){const L=t0();if(!TKS||TKS.cfg.terra)return L;return L.map(it=>{if(!ASP[it.k]&&!CORAL[it.k])return it;const u=aqMakeIcon(it.k);return u?{...it,ic:`<img class="aic" src="${u}" alt="" style="width:44px;height:30px;object-fit:contain">`}:it})}}
 
 function openBasics(){const list=BASICS[S.lab]||[];openOv(`${L().name}: the basics`,`<p class="cu">Start here! These cards explain the big ideas behind this lab in plain words. Then try the lessons in Learn.</p><div class="bas">${list.map(([t,sv,b],i)=>{const sf=/safety/i.test(t);return `<article${sf?' class="safecard"':''}><div class="bimg">${sv}</div><div>${sf?'<span class="sftag">🛟 Safety card</span>':''}<h3><small>${i+1}</small> ${esc(t)}</h3><p>${b}</p></div></article>`}).join('')}</div>`);PG.basics=PG.basics||{};if(!PG.basics[S.lab]){PG.basics[S.lab]=1;saveP();addXP(5)}}
 
