@@ -371,7 +371,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.25';
+var APP_VERSION='0.26';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -1835,7 +1835,7 @@ function soundOverlay(){if(S.medium==='water'){g.fillStyle='rgba(30,90,200,.12)'
   if((S.wgraph||'total')==='each')fs.forEach((f,k)=>{g.fillStyle=cols[k%5];g.fillText(f+' Hz',px+pw-48,py+14+k*12)})}
 function echoAt(m){const ws=swalls(),src=sources(ws);let dir=null,best=null;for(const q of src){if(q.s.type!=='spk')continue;const d=Math.hypot(m.x-q.x,m.y-q.y);if(!q.w){if(!dir||d<dir)dir=d}else{const h=segHit(q.x,q.y,m.x,m.y,q.w);if(!h||q.gn<.3)continue;if(!best||d<best.d)best={d,g:q.gn}}}if(dir==null||!best)return null;return{ms:Math.round((best.d-dir)*100/VS())/10,gain:best.g}}
 function reverbWord(){const ws=swalls().filter(w=>w.rf!=null);if(!ws.length)return'no walls: no echoes';const r=ws.reduce((s_,w)=>s_+w.rf,0)/ws.length;return r>.8?'very echoey (long reverb)':r>.5?'some echo':r>.25?'cozy':'dead quiet (like a studio)'}
-const INST=[['sine','Pure tone'],['triangle','Flute'],['square','Clarinet'],['sawtooth','Violin']];S.inst=0;
+const INST=[['sine','Pure tone'],['triangle','Flute'],['square','Clarinet'],['sawtooth','Violin']];const INSTWHY=['Just one pitch, with no overtones.','Mostly one pitch, plus a soft breathy hiss.','Only the odd overtones, which makes it sound hollow and woody.','Lots of overtones, shaped by its wooden body.'];S.inst=0;
 const ROOMS={hall:['Concert hall','Big room, hard walls: long, rich echoes. Great for orchestras.'],studio:['Recording studio','Foam everywhere: no echoes, just the pure sound.'],car:['🚙 Simple car','Small and full of soft seats: speakers close to your ears.',1],bedroom:['Bedroom','Carpet, a bed and a bookshelf soften the sound.'],theater:['Home theater','Speakers around the sofa, plus a subwoofer.'],gym:['Gym','Huge and hard: shouting echoes everywhere.'],sedan:['🚗 Sedan','Door speakers, dash tweeters, a subwoofer in the trunk, and road noise rumbling through the doors.',1],truck:['🛻 Pickup truck','A tiny cab: the subwoofer hides behind the seat.',1],van:['🚐 Minivan','Three rows of seats and six speakers. Can the back row hear?',1],bus:['🚌 School bus','Long and full of hard windows: echoes bounce down the aisle.',1],race:['🏎 Race car','A screaming engine right behind the driver. Where’s the quietest spot?',1]};
 function buildRoom(k){clearScene();const w=W,h=H,wall=(m,x,y,L,a)=>place(m,x,y,{L,a:a*D2R});const box=(m,x0,y0,x1,y1)=>{wall(m,(x0+x1)/2,y0,(x1-x0)*w/2,0);wall(m,(x0+x1)/2,y1,(x1-x0)*w/2,0);wall(m,x0,(y0+y1)/2,(y1-y0)*h/2,90);wall(m,x1,(y0+y1)/2,(y1-y0)*h/2,90)};
   if(k==='hall'){S.floor='wood';box('brick',.06,.08,.94,.92);place('speaker',.2,.5);place('speaker',.2,.3);place('mic',.75,.5);place('mic',.85,.25)}
@@ -2031,9 +2031,28 @@ const sound={name:'Sound',tip:'Speakers send out sound waves: orange is squeezed
 {const ord=['field','cancel','anc','glass','library','car','theater','hall','studio','engineer'];for(let t=0;t<20;t++)ord.forEach(k=>sound.ch.push({gen:1,tpl:k,tier:t,setup(){genSound(this)}}));
  for(let t=0;t<12;t++){const v=t%3;sound.ch.push({gen:1,tpl:'museum',tier:t,req:[['foam'],['dglaze'],['neo']][v],setup(){if(lockedEx(this))return;genSound(this)}})}}
 sound.sections=()=>[['Classics',0,5],...DIFF.map((d,i)=>[d,5+i*10,15+i*10]),['Museum exhibits (need your inventions)',205,217]];
-function audioUpdate(){const A=S.listen;if(!A)return;const m=mics()[0],pf=m&&m.lv&&m.lv.pf||{};
-  for(const f in A.osc)if(!(f in pf))A.osc[f].g.gain.setTargetAtTime(0,A.ac.currentTime,.05);
-  for(const f in pf){let o=A.osc[f];if(!o){const osc=A.ac.createOscillator(),gn=A.ac.createGain();osc.type=INST[S.inst][0];osc.frequency.value=+f;gn.gain.value=0;osc.connect(gn).connect(A.ac.destination);osc.start();o=A.osc[f]={osc,g:gn}}o.g.gain.setTargetAtTime(Math.min(.22,pf[f]/100*.16),A.ac.currentTime,.05)}}
+/* instrument voices: overtone recipes + body filters + vibrato + breath/bow noise */
+const VOX={
+ triangle:{h:[1,.42,.16,.09,.05,.025,.012],att:.09,lvl:1.15,vib:[5.2,.0045,.35],noise:.05,nf:1,nq:6,flt:[['lowpass',5200,.7]]},
+ square:{h:[1,.04,.78,.03,.52,.03,.36,.02,.22,.015,.13,.01,.08,.006,.05],att:.045,lvl:.95,vib:[4.6,.0012,.5],noise:.012,nf:3,nq:2,flt:[['lowpass',3600,.8],['peaking',1500,1.2,3]]},
+ sawtooth:{h:[1,.78,.62,.52,.55,.38,.33,.28,.23,.2,.17,.14,.12,.1,.09,.08,.07,.06,.05,.045],att:.14,lvl:.82,vib:[5.8,.006,.3],noise:.018,nf:6,nq:.7,flt:[['peaking',290,1.4,5],['peaking',520,1.6,3],['peaking',2900,1.1,6],['lowpass',7000,.7]]}
+};
+function voxWave(A,id){A.waves=A.waves||{};if(!A.waves[id]){const h=VOX[id].h,re=new Float32Array(h.length+1),im=new Float32Array(h.length+1);h.forEach((a,i)=>im[i+1]=a);A.waves[id]=A.ac.createPeriodicWave(re,im)}return A.waves[id]}
+function voxNoise(A){if(!A.nbuf){const n=A.ac.sampleRate*2,b=A.ac.createBuffer(1,n,A.ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;A.nbuf=b}return A.nbuf}
+function mkVoice(A,f){const ac=A.ac,id=INST[S.inst][0],P=VOX[id],t=ac.currentTime,out=ac.createGain(),parts=[];out.gain.value=0;out.connect(ac.destination);
+  const osc=ac.createOscillator();osc.frequency.value=f;parts.push(osc);
+  if(!P){osc.type='sine';osc.connect(out);osc.start();return{osc,g:out,att:.05,lvl:1,born:t,parts}}
+  osc.setPeriodicWave(voxWave(A,id));let node=osc;
+  P.flt.forEach(([ty,fr,q,gn])=>{const b=ac.createBiquadFilter();b.type=ty;b.frequency.value=fr;b.Q.value=q;if(gn)b.gain.value=gn;node.connect(b);node=b});
+  node.connect(out);
+  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=P.vib[0]*(0.95+Math.random()*.1);lg.gain.value=0;lg.gain.setTargetAtTime(f*P.vib[1],t+P.vib[2],.25);lfo.connect(lg).connect(osc.frequency);lfo.start();parts.push(lfo);
+  if(P.noise){const ns=ac.createBufferSource();ns.buffer=voxNoise(A);ns.loop=true;ns.loopStart=Math.random();const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=Math.min(12000,f*P.nf);bp.Q.value=P.nq;const ng=ac.createGain();ng.gain.value=P.noise;ns.connect(bp).connect(ng).connect(out);ns.start(t,Math.random());parts.push(ns)}
+  osc.start();return{osc,g:out,att:P.att,lvl:P.lvl,born:t,parts}}
+function stopVoice(o,ac){try{o.g.gain.setTargetAtTime(0,ac.currentTime,.04);o.parts.forEach(n=>n.stop(ac.currentTime+.3))}catch(e){}}
+function voicesReset(){const A=S.listen;if(!A)return;for(const f in A.osc)stopVoice(A.osc[f],A.ac);A.osc={}}
+function audioUpdate(){const A=S.listen;if(!A)return;const m=mics()[0],pf=m&&m.lv&&m.lv.pf||{},now=A.ac.currentTime;
+  for(const f in A.osc)if(!(f in pf))A.osc[f].g.gain.setTargetAtTime(0,now,.06);
+  for(const f in pf){let o=A.osc[f];if(!o)o=A.osc[f]=mkVoice(A,+f);const tc=now-o.born<.5?o.att:.05;o.g.gain.setTargetAtTime(Math.min(.22,pf[f]/100*.16)*o.lvl,now,tc)}}
 function audioOff(){if(S.listen){try{S.listen.ac.close()}catch(e){}S.listen=null}if(S.eaudio){try{S.eaudio.ac.close()}catch(e){}S.eaudio=null}}
 
 /* ================= WORDS ================= */
@@ -6385,7 +6404,7 @@ tools.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retu
   else if(t==='quiz'){if(S.quiz)quizExit();else quizStart()}
   else if(t==='museum')openMuseum();
   else if(t==='room')openRooms();
-  else if(t==='inst'){S.inst=(S.inst+1)%INST.length;track('inst_'+S.inst);if(S.listen){try{for(const f in S.listen.osc)S.listen.osc[f].osc.type=INST[S.inst][0];S.listen.ac.resume&&S.listen.ac.resume()}catch(err){}toast('Now playing: '+INST[S.inst][1].toLowerCase())}else toast('Sound: '+INST[S.inst][1]+'. Tap Listen to hear it.');buildTools()}
+  else if(t==='inst'){S.inst=(S.inst+1)%INST.length;track('inst_'+S.inst);if(S.listen){try{voicesReset();S.listen.ac.resume&&S.listen.ac.resume()}catch(err){}toast('Now playing: '+INST[S.inst][1].toLowerCase()+'. '+INSTWHY[S.inst])}else toast(INST[S.inst][1]+'. '+INSTWHY[S.inst]+' Tap Listen to hear it.');buildTools()}
   else if(t==='m3d')open3D();
   else if(t==='react')react();
   else if(t==='charge'){S.charges=!S.charges;buildTools();if(S.charges)toast('Red δ− atoms pull electrons closer; blue δ+ atoms give them up')}
