@@ -377,7 +377,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.38';
+var APP_VERSION='0.39';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -6626,7 +6626,7 @@ const aqIsAnimal=o=>o&&o.type==='tk'&&!!ASP[aqKey(o)];
 let TKS=null;
 function aqNew(cfg){const c={name:'My tank',gal:20,salt:0,sub:'gravel',bg:'black',quar:1,cond:1,mix:1,...(cfg||{})};if(cfg&&cfg.salt&&!cfg.sub)c.sub='arag';if(cfg&&cfg.salt&&!cfg.bg)c.bg='sky';
  const s=c.salt;return{cfg:c,w:{T:s?25:22,O2:s?6.8:8,NH3:0,NO2:0,NO3:s?2:4,pH:s?8.2:7.4,KH:s?8.5:7,Ca:s?420:40,sal:s?34:0,lvl:1,Cl:0,Cu:0,ab:0,algae:.02,cloud:0,food:{flake:0,pellet:0,wafer:0,frozen:0},b1:.02,b2:.01},
-  day:0,t:.3,spd:1,hist:[],deaths:0,bornN:0,frogsOut:0,foodSel:s?'frozen':'flake',hosp:[],frags:0,Tlog:[]}}
+  ver:2,day:0,t:.3,spd:1,hist:[],deaths:0,bornN:0,frogsOut:0,foodSel:s?'frozen':'flake',hosp:[],frags:0,Tlog:[]}}
 function tkReset(over,cfg){TKS=aqNew(cfg);if(over)Object.assign(TKS.w,over);return TKS}
 function tkNew(){return aqNew()}
 const aqFV=()=>20/((TKS&&TKS.cfg.gal)||20),aqSalt=()=>!!(TKS&&TKS.cfg.salt);
@@ -6932,7 +6932,7 @@ function tkMove(dt){const wl=tkWL(),bt=tkBot(),dg=S.drag&&S.drag.o;const anem=aq
   const d=unit(o.tx-o.x,o.ty-o.y),hs=o.hp<.4?.4:1;o.vx=d.x;o.x+=d.x*base*hs*dt;o.y+=d.y*base*hs*dt}}
 
 /* ===== AQUARIUM v2: lab hooks and screens ===== */
-function aqTrayList(){const c=TKS?TKS.cfg:{salt:0};if(c.terra)return trTrayList();const wt=c.salt?'s':'f',ok=x=>!x.w||x.w.includes(wt);const out=[];
+function aqTrayList(){const c=(TKS&&TKS.cfg)||{salt:0};if(c.terra)return trTrayList();const wt=c.salt?'s':'f',ok=x=>!x.w||x.w.includes(wt);const out=[];
  for(const[k,v]of Object.entries(ASP))if(!v.hidden&&ok(v)&&!(v.inv))out.push({k,c:'Fish',label:v.n,ic:v.ic});
  for(const[k,v]of Object.entries(ASP))if(!v.hidden&&ok(v)&&v.inv)out.push({k,c:'Inverts',label:v.n,ic:v.ic});
  if(PG.spawnOK&&!c.salt)out.push({k:'spawn',c:'Inverts',label:'Frog spawn',ic:'🥚'});
@@ -7147,6 +7147,9 @@ ALLLABS.aqua=aqua;if(APP!=='words')LABS.aqua=aqua;S.lvl.aqua=S.lvl.aqua||0;S.les
 {const st=document.createElement('style');st.textContent='body[data-lab=aqua]{--acc:#4fc3ff}html.phl #tray .chip span.aic{display:inline!important}html.ph #tray .chip span.aic{font-size:18px!important}';document.head.append(st)}
 try{if(PAR.labs&&PAR.labs.aqua==null)PAR.labs.aqua=true;applyParent()}catch(e){}
 try{boardLoadAll()}catch(e){}
+const aqValid=t=>!!(t&&t.ver===2&&t.cfg&&t.w&&typeof t.w.food==='object'&&Array.isArray(t.hosp));
+{const r0=sceneRestore;sceneRestore=function(){const r=r0();if(r&&S.lab==='aqua'&&!aqValid(TKS)){try{SNAP.delete(S._key)}catch(e){}S.objs=[];TKS=null;return false}return r}}
+for(const[k,sn]of SNAP)if(k.startsWith('aqua|')&&!aqValid(sn.gl&&sn.gl.TK))SNAP.delete(k);
 Object.assign(TIC,{food:'<path d="M5 8h14l-1.5 11a2 2 0 0 1-2 1.7h-7A2 2 0 0 1 6.5 19z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/>',topoff:'<path d="M12 3v9"/><path d="M8 8l4 4 4-4"/><path d="M4 15c2 0 2 2 4 2s2-2 4-2 2 2 4 2 2-2 4-2"/><path d="M4 20h16"/>',treat:'<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-35 12 12)"/><path d="M10 7l4 6"/>',dose:'<path d="M9 3h6M10 3v5l-4 9a3 3 0 0 0 2.7 4h6.6a3 3 0 0 0 2.7-4l-4-9V3"/><path d="M8 15h8"/>',saltmix:'<path d="M8 4h8l1 4H7z"/><rect x="7" y="8" width="10" height="12" rx="2"/><path d="M10 12h.01M14 12h.01M12 15h.01"/>',guide:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6"/>',tsetup:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',mist:'<path d="M7 16a4 4 0 0 1 .5-8A6 6 0 0 1 19 9a3.5 3.5 0 0 1-1 7z"/><path d="M8 19v.01M12 20v.01M16 19v.01"/>',clean:'<path d="M14 3l-4 8"/><path d="M6 11h8l2 10H4z"/><path d="M8 15v4M12 15v4"/>',dust:'<circle cx="7" cy="7" r="1.5"/><circle cx="13" cy="5" r="1.5"/><circle cx="17" cy="11" r="1.5"/><circle cx="9" cy="13" r="1.5"/><path d="M4 20h16"/>'});
 /* ---------- helpers for challenges and lessons ---------- */
 const aP=(k,x,y,ex)=>{const terra=TKS&&TKS.cfg.terra,wl=terra?Math.max(H*.17,96):tkWL(),bt=tkBot();const yy=y==null?(ASP[k]&&!ASP[k].inv?wl+60+Math.random()*Math.max(10,bt-wl-120):bt):wl+y*(bt-wl);const o=terra?trMk(k,x*W,yy,ex||{}):tkMk(k,x*W,yy,ex||{});terra?trPlace(o):tkPlace(o);return o};
