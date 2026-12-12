@@ -371,7 +371,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.30';
+var APP_VERSION='0.31';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -6390,6 +6390,28 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)unlock()})
 })();
 
 
+
+/* ===== Multimeter challenges (appended at the end so saved progress keeps its numbering) ===== */
+const MM_START=elec.ch.length;
+const mmF=()=>eFirst('dmm');
+elec.ch.push(
+ {t:'Pick the right job',tier:1,goal:'The multimeter is wired <b>beside</b> the bulb, but its dial is on the wrong job. Turn the dial so it measures the bulb’s <b>volts</b>.',hint:'Tap the yellow meter and change its Dial. Ohms only works with the power off, so it says “power on!”.',inv:{},
+  setup(){eLoop({L:{k:'battery',ex:{n:2}},T1:{k:'bulb'},T2:'wire',R:'wire',B:'wire'});eput('dmm',-1,-3,0,{dm:'Ω'},true);ewire(-2,-2,-2,-3,true);ewire(0,-2,0,-3,true);S.solution=[]},
+  fix(){const m=mmF();if(m)m.dm='V'},check:()=>{const m=mmF();return!!m&&m.dm==='V'&&Math.abs(m.V||0)>2&&eLit(eFirst('bulb'))},st(){const m=mmF();return m?`Meter: ${dmmRead(m)}`:''}},
+ {t:'Beep test',tier:1,goal:'No battery here: this is a safe <b>continuity</b> check. The meter is on 🔊. Make it <b>beep</b> by giving it an unbroken path.',hint:'Continuity means a complete path. Tap the switch to close it.',inv:{},
+  setup(){eLoop({L:{k:'dmm',ex:{dm:'beep'}},T1:{k:'switch',ex:{on:0}},T2:{k:'bulb'},R:'wire',B:'wire'});S.solution=[]},
+  fix(){const w=eFirst('switch');if(w)w.on=1},check:()=>{const m=mmF();return!!m&&m.dm==='beep'&&!dmmPowered(m)&&dmmR(m)<50},st(){const m=mmF();return m?`Meter: ${dmmRead(m)}`:''}},
+ {t:'Meter in the loop',tier:2,goal:'Measure the current through the bulb with the <b>multimeter</b>: put it in the gap, set the dial to <b>Amps</b>, and keep the bulb lit.',hint:'For amps, the meter goes IN the loop (in the gap). On Volts it blocks the current, so the bulb stays dark.',inv:{dmm:1},
+  setup(){eLoop({L:{k:'battery',ex:{n:2}},T1:{k:'bulb'},T2:'wire',R:'gap',B:'wire'});S.solution=[eSlot('R','dmm',{dm:'A'})]},
+  check:()=>{const m=mmF();return!!m&&m.dm==='A'&&!m.blown&&Math.abs(m.I||0)>.1&&eLit(eFirst('bulb'))},st(){const m=mmF();return m?`Meter: ${dmmRead(m)}`:'Add the multimeter'}},
+ {t:'Power off first',tier:2,goal:'The meter is on <b>Ohms</b> to measure the resistor, but it only says “power on!”. Get a real reading of the resistor.',hint:'Ohms meters send their own tiny current. Open the switch so the battery stops pushing.',inv:{},
+  setup(){eLoop({L:{k:'battery',ex:{n:2}},T1:{k:'resistor',ex:{R:470}},T2:{k:'switch',ex:{on:1}},R:'wire',B:'wire'});eput('dmm',-1,-3,0,{dm:'Ω'},true);ewire(-2,-2,-2,-3,true);ewire(0,-2,0,-3,true);S.solution=[]},
+  fix(){const w=eFirst('switch');if(w)w.on=0},check:()=>{const m=mmF();if(!m||m.dm!=='Ω'||dmmPowered(m))return false;const R=dmmR(m);return R>400&&R<550},st(){const m=mmF();return m?`Meter: ${dmmRead(m)}`:''}},
+ {t:'Dial in 30 mA',tier:3,goal:'The meter is on Amps in the loop. Change the <b>resistor</b> so the meter reads about <b>30 mA</b> (between 25 and 35 mA).',hint:'Ohm’s law: current = volts ÷ ohms. The battery gives 3 V. 3 V ÷ 100 Ω = 0.03 A = 30 mA.',inv:{},
+  setup(){eLoop({L:{k:'battery',ex:{n:2}},T1:{k:'resistor',ex:{R:470}},T2:'wire',R:{k:'dmm',ex:{dm:'A'}},B:'wire'});const r=eFirst('resistor');if(r){r.fixed=false;r.lock=false}S.solution=[]},
+  fix(){const r=eFirst('resistor');if(r)r.R=100},check:()=>{const m=mmF();const I=Math.abs(m&&m.I||0);return!!m&&m.dm==='A'&&I>=.025&&I<=.035},st(){const m=mmF();return m?`Meter: ${dmmRead(m)} · goal 30 mA`:''}}
+);
+elec.sections=(f=>()=>{const L=f().map(([n,a,b])=>[n,a,Math.min(b,MM_START)]).filter(([n,a,b])=>b>a);return[...L,['Multimeter',MM_START,elec.ch.length]]})(elec.sections);
 
 function openBasics(){const list=BASICS[S.lab]||[];openOv(`${L().name}: the basics`,`<p class="cu">Start here! These cards explain the big ideas behind this lab in plain words. Then try the lessons in Learn.</p><div class="bas">${list.map(([t,sv,b],i)=>{const sf=/safety/i.test(t);return `<article${sf?' class="safecard"':''}><div class="bimg">${sv}</div><div>${sf?'<span class="sftag">🛟 Safety card</span>':''}<h3><small>${i+1}</small> ${esc(t)}</h3><p>${b}</p></div></article>`}).join('')}</div>`);PG.basics=PG.basics||{};if(!PG.basics[S.lab]){PG.basics[S.lab]=1;saveP();addXP(5)}}
 
