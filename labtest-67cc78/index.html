@@ -192,7 +192,7 @@ button.stat.ok{font-size:15px;box-shadow:0 4px 0 #0003}
 .bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .bgs div{display:grid;justify-items:center;text-align:center;gap:2px;padding:10px 8px;border-radius:14px;background:var(--panel);font-size:13px;line-height:1.25}
 .bgs b{font:600 15px Fredoka,sans-serif}.bgs small{color:var(--soft)}.bgs .lk{opacity:.55}
-.pun{position:absolute;left:10px;bottom:10px;z-index:3;background:#fffdf8;color:#17131f;border-radius:14px;padding:10px 40px 10px 12px;font-size:13px;box-shadow:0 8px 24px #0008;max-width:calc(100% - 20px)}
+.pun{position:absolute;left:10px;bottom:10px;z-index:8;max-height:calc(100% - 20px);overflow:auto;background:#fffdf8;color:#17131f;border-radius:14px;padding:10px 40px 10px 12px;font-size:13px;box-shadow:0 8px 24px #0008;max-width:calc(100% - 20px)}
 .pun>button{position:absolute;right:6px;top:6px;min-height:30px;width:30px;padding:0;border:0;background:#0001;color:#17131f}
 .pts{display:flex;gap:12px;margin:6px 0;flex-wrap:wrap}.pts small{display:block;font-weight:800;color:#5f586c}
 .pt{border-collapse:collapse;font:700 13px Nunito,sans-serif}.pt th,.pt td{width:30px;height:24px;text-align:center;border:1px solid #ddd5e8}.pt th{background:#f1ecf7}.pun p{margin:0}
@@ -371,7 +371,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.26';
+var APP_VERSION='0.27';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -1828,10 +1828,11 @@ function soundOverlay(){if(S.medium==='water'){g.fillStyle='rgba(30,90,200,.12)'
   const m=S.sel&&S.sel.type==='mic'?S.sel:mics()[0];if(!m||(S.wgraph||'total')==='off')return;const ws=swalls(),src=sources(ws),r=at(m.x,m.y,src,ws),fs=Object.keys(r).map(Number).sort((a,b)=>a-b);if(!fs.length)return;
   const pw=Math.min(300,W*.5),ph=96,px=10,py=10;rr(px,py,pw,ph+18,10);g.fillStyle='rgba(10,8,20,.85)';g.fill();g.strokeStyle='rgba(255,255,255,.15)';g.lineWidth=1;g.stroke();g.strokeStyle='rgba(255,255,255,.18)';g.beginPath();g.moveTo(px+8,py+ph/2+4);g.lineTo(px+pw-8,py+ph/2+4);g.stroke();
   const fmin=fs[0],win=2*440/(.8*fmin),amp_=fs.reduce((a,f)=>a+Math.hypot(r[f][0],r[f][1]),0)||1,sc=(ph/2-6)/Math.max(.05,amp_);
-  const curve=(fun,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.beginPath();for(let i=0;i<=120;i++){const t=S.t+i/120*win,y=fun(t);const X=px+8+i/120*(pw-16),Y=py+ph/2+4-y*sc;i?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke()};
-  const val=(f,t)=>{const w_=TAU*f/440*.8*t;return r[f][0]*Math.cos(w_)+r[f][1]*Math.sin(w_)},cols=['#ffd24a','#8fd8ff','#ff8fc8','#5fe0a0','#c39bff'];
+  const curve=(fun,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.beginPath();const NS=hh?320:120;for(let i=0;i<=NS;i++){const t=S.t+i/NS*win,y=fun(t);const X=px+8+i/NS*(pw-16),Y=py+ph/2+4-y*sc;i?g.lineTo(X,Y):g.moveTo(X,Y)}g.stroke()};
+  const vx=VOX[INST[S.inst][0]],hh=vx?vx.h:null;let nm_=1;if(hh){nm_=0;for(let i=0;i<200;i++){let y=0;hh.forEach((a,n)=>y+=a*Math.sin((n+1)*i/200*TAU));nm_=Math.max(nm_,Math.abs(y))}}
+  const val=(f,t)=>{const w_=TAU*f/440*.8*t;if(!hh)return r[f][0]*Math.cos(w_)+r[f][1]*Math.sin(w_);const A=Math.hypot(r[f][0],r[f][1]),ph_=Math.atan2(r[f][0],r[f][1]);let y=0;hh.forEach((a,n)=>y+=a*Math.sin((n+1)*(w_+ph_)));return A*y/nm_},cols=['#ffd24a','#8fd8ff','#ff8fc8','#5fe0a0','#c39bff'];
   if((S.wgraph||'total')==='each')fs.forEach((f,k)=>curve(t=>val(f,t),cols[k%5],1.6));curve(t=>fs.reduce((a,f)=>a+val(f,t),0),'#fff',2.4);
-  g.font='800 10px Nunito,sans-serif';g.textAlign='left';g.fillStyle='#fff';g.fillText(`${m.lab||'Mic'}: ${(S.wgraph||'total')==='each'?'each sound + total (white)':'total wave'} · pressure over time`,px+8,py+ph+12);
+  g.font='800 10px Nunito,sans-serif';g.textAlign='left';g.fillStyle='#fff';g.fillText(`${m.lab||'Mic'}${S.inst?' ('+INST[S.inst][1]+')':''}: ${(S.wgraph||'total')==='each'?'each sound + total (white)':'total wave'} · pressure over time`,px+8,py+ph+12);
   if((S.wgraph||'total')==='each')fs.forEach((f,k)=>{g.fillStyle=cols[k%5];g.fillText(f+' Hz',px+pw-48,py+14+k*12)})}
 function echoAt(m){const ws=swalls(),src=sources(ws);let dir=null,best=null;for(const q of src){if(q.s.type!=='spk')continue;const d=Math.hypot(m.x-q.x,m.y-q.y);if(!q.w){if(!dir||d<dir)dir=d}else{const h=segHit(q.x,q.y,m.x,m.y,q.w);if(!h||q.gn<.3)continue;if(!best||d<best.d)best={d,g:q.gn}}}if(dir==null||!best)return null;return{ms:Math.round((best.d-dir)*100/VS())/10,gain:best.g}}
 function reverbWord(){const ws=swalls().filter(w=>w.rf!=null);if(!ws.length)return'no walls: no echoes';const r=ws.reduce((s_,w)=>s_+w.rf,0)/ws.length;return r>.8?'very echoey (long reverb)':r>.5?'some echo':r>.25?'cozy':'dead quiet (like a studio)'}
@@ -6319,6 +6320,8 @@ html.ph footer{margin-top:4px!important}
 html.ph #tray{padding:4px 8px!important;min-height:0!important}
 html.phl #tray .tg{padding:0!important}
 html.phl #tray .chip{padding:3px 5px!important}
+html.ph .pun{left:6px!important;right:6px;bottom:6px!important;max-width:none!important;max-height:calc(100% - 12px)!important;padding:8px 40px 8px 10px!important;font-size:12px!important}
+html.ph .pun table{font-size:12px}
 `;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const b=document.createElement('button');b.id='phinfo';b.type='button';b.textContent='i';b.setAttribute('aria-label','Show the lab card');b.title='Lab card: goals, tips and campaign';
@@ -6341,6 +6344,8 @@ const unlock=()=>{
 ['touchend','pointerup','click','keydown'].forEach(t=>addEventListener(t,unlock,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)unlock()});
 })();
+
+
 
 function openBasics(){const list=BASICS[S.lab]||[];openOv(`${L().name}: the basics`,`<p class="cu">Start here! These cards explain the big ideas behind this lab in plain words. Then try the lessons in Learn.</p><div class="bas">${list.map(([t,sv,b],i)=>{const sf=/safety/i.test(t);return `<article${sf?' class="safecard"':''}><div class="bimg">${sv}</div><div>${sf?'<span class="sftag">🛟 Safety card</span>':''}<h3><small>${i+1}</small> ${esc(t)}</h3><p>${b}</p></div></article>`}).join('')}</div>`);PG.basics=PG.basics||{};if(!PG.basics[S.lab]){PG.basics[S.lab]=1;saveP();addXP(5)}}
 
@@ -6479,7 +6484,7 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;S.t+=dt;frame
 
 $('#bname').textContent=APP==='words'?'Diffy Words':'Diffy Lab';
 document.body.prepend($('#labs'));$('.top').insertBefore($('#modes'),$('#xp'));stage.appendChild(tools);
-$('#xp').addEventListener('click',openTrophies);$('#cel').addEventListener('click',()=>{$('#cel').hidden=true});$('#pun').addEventListener('click',e=>{if(e.target.closest('button'))$('#pun').hidden=true});renderXP();missions();
+$('#xp').addEventListener('click',openTrophies);$('#cel').addEventListener('click',()=>{$('#cel').hidden=true});$('#pun').addEventListener('click',e=>{$('#pun').hidden=true});renderXP();missions();
 document.body.dataset.lab=S.lab;document.querySelectorAll('#labs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lab===S.lab));
 window.__dl={E:()=>({eput,ewire,eLoop,eparts,elSolve,ESL}),LT:()=>LT,MB:MBOOK,EGGS,addWord:w=>add({...words.make(w),x:100,y:100}),toDB,echoAt,setLPW:v=>{LPW=v},RXN,select,W:()=>W,H:()=>H,spawnAt:(k,x,y)=>spawn(k,x,y),trace,detVal,light,life,openTree,paintRect,sizeN,fluffy,dark,cryDB:CDB,CT:CTYPES,cry,cryInit,cryPut,growSim,growFlake,cryCool,snowType,openMuseum,INVENT,checkInventions,S,PG,BADGES,season,fracs,crits,checkBadges,openTrophies,LABS,load,genLight,genSound,lightCheck,soundCheck,trace,LT,svals,setLab,openBook};
 size();setLab(S.lab);applyParent();requestAnimationFrame(tick);
