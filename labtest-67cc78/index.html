@@ -371,7 +371,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.27';
+var APP_VERSION='0.28';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -5166,6 +5166,17 @@ function airStep(dt){if(!A||A.nx!==Math.max(16,Math.floor(W/Math.max(14,Math.flo
  if(S.mode==='challenge'){const ch=air.ch[S.lvl.air];let ok=false;try{ok=ch&&ch.check()}catch(e){}A.hold=ok?A.hold+simdt:0}
  for(const o of devs){if(o.k==='person'&&o.sick)track('air_sick');if(o.k==='hvac'&&o.run==='cool')track('air_cool');if(o.k==='uvc')track('air_uvc')}}
 const tCol=t=>{const f=clamp((t-10)/24,0,1);return`hsla(${(1-f)*230},85%,55%,.5)`};
+/* smooth heat map: 4x finer than the air grid, blended only within a room (never across walls) */
+function airHeat(nx,ny,cw,wall){const K=4;let L=A._hl;if(!L||L.nx!==nx||L.ny!==ny){const lo=document.createElement('canvas');lo.width=nx;lo.height=ny;const hi=document.createElement('canvas');hi.width=nx*K;hi.height=ny*K;L=A._hl={nx,ny,lo,lx:lo.getContext('2d',{willReadFrequently:true}),hi,hx:hi.getContext('2d'),img:null}}
+  const lx=L.lx;lx.clearRect(0,0,nx,ny);for(let y=1;y<ny-1;y++)for(let x=1;x<nx-1;x++){const i=A.id(x,y);if(wall[i])continue;const c=airColor(i);if(c){lx.fillStyle=c;lx.fillRect(x,y,1,1)}}
+  const src=lx.getImageData(0,0,nx,ny).data,HW=nx*K,HH=ny*K;if(!L.img)L.img=L.hx.createImageData(HW,HH);const out=L.img.data;out.fill(0);
+  const ok=(x,y)=>x>=0&&y>=0&&x<nx&&y<ny&&!wall[A.id(x,y)];
+  for(let y=1;y<ny-1;y++)for(let x=1;x<nx-1;x++){if(wall[A.id(x,y)])continue;const c0=(y*nx+x)*4;
+    for(let sy=0;sy<K;sy++)for(let sx=0;sx<K;sx++){const fx=(sx+.5)/K-.5,fy=(sy+.5)/K-.5,dx=fx<0?-1:1,dy=fy<0?-1:1,ax=Math.abs(fx),ay=Math.abs(fy);
+      const nX=ok(x+dx,y)?((y*nx+x+dx)*4):c0,nY=ok(x,y+dy)?(((y+dy)*nx+x)*4):c0,nXY=ok(x+dx,y+dy)&&nX!==c0&&nY!==c0?(((y+dy)*nx+x+dx)*4):c0;
+      const w0=(1-ax)*(1-ay),wx=ax*(1-ay),wy=(1-ax)*ay,wxy=ax*ay,o=((y*K+sy)*HW+x*K+sx)*4;
+      for(let ch=0;ch<4;ch++)out[o+ch]=src[c0+ch]*w0+src[nX+ch]*wx+src[nY+ch]*wy+src[nXY+ch]*wxy}}
+  L.hx.putImageData(L.img,0,0);const sm=g.imageSmoothingEnabled;g.imageSmoothingEnabled=true;g.drawImage(L.hi,0,0,HW,HH,0,0,nx*cw,ny*cw);g.imageSmoothingEnabled=sm}
 function airColor(i){const v=A.view;if(v==='temp')return tCol(A.T[i]);if(v==='humid'){const r=aRH(i)/100;return`hsla(${30+r*170},75%,${55-r*10}%,${.15+r*.5})`}if(v==='dust'){const d=clamp(A.D[i],0,1);return`rgba(190,170,120,${d*.75})`}if(v==='germs'){const d=clamp(A.G[i],0,1);return`rgba(110,230,90,${d*.8})`}if(v==='co2'){const c=clamp((A.C[i]-400)/1600,0,1);return`rgba(${120+c*120},${110-c*60},200,${.1+c*.6})`}return null}
 const air={name:'Airflow',tip:'Place fans, vents, heaters, coolers and filters around the house, then watch the air move. The streamers show airflow; tap the view button to see temperature, humidity, dust, germs or CO₂. Keep every room comfortable without tripping the breaker!',
  tray:()=>Object.keys(AK).map(k=>({k,c:AK[k].c,label:AK[k].n,ic:`<span style="font-size:22px;line-height:24px">${AIC[k]}</span>`})),
@@ -5189,7 +5200,7 @@ const air={name:'Airflow',tip:'Place fans, vents, heaters, coolers and filters a
  bg(){g.fillStyle='#1b2330';g.fillRect(0,0,W,H);if(!A)return;const{nx,ny,cw,wall,out}=A,wt=A.weather;
   for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const i=A.id(x,y);if(out[i]){g.fillStyle=wt==='winter'?'#dfe8f2':wt==='spring'?'#6aa84f':wt==='summer'?'#8ab04a':'#7aa860';g.fillRect(x*cw,y*cw,cw,cw)}else if(!wall[i]){g.fillStyle=(x+y)%2?'#5a4634':'#614b38';g.fillRect(x*cw,y*cw,cw,cw)}}},
  draw(){if(!A)return;const{nx,ny,cw,wall}=A;
-  if(A.view!=='none')for(let y=1;y<ny-1;y++)for(let x=1;x<nx-1;x++){const i=A.id(x,y);if(wall[i])continue;const c=airColor(i);if(c){g.fillStyle=c;g.fillRect(x*cw,y*cw,cw,cw)}}
+  if(A.view!=='none')airHeat(nx,ny,cw,wall);
   for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const i=A.id(x,y);if(A.mold[i]>1){g.fillStyle='rgba(30,50,30,.8)';for(let k=0;k<3;k++){g.beginPath();g.arc(x*cw+cw*(.25+k*.25),y*cw+cw*(.3+(k%2)*.4),cw*.12,0,TAU);g.fill()}}}
   g.fillStyle='#2b2f3a';for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const i=A.id(x,y);if(wall[i]&&!A.openW?.has(i))g.fillRect(x*cw,y*cw,cw,cw)}
   g.font=`700 ${Math.max(10,cw*.42)}px Nunito,sans-serif`;g.textAlign='center';g.fillStyle='rgba(255,255,255,.55)';for(const r of A.rooms)g.fillText(r[0],(r[1]+r[3]+1)/2*cw,(r[2]+.9)*cw);
