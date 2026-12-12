@@ -5145,9 +5145,9 @@ function airStep(dt){if(!A||A.nx!==Math.max(16,Math.floor(W/Math.max(14,Math.flo
    if(o.k==='shower'&&live)near(o,1,i=>{Wm[i]+=1.6*h;T[i]+=.25*h});
    if(o.k==='stove'&&live)near(o,1,i=>{T[i]+=1.2*h;Wm[i]+=.3*h;D[i]+=.12*h});
    if(o.k==='heater'&&live)near(o,1,i=>{T[i]+=((o.p||2)===1?2.2:4.5)*h});
-   if(o.k==='ac'){const t=T[ci];o.act=live&&t>(o.set??22);if(o.act)near(o,2,i=>{T[i]-=2.4*h;Wm[i]=Math.max(WSAT(12),Wm[i]-.35*(gearOn('condpump')?1.3:1)*h)})}
-   if(o.k==='dehum'){o.act=live&&aRH(ci)>(o.set??50);if(o.act){const dm=(gearOn('dehumsafe')?1.5:1)*(gearOn('condpump')?1.3:1);near(o,2,i=>{Wm[i]=Math.max(1,Wm[i]-.32*dm*h);T[i]+=.08*h})}}
-   if(o.k==='humid'){o.act=live&&aRH(ci)<(o.set??45);if(o.act)near(o,2,i=>{Wm[i]+=.12*h})}
+   if(o.k==='ac'){const t=T[ci];o.act=live&&(o.act?t>(o.set??22)-.5:t>(o.set??22)+.5);if(o.act)near(o,2,i=>{T[i]-=2.4*h;Wm[i]=Math.max(WSAT(12),Wm[i]-.35*(gearOn('condpump')?1.3:1)*h)})}
+   if(o.k==='dehum'){o.act=live&&(o.act?aRH(ci)>(o.set??50)-2:aRH(ci)>(o.set??50)+2);if(o.act){const dm=(gearOn('dehumsafe')?1.5:1)*(gearOn('condpump')?1.3:1);near(o,2,i=>{Wm[i]=Math.max(1,Wm[i]-.32*dm*h);T[i]+=.08*h})}}
+   if(o.k==='humid'){o.act=live&&(o.act?aRH(ci)<(o.set??45)+2:aRH(ci)<(o.set??45)-2);if(o.act)near(o,2,i=>{Wm[i]+=.12*h})}
    if(o.k==='purifier'&&live)near(o,3,(i,d)=>{const r=.45*h*(1-d/4);D[i]*=1-r;G[i]*=1-r});
    if(o.k==='uvroom'&&live){const um=gearOn('uvdoor')?1.5:1;near(o,4,(i,d)=>{G[i]*=1-Math.min(.95,.6*um*h*(1-d/5))})}
    if(o.k==='exhaust'&&live)near(o,2,(i,d)=>{const r=.45*h*(1-d/3);Wm[i]+=(Math.min(w.W,Wm[i])-Wm[i])*r*1.8;D[i]*=1-r;C[i]+=(w.C-C[i])*r;G[i]*=1-r});
