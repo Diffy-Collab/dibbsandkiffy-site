@@ -5077,10 +5077,10 @@ setTimeout(()=>{castJoinCheck();evtCur()},1000);
 const WSAT=T=>3.79*Math.exp(17.27*T/(T+237.3));// g/kg at saturation
 const AWX={summer:{T:33,W:20,D:.08,C:420,lab:'Hot, humid summer',ic:'☀'},winter:{T:-2,W:2.5,D:.02,C:420,lab:'Cold, dry winter',ic:'❄'},spring:{T:18,W:8,D:.6,C:420,lab:'Spring (pollen!)',ic:'🌼'},mild:{T:21,W:9,D:.05,C:420,lab:'Mild day',ic:'⛅'}};
 const AK={fan:{n:'Box fan',w:[0,30,50,70],c:'Fans & vents'},ceil:{n:'Ceiling fan',w:60,c:'Fans & vents'},exhaust:{n:'Exhaust fan',w:25,c:'Fans & vents'},fresh:{n:'Fresh-air vent',w:40,c:'Fans & vents'},window:{n:'Window',w:0,c:'Fans & vents'},
- heater:{n:'Space heater',w:1500,c:'Heating & cooling'},ac:{n:'Window AC',w:900,c:'Heating & cooling'},hvac:{n:'Central HVAC unit',w:0,c:'Central air'},supply:{n:'Supply vent',w:0,c:'Central air'},ret:{n:'Return vent',w:0,c:'Central air'},thermo:{n:'Thermostat',w:2,c:'Central air'},uvc:{n:'UV-C duct lamp',w:35,c:'Central air'},
+ heater:{n:'Electric space heater',w:1500,c:'Heating & cooling'},ac:{n:'Window AC',w:900,c:'Heating & cooling'},hvac:{n:'Central HVAC unit',w:0,c:'Central air'},supply:{n:'Supply vent',w:0,c:'Central air'},ret:{n:'Return vent',w:0,c:'Central air'},thermo:{n:'Thermostat',w:2,c:'Central air'},uvc:{n:'UV-C duct lamp',w:35,c:'Central air'},
  dehum:{n:'Dehumidifier',w:300,c:'Air quality'},humid:{n:'Humidifier',w:40,c:'Air quality'},purifier:{n:'HEPA air purifier',w:50,c:'Air quality'},uvroom:{n:'Upper-room UV lamp',w:30,c:'Air quality'},sensor:{n:'Air sensor',w:1,c:'Air quality'},
- person:{n:'Person',w:0,c:'People & sources'},shower:{n:'Shower',w:0,c:'People & sources'},stove:{n:'Stove',w:0,c:'People & sources'},pet:{n:'Pet',w:0,c:'People & sources'}};
-const AIC={fan:'🌀',ceil:'✳',exhaust:'⤴',fresh:'🍃',window:'🪟',heater:'🔥',ac:'❄',hvac:'🏭',supply:'⬇',ret:'⬆',thermo:'🌡',uvc:'🟣',dehum:'💧',humid:'💦',purifier:'🫧',uvroom:'🔆',sensor:'📟',person:'🧍',shower:'🚿',stove:'🍳',pet:'🐕'};
+ person:{n:'Person',w:0,c:'People & sources'},shower:{n:'Shower',w:0,c:'People & sources'},stove:{n:'Stove',w:0,c:'People & sources'},pet:{n:'Pet',w:0,c:'People & sources'},plant:{n:'House plant',w:0,c:'People & sources'}};
+const AIC={fan:'🌀',ceil:'✳',exhaust:'⤴',fresh:'🍃',window:'🪟',heater:'🔥',ac:'❄',hvac:'🏭',supply:'⬇',ret:'⬆',thermo:'🌡',uvc:'🟣',dehum:'💧',humid:'💦',purifier:'🫧',uvroom:'🔆',sensor:'📟',person:'🧍',shower:'🚿',stove:'🍳',pet:'🐕',plant:'🪴'};
 const MERV={1:[.1,.02],4:[.25,.05],8:[.7,.15],11:[.85,.35],13:[.9,.6],16:[.95,.8]};// [dust/pollen catch, germ catch] per pass
 const ADIR=[[1,0],[0,1],[-1,0],[0,-1]];
 let A=null;
@@ -5141,6 +5141,7 @@ function airStep(dt){if(!A||A.nx!==Math.max(16,Math.floor(W/Math.max(14,Math.flo
   for(const o of devs){const[x,y,ci]=aCell(o);const live=o.on&&!(A.trip&&AK[o.k].w);
    if(o.k==='person'){near(o,1,i=>{T[i]+=.25*h;Wm[i]+=.05*h;C[i]+=55*h;if(o.sick)G[i]+=.12*h})}
    if(o.k==='pet')near(o,1,i=>{D[i]+=.05*h;T[i]+=.08*h});
+   if(o.k==='plant'&&!o.wilt)near(o,1,i=>{Wm[i]+=.03*h;C[i]=Math.max(400,C[i]-2*h)});
    if(o.k==='shower'&&live)near(o,1,i=>{Wm[i]+=1.6*h;T[i]+=.25*h});
    if(o.k==='stove'&&live)near(o,1,i=>{T[i]+=1.2*h;Wm[i]+=.3*h;D[i]+=.12*h});
    if(o.k==='heater'&&live)near(o,1,i=>{T[i]+=((o.p||2)===1?2.2:4.5)*h});
@@ -5165,6 +5166,12 @@ function airStep(dt){if(!A||A.nx!==Math.max(16,Math.floor(W/Math.max(14,Math.flo
  // challenge hold timer
  if(S.mode==='challenge'){const ch=air.ch[S.lvl.air];let ok=false;try{ok=ch&&ch.check()}catch(e){}A.hold=ok?A.hold+simdt:0}
  for(const o of devs){if(o.k==='person'&&o.sick)track('air_sick');if(o.k==='hvac'&&o.run==='cool')track('air_cool');if(o.k==='uvc')track('air_uvc')}}
+/* comfort: how the people, pets and plants feel where they stand */
+function aComfort(o){const i=aCell(o)[2],t=A.T[i],rh=aRH(i),c=A.C[i],d=A.D[i];
+  if(o.k==='person'){if(t<19)return[0,'🥶','Too cold'];if(t>26)return[0,'🥵','Too hot'];if(rh>65)return[0,'💦','Sticky: too humid'];if(c>1200)return[0,'🥱','Stuffy: too much CO₂'];if(rh<25)return[0,'🌵','Too dry'];if(d>.6)return[0,'🤧','Sneezy: dusty air'];return[1,'🙂','Comfortable']}
+  if(o.k==='pet'){if(t<13)return[0,'🥶','Too cold'];if(t>27)return[0,'🥵','Too hot'];if(rh>70)return[0,'💦','Too humid'];return[1,'🙂','Comfortable']}
+  if(o.k==='plant'){if(t<10)return[0,'🥶','Too cold for a plant'];if(t>32)return[0,'🥵','Too hot for a plant'];if(rh<25)return[0,'🥀','Thirsty: the air is too dry'];return[1,'🌱','Happy']}
+  return null}
 const tCol=t=>{const f=clamp((t-10)/24,0,1);return`hsla(${(1-f)*230},85%,55%,.5)`};
 /* smooth heat map: 4x finer than the air grid, blended only within a room (never across walls) */
 function airHeat(nx,ny,cw,wall){const K=4;let L=A._hl;if(!L||L.nx!==nx||L.ny!==ny){const lo=document.createElement('canvas');lo.width=nx;lo.height=ny;const hi=document.createElement('canvas');hi.width=nx*K;hi.height=ny*K;L=A._hl={nx,ny,lo,lx:lo.getContext('2d',{willReadFrequently:true}),hi,hx:hi.getContext('2d'),img:null}}
@@ -5214,6 +5221,7 @@ const air={name:'Airflow',tip:'Place fans, vents, heaters, coolers and filters a
    g.font=`${R*1.1}px serif`;g.textAlign='center';g.textBaseline='middle';const sp=o.k==='fan'||o.k==='ceil';if(sp&&on){g.save();g.translate(o.x,o.y);g.rotate(S.t*(o.k==='fan'?4+o.p*2:3));g.fillText(AIC[o.k],0,1);g.restore()}else g.fillText(AIC[o.k],o.x,o.y+1);g.textBaseline='alphabetic';
    if(['fan','ac','purifier','supply'].includes(o.k)){const d=ADIR[o.rot||0];g.fillStyle='#ffd166';g.beginPath();g.moveTo(o.x+d[0]*(R+8),o.y+d[1]*(R+8));g.lineTo(o.x+d[0]*R-d[1]*5,o.y+d[1]*R+d[0]*5);g.lineTo(o.x+d[0]*R+d[1]*5,o.y+d[1]*R-d[0]*5);g.fill()}
    if(o.sick){g.font='12px serif';g.fillText('🤧',o.x+R*.8,o.y-R*.8)}
+   if(o.k==='person'||o.k==='pet'||o.k==='plant'){const cf=aComfort(o);if(cf){o.wilt=o.k==='plant'&&!cf[0];const bx=o.x+R*.78,by=o.y-R*.78,br=Math.max(8,R*.5);g.fillStyle=cf[0]?'#2fbf71':'#ff5a5f';g.beginPath();g.arc(bx,by,br,0,TAU);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.lineWidth=1;g.font=`${br*1.25}px serif`;g.textBaseline='middle';g.fillText(cf[1],bx,by+1);g.textBaseline='alphabetic'}}
    const lb=o.k==='thermo'?`${A.T[aCell(o)[2]].toFixed(1)}° → ${o.set??22}°`:o.k==='sensor'?(()=>{const i=aCell(o)[2];return`${A.T[i].toFixed(1)}° ${aRH(i).toFixed(0)}% ${Math.round(A.C[i])}ppm`})():o.k==='hvac'?({cool:'cooling',heat:'heating',fan:'fan',idle:'waiting',off:'off'}[o.run]||'')+` · MERV ${o.merv||1}`:o.k==='dehum'||o.k==='humid'?`${aRH(aCell(o)[2]).toFixed(0)}% → ${o.set}%`:'';
    if(lb){g.font=`800 ${Math.max(10,cw*.4)}px Nunito,sans-serif`;g.fillStyle='rgba(10,10,20,.75)';const tw=g.measureText(lb).width+8;rr(o.x-tw/2,o.y+R+2,tw,15,5);g.fill();g.fillStyle='#ffe7a8';g.fillText(lb,o.x,o.y+R+13)}}
   // meter panel
@@ -5225,7 +5233,8 @@ const air={name:'Airflow',tip:'Place fans, vents, heaters, coolers and filters a
    hvac:['The central HVAC unit: a heat pump that can move heat in or out, a blower fan and a filter. Return vents bring air back to it; supply vents send treated air out.',`Now: ${o.run||'off'} · ${aWatts(o)} W · Filter MERV ${o.merv||1}.`,'Without a return vent, air has no easy way back, so airflow drops.'],supply:['A supply vent blows treated air from the HVAC unit into the room. Tap to turn its direction.',''],ret:['A return vent pulls room air back to the HVAC unit to be filtered, heated or cooled again.',''],
    thermo:['A thermostat measures the temperature and tells the HVAC unit when to turn on. Inside, a tiny relay switch closes a 24-volt control wire, just like the relay in the Electricity lab!',`Set to ${o.set??22} °C.`],uvc:['A UV-C lamp inside the ducts kills germs as air flows past. It’s hidden in the duct because UV-C light hurts eyes and skin: never look at one.','35 W.'],
    dehum:['A dehumidifier cools air until water drips out, then warms it back up. Keep homes at 30 to 50% humidity to stop mold and dust mites.',o.act?'Pulling water out.':'Waiting: dry enough.'],humid:['A humidifier adds water vapor for dry winter air.',o.act?'Adding moisture.':'Waiting.'],purifier:['A HEPA filter catches 99.97% of tiny particles that pass through it, including dust, pollen and many germs.','50 W.'],
-   uvroom:['An upper-room UV lamp shines across the top of a room, above people’s heads, killing germs in the air that drifts up. Never look into it.','30 W.'],sensor:['Measures temperature, humidity and CO₂ (carbon dioxide) wherever you put it.',''],person:['People give off heat, moisture and CO₂ every time they breathe.',o.sick?'Has a cold: breathing out germs.':''],shower:['A hot shower fills the air with water vapor.',''],stove:['Cooking adds heat, steam and smoke.',''],pet:['Pets shed dander (tiny skin flakes) that floats around as dust.','']}[k]||[''];
+   uvroom:['An upper-room UV lamp shines across the top of a room, above people’s heads, killing germs in the air that drifts up. Never look into it.','30 W.'],sensor:['Measures temperature, humidity and CO₂ (carbon dioxide) wherever you put it.',''],person:['People give off heat, moisture and CO₂ every time they breathe.',o.sick?'Has a cold: breathing out germs.':''],shower:['A hot shower fills the air with water vapor.',''],stove:['Cooking adds heat, steam and smoke.',''],pet:['Pets shed dander (tiny skin flakes) that floats around as dust. Dogs and cats like it a little cooler than people do.',''],plant:['Plants breathe out water vapor, so they add a little humidity. They take in some CO₂ too, but you would need a jungle of them to freshen a room: a fresh-air vent does far more.','']}[k]||[''];
+  const cf=aComfort(o);if(cf)D.splice(1,0,(cf[0]?'✅ ':'⚠️ ')+cf[2]+'.');
   return[AK[k].n,...D.filter(Boolean),rd]},
  status(){if(!A)return'';if(S.mode==='challenge'){const ch=air.ch[S.lvl.air];return ch&&ch.st?ch.st()+(A.hold>0?` · holding ${Math.min(100,Math.round(A.hold/12*100))}%`:''):''}const r=['Living room','Bedroom'].map(n=>{const a=aRoomAvg(n);return`${n.split(' ')[0]}: ${a.T.toFixed(1)} °C ${a.RH.toFixed(0)}%`}).join(' · ');return r+` · ${Math.round(A.power)} W`},
  won(){return!!A&&A.hold>=12},
