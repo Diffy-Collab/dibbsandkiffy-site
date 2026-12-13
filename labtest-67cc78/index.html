@@ -377,7 +377,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.42';
+var APP_VERSION='0.43';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -6599,6 +6599,13 @@ function gvDrawSS(q,ghost){const P=GV.ppm,[cx,cy]=gmm(q),th=gvSSth(q),h=q.len/2,
 {const p0=gvPlay;gvPlay=function(){if(!GV.run&&GV.t===0)for(const o of gvAll())o.top=0;p0()}}
 window.__gv={GV:()=>GV,gvReset,gvPut,gvPlay:()=>gvPlay(),gvStep:d=>gvStep(d),gmm,GBD,gvAll,gvSSmax};
 
+/* ===== repair saved scenes from older versions ===== */
+/* A Life scene saved without its landscape grid (older builds, e.g. when the fish tank lived inside Life) draws as a black screen: start that scene fresh instead. */
+{const r0=sceneRestore;sceneRestore=function(){const r=r0();if(r&&S.lab==='life'&&(!Array.isArray(S.hab)||!S.hab.length||!S.hc||!S.hr)){try{SNAP.delete(S._key)}catch(e){}clearScene();return false}return r}}
+for(const[k,sn]of SNAP)if(k.startsWith('life|')&&sn&&sn.s&&(!Array.isArray(sn.s.hab)||!sn.s.hab.length))SNAP.delete(k);
+/* and never leave Life without land: if the grid is ever missing while drawing, rebuild a plain meadow */
+{const b0=ALLLABS.life.bg;ALLLABS.life.bg=function(){if(!Array.isArray(S.hab)||!S.hab.length){try{habInit('grass');S.mver++}catch(e){}}return b0.apply(this,arguments)}}
+
 /* ===== AQUARIUM v2: data ===== */
 /* w: f = freshwater, s = saltwater. T °C, pH, sg = salinity range in ppt (salt only), sz = adult size cm, grp = smallest happy group,
    lvl = swim level, diet in order of preference, ich = how easily it catches white spot (0 = never), gal = smallest tank in US gallons */
@@ -6641,6 +6648,46 @@ const ASP={
   f:'A scavenger that lives in borrowed snail shells and moves to a bigger shell as it grows.'},
  turbo:{n:'Turbo snail',w:'s',ic:'🐌',T:[22,27],pH:[7.9,8.4],sz:.6,grp:1,lvl:'bot',diet:['algae','wafer'],graze:1,inv:1,ich:0,gal:10,shell:1,shape:'turbo',life:80,
   f:'A big algae-eating snail for reef tanks. It needs calcium for its shell.'},
+ platy:{n:'Platy',w:'f',ic:'🐟',T:[20,26],pH:[7.0,8.2],sz:5,grp:3,lvl:'mid',diet:['flake','frozen','pellet','algae'],ich:.8,gal:10,hardy:1,breed:'live',shape:'platy',life:40,
+  f:'A tough, friendly live-bearer that comes in sunset orange, red and blue. Like guppies, platies give birth to swimming babies.'},
+ molly:{n:'Black molly',w:'fs',ic:'🐟',T:[24,28],pH:[7.5,8.5],sz:8,grp:3,lvl:'mid',diet:['algae','flake','frozen','pellet'],graze:1,ich:1,gal:20,breed:'live',shape:'molly',life:50,
+  f:'Mollies nibble algae all day and give birth to live babies. Amazingly, they can slowly get used to salt water: wild mollies live where rivers meet the sea.'},
+ rasbora:{n:'Harlequin rasbora',w:'f',ic:'🐟',T:[22,27],pH:[6.0,7.5],sz:4,grp:6,lvl:'mid',diet:['flake','frozen','pellet'],ich:1,gal:10,shape:'rasbora',life:50,
+  f:'A peaceful copper-colored schooling fish with a black triangle patch. They swim together in tight groups.'},
+ gourami:{n:'Dwarf gourami',w:'f',ic:'🐟',T:[24,28],pH:[6.0,7.5],sz:8,grp:1,lvl:'top',diet:['flake','frozen','pellet'],ich:1,gal:10,air:1,fightSame:1,shape:'gourami',life:60,
+  f:'A labyrinth fish that gulps air like a betta. It feels around with long, thread-like fins. Two males will squabble.'},
+ tbarb:{n:'Tiger barb',w:'f',ic:'🐯',T:[22,27],pH:[6.0,7.8],sz:6,grp:6,lvl:'mid',diet:['flake','frozen','pellet'],ich:1,gal:20,nip:1,hardy:1,shape:'tbarb',life:60,
+  f:'Gold with four black stripes and full of energy. In a big group they play with each other; in a small group they nip other fishes’ fins.'},
+ oto:{n:'Otocinclus',w:'f',ic:'🐟',T:[21,27],pH:[6.0,7.5],sz:4,grp:3,lvl:'bot',diet:['algae','wafer'],graze:1,ich:1.2,gal:10,shape:'oto',life:50,
+  f:'A tiny sucker-mouth catfish that cleans algae off leaves and glass. Shy and gentle: keep a few together.'},
+ kuhli:{n:'Kuhli loach',w:'f',ic:'🐍',T:[24,30],pH:[5.5,7.5],sz:9,grp:5,lvl:'bot',diet:['frozen','wafer','pellet'],scav:1,ich:1.3,gal:20,sand:1,hide:1,shape:'kuhli',life:80,
+  f:'Looks like a tiny striped eel! Kuhli loaches wiggle through sand and hide in groups during the day.'},
+ discus:{n:'Discus',w:'f',ic:'🟠',T:[28,31],pH:[5.5,7.0],sz:15,grp:3,lvl:'mid',diet:['frozen','pellet'],ich:1.5,gal:50,shape:'discus',life:150,
+  f:'The “king of the aquarium”: round, colorful and fussy. Discus need very warm, soft, super-clean water. Parents feed babies a special slime from their skin.'},
+ wcloud:{n:'White cloud minnow',w:'f',ic:'🐟',T:[14,22],pH:[6.5,8.0],sz:4,grp:6,lvl:'top',diet:['flake','frozen'],ich:.7,gal:10,hardy:1,cold:1,shape:'wcloud',life:50,
+  f:'A little coldwater fish from mountain streams in China. No heater needed, and it’s a good friend for goldfish-temperature tanks.'},
+ oscar:{n:'Oscar',w:'f',ic:'🐟',T:[23,27],pH:[6.0,8.0],sz:30,grp:1,lvl:'mid',diet:['pellet','frozen'],ich:.8,gal:75,messy:3,mouth:1,shape:'oscar',life:200,
+  f:'A big, smart cichlid that learns to recognize its owner. Oscars grow as long as a ruler, make lots of mess, and eat any fish that fits in their mouth.'},
+ chromis:{n:'Blue-green chromis',w:'s',ic:'💚',T:[24,27],pH:[7.9,8.4],sz:7,grp:5,lvl:'mid',diet:['flake','frozen','pellet'],ich:1,gal:30,shape:'chromis',life:100,
+  f:'Peaceful little reef fish that shimmer blue-green and swim in schools over the coral.'},
+ firefish:{n:'Firefish goby',w:'s',ic:'🔥',T:[23,27],pH:[7.9,8.4],sz:7,grp:1,lvl:'mid',diet:['frozen','flake'],ich:1,gal:20,hide:1,shape:'firefish',life:100,
+  f:'Bright white, yellow and red, with a tall flickering fin. It darts into a rock hole when scared, and is a famous jumper: tanks need lids!'},
+ ytang:{n:'Yellow tang',w:'s',ic:'💛',T:[24,27],pH:[7.9,8.4],sz:18,grp:1,lvl:'mid',diet:['algae','frozen','flake'],graze:1,ich:2.5,gal:75,fightSame:1,shape:'ytang',life:150,
+  f:'A bright yellow algae grazer from Hawaii. Like all tangs it has a sharp “scalpel” spine near its tail for defense, so handle with care.'},
+ lionfish:{n:'Lionfish',w:'s',ic:'🦁',T:[23,28],pH:[7.9,8.4],sz:30,grp:1,lvl:'mid',diet:['frozen'],ich:.5,gal:120,mouth:1,shape:'lion',life:200,
+  f:'Its frilly fins hide venomous spines used only for defense: never touch one. Lionfish eat any small fish they can swallow.'},
+ banggai:{n:'Banggai cardinalfish',w:'s',ic:'🐟',T:[24,27],pH:[7.9,8.4],sz:7,grp:1,lvl:'mid',diet:['frozen','pellet'],ich:.8,gal:30,shape:'banggai',life:100,
+  f:'A calm, striped fish with long fins. The dad carries the eggs, then the babies, safely inside his mouth!'},
+ goby:{n:'Yellow watchman goby',w:'s',ic:'🐟',T:[23,27],pH:[7.9,8.4],sz:8,grp:1,lvl:'bot',diet:['frozen','pellet','flake'],ich:.8,gal:20,hide:1,shape:'goby',life:100,
+  f:'In the wild it shares a burrow with a nearly blind pistol shrimp: the shrimp digs, and the goby keeps watch.'},
+ wrasse:{n:'Six-line wrasse',w:'s',ic:'🌈',T:[23,27],pH:[7.9,8.4],sz:8,grp:1,lvl:'mid',diet:['frozen','pellet','flake'],ich:.8,gal:30,hardy:1,shape:'wrasse',life:120,
+  f:'Purple with six blue stripes and always busy, picking tiny pests off rocks. At night it wraps itself in a bubble of slime to sleep.'},
+ flameangel:{n:'Flame angelfish',w:'s',ic:'🔥',T:[24,27],pH:[7.9,8.4],sz:10,grp:1,lvl:'mid',diet:['algae','frozen','flake'],ich:1.2,gal:70,fightSame:1,hide:1,shape:'flame',life:150,
+  f:'A small, fiery-orange angelfish with dark bars. It loves rocky caves and grazes on algae.'},
+ puffer:{n:'Dogface puffer',w:'s',ic:'🐡',T:[24,27],pH:[7.9,8.4],sz:25,grp:1,lvl:'mid',diet:['frozen','pellet'],ich:1,gal:75,mouth:1,shape:'puffer',life:200,
+  f:'When scared, a puffer gulps water and blows up like a balloon. Its strong beak-like teeth crunch shrimp, crabs and snails.'},
+ seahorse:{n:'Seahorse',w:'s',ic:'🐴',T:[22,26],pH:[7.9,8.4],sz:12,grp:2,lvl:'mid',diet:['frozen'],ich:1,gal:30,lowflow:1,shape:'seahorse',life:120,
+  f:'A fish that swims upright and holds on with its tail. The dad has a pouch and gives birth to the babies! Seahorses need gentle flow and calm tankmates.'},
  /* evolution path (freshwater) */
  lobe:{n:'Lobe-finned fish',w:'f',ic:'🐟',T:[18,30],pH:[6.5,8.2],sz:7,grp:1,lvl:'bot',diet:['flake','frozen','pellet'],ich:.6,gal:10,air:1,shape:'lobe',life:40,hidden:1,
   f:'Thick, muscly fins let it prop itself up, and it can gulp air. Fish like Tiktaalik were the first steps toward animals on land.'},
@@ -6911,7 +6958,7 @@ function tankDraw(){const st=TKS;if(!st)return;const w=st.w,wl=tkWL(),bt=tkBot()
  rows.forEach((row,ri)=>{let x=10;const rw_=row.reduce((s_,[q])=>s_+g.measureText(q).width+10,0)+8;rr(8,RY+ri*22,rw_,20,8);g.fillStyle='rgba(10,8,20,.78)';g.fill();row.forEach(([q,c_])=>{g.fillStyle=c_;g.fillText(q,x+4,RY+14+ri*22);x+=g.measureText(q).width+10})});
  const gn=['tankpump','tankheat','tanklight'].filter(gearOn).length;if(gn){g.fillStyle='#ffd166';g.font='800 10px Nunito,sans-serif';g.fillText(`🔧 Your tank gear on: ${gn}`,12,RY+rows.length*22+12)}}
 /* one painter for most fish: length, height, colors, pattern, fins */
-const FSH={guppy:[22,9],neon:[17,6],betta:[22,10],cory:[20,9],gold:[30,18],pleco:[34,10],danio:[20,6],angel:[20,24],axo:[40,12],clown:[22,11],tang:[38,22],gramma:[22,9],damsel:[20,10],lobe:[30,10],amphib:[30,10]};
+const FSH={platy:[20,11],molly:[26,11],rasbora:[18,7],gourami:[22,13],tbarb:[20,11],oto:[18,6],kuhli:[34,5],discus:[30,30],wcloud:[17,5],oscar:[38,18],chromis:[20,10],firefish:[22,6],ytang:[30,24],lion:[34,14],banggai:[20,14],goby:[24,7],wrasse:[22,8],flame:[22,14],puffer:[30,18],seahorse:[14,30],guppy:[22,9],neon:[17,6],betta:[22,10],cory:[20,9],gold:[30,18],pleco:[34,10],danio:[20,6],angel:[20,24],axo:[40,12],clown:[22,11],tang:[38,22],gramma:[22,9],damsel:[20,10],lobe:[30,10],amphib:[30,10]};
 function aqFish(o,t){const key=aqKey(o),s_=ASP[key],sc=(o.sz||1)*clamp(Math.pow(20/(TKS.cfg.gal||20),.12),.8,1.15),dir=(o.vx||0)<0?-1:1;const[L,Hh]=FSH[s_.shape]||[22,9];
  g.save();g.translate(o.x,o.y);g.scale(dir*sc,sc);if(o.dead){g.rotate(Math.PI);g.globalAlpha=.6}const wag=Math.sin(t*10+o.x*.05)*.35,sh=s_.shape;
  const body=(c1,c2)=>{g.fillStyle=c1;g.beginPath();g.ellipse(0,0,L/2,Hh/2,0,0,TAU);g.fill();if(c2){g.fillStyle=c2;g.beginPath();g.ellipse(-L*.05,Hh*.12,L*.42,Hh*.32,0,0,TAU);g.fill()}};
@@ -6931,8 +6978,8 @@ function aqFish(o,t){const key=aqKey(o),s_=ASP[key],sc=(o.sz||1)*clamp(Math.pow(
  else if(sh==='damsel'){tail('#1e5ae0');body('#1e5ae0','#3a8aff')}
  else if(sh==='lobe'){g.fillStyle='#8a7a5a';g.beginPath();g.moveTo(-12,0);g.lineTo(-22,-5+wag*4);g.lineTo(-22,5+wag*4);g.closePath();g.fill();g.beginPath();g.ellipse(0,0,15,6,0,0,TAU);g.fill();g.fillStyle='#6a5a3a';[-3,6].forEach(fx=>{g.beginPath();g.ellipse(fx,6,3,5,.4+Math.sin(t*6+fx)*.3,0,TAU);g.fill()})}
  else if(sh==='amphib'){g.fillStyle='#6aa060';g.beginPath();g.ellipse(0,0,14,5,0,0,TAU);g.fill();g.beginPath();g.moveTo(-12,0);g.quadraticCurveTo(-22,wag*8,-26,wag*5);g.lineWidth=4;g.strokeStyle='#6aa060';g.stroke();[-6,6].forEach(fx=>{g.strokeStyle='#4a7a40';g.lineWidth=2.5;g.beginPath();g.moveTo(fx,3);g.lineTo(fx+Math.sin(t*8+fx)*3,9);g.stroke()})}
- else{tail('#aaa');body('#ccc')}
- if(sh!=='axo'&&sh!=='angel'){g.fillStyle='#17131f';g.beginPath();g.arc(L*.32,-Hh*.12,Math.max(1.3,Hh*.12),0,TAU);g.fill()}else if(sh==='axo'){g.fillStyle='#17131f';g.beginPath();g.arc(L*.38,-2,1.6,0,TAU);g.fill()}else{g.fillStyle='#17131f';g.beginPath();g.arc(L*.32,-1,1.7,0,TAU);g.fill()}
+ else if(!aqFish2(sh,o,L,Hh,wag,t,tail,body)){tail('#aaa');body('#ccc')}
+ if(sh==='seahorse'){}else if(sh!=='axo'&&sh!=='angel'){g.fillStyle='#17131f';g.beginPath();g.arc(L*.32,-Hh*.12,Math.max(1.3,Hh*.12),0,TAU);g.fill()}else if(sh==='axo'){g.fillStyle='#17131f';g.beginPath();g.arc(L*.38,-2,1.6,0,TAU);g.fill()}else{g.fillStyle='#17131f';g.beginPath();g.arc(L*.32,-1,1.7,0,TAU);g.fill()}
  if(o.ich>.08){g.fillStyle='#ffffff';const r=rng32(o.x|0);for(let i=0;i<Math.round(o.ich*14);i++){g.beginPath();g.arc((r()-.5)*L*.8,(r()-.5)*Hh*.8,.9,0,TAU);g.fill()}}
  if(o.rot>.15){g.fillStyle='rgba(30,20,40,.8)';g.beginPath();g.arc(-L*.55,0,Hh*.4*o.rot+2,0,TAU);g.fill()}
  g.restore();if(o.hp<.5&&!o.dead){g.fillStyle='#ff5a5f';g.font='800 11px Nunito';g.textAlign='center';g.fillText('!',o.x,o.y-Hh*sc-4)}}
@@ -6970,7 +7017,7 @@ function tkLandFrogs(){const n=Math.min(12,PG.frogFood||0);const r6=rng32(77);fo
 function tkMove(dt){const wl=tkWL(),bt=tkBot(),dg=S.drag&&S.drag.o;const anem=aqCorals().find(o=>o.k==='anemone'&&o.hp>.3);
  for(const o of S.objs){if(o.type!=='tk'||o===dg)continue;const key=aqKey(o),s_=ASP[key];if(!s_)continue;
   if(o.dead){if(!s_.inv)o.y=Math.max(wl+8,o.y-12*dt);continue}
-  const base={guppy:38,neon:34,betta:20,cory:24,gold:22,pleco:8,danio:48,angel:20,axolotl:8,shrimp:14,snail:5,nerite:4,clown:28,tang:40,gramma:22,damsel:34,cleaner:12,hermit:6,turbo:4,lobe:22,amphib:18,tadpole:26,frog:30}[key]||20;
+  const base={platy:30,molly:26,rasbora:36,gourami:18,tbarb:42,oto:10,kuhli:12,discus:16,wcloud:40,oscar:18,chromis:32,firefish:26,ytang:34,lionfish:10,banggai:12,goby:8,wrasse:34,flameangel:24,puffer:14,seahorse:5,guppy:38,neon:34,betta:20,cory:24,gold:22,pleco:8,danio:48,angel:20,axolotl:8,shrimp:14,snail:5,nerite:4,clown:28,tang:40,gramma:22,damsel:34,cleaner:12,hermit:6,turbo:4,lobe:22,amphib:18,tadpole:26,frog:30}[key]||20;
   if(key==='frog'){const tx=30,ty=Math.max(H*.17,96)-24;const d=unit(tx-o.x,ty-o.y);o.x+=d.x*base*dt;o.y+=d.y*base*dt;o.vx=d.x;if(Math.hypot(tx-o.x,ty-o.y)<8)o.out=1;continue}
   const bot=s_.lvl==='bot',lo=bot?bt-18:s_.lvl==='top'?wl+12:wl+30,hi=bot?bt-6:s_.lvl==='top'?wl+(bt-wl)*.5:bt-16;
   if(!o.tx||Math.hypot(o.tx-o.x,o.ty-o.y)<5||Math.random()<.003){o.tx=clamp(o.x+rnd(-160,160),18,W-18);o.ty=clamp(o.y+rnd(-80,80),lo,Math.max(lo+1,hi));
@@ -6995,6 +7042,34 @@ function aqShrimp(cl,t,seed){const body=cl?'#e8402a':'rgba(225,60,60,.92)',belly
  if(cl){g.strokeStyle='#ffffff';g.lineWidth=1.5;g.beginPath();g.moveTo(8,-3);g.quadraticCurveTo(3,-4.8,-1,-3.6);g.quadraticCurveTo(-6,-2.2,-9.2,1.8);g.quadraticCurveTo(-11.2,5,-11,8.6);g.stroke();g.strokeStyle='#b81e10';g.lineWidth=.6;g.beginPath();g.moveTo(8,-2);g.quadraticCurveTo(3,-3.6,-1,-2.6);g.quadraticCurveTo(-6,-1,-8.6,2.4);g.stroke()}
  else{g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(2.4,-1.8,2.6,.8,-.2,0,TAU);g.fill()}
  g.fillStyle='#111';g.beginPath();g.arc(7.2,-2.2,1.25,0,TAU);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(7.5,-2.5,.4,0,TAU);g.fill()}
+
+/* extra fish painters: facing right, centered, length L and height Hh */
+function aqFish2(sh,o,L,Hh,wag,t,tail,body){const fin=(c,x1,y1,x2,y2,x3,y3)=>{g.fillStyle=c;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.lineTo(x3,y3);g.closePath();g.fill()};
+ if(sh==='platy'){const c=['#ff7a1a','#e83a3a','#ffb02a','#3a7ae8'][Math.abs(Math.floor(o.x||0))%4];tail(c);fin(c,-L*.2,-Hh*.45,L*.02,-Hh*.85,L*.15,-Hh*.4);body(c,'rgba(255,240,210,.5)');return true}
+ if(sh==='molly'){tail('#1c1c22',8);fin('#1c1c22',-L*.25,-Hh*.45,L*.05,-Hh*.95,L*.2,-Hh*.4);body('#232329','#34343c');return true}
+ if(sh==='rasbora'){tail('#e8a070');body('#f0b080','#ffd0a8');fin('#1c1c22',-L*.18,-Hh*.35,L*.15,-Hh*.35,-L*.18,Hh*.3);return true}
+ if(sh==='gourami'){tail('#ff7a3a');body('#ff7a3a');g.fillStyle='#3ab0ff';for(let i=-2;i<=2;i++){g.save();g.translate(i*L*.14,0);g.rotate(.3);g.fillRect(-1.2,-Hh*.45,2.4,Hh*.9);g.restore()}g.strokeStyle='#ffb07a';g.lineWidth=1;g.beginPath();g.moveTo(L*.15,Hh*.3);g.quadraticCurveTo(L*.05,Hh*1.1+wag*3,-L*.2,Hh*1.6);g.stroke();return true}
+ if(sh==='tbarb'){tail('#ff5a2a');body('#ffc23a','#ffe08a');g.fillStyle='#17131f';[L*.28,L*.05,-L*.17,-L*.36].forEach(x=>g.fillRect(x-1.6,-Hh*.48,3.2,Hh*.96));fin('#ff3a2a',-L*.05,-Hh*.45,L*.1,-Hh*.8,L*.18,-Hh*.4);return true}
+ if(sh==='oto'){tail('#8a8060',4);body('#bab08a','#e8e0c0');g.fillStyle='#3a3426';g.fillRect(-L*.45,-.8,L*.9,1.6);return true}
+ if(sh==='kuhli'){g.fillStyle='#ffb84a';g.beginPath();for(let i=0;i<=12;i++){const x=L/2-i*L/12,y=Math.sin(t*6+i*.7)*2.4;i?g.lineTo(x,y-Hh/2):g.moveTo(x,y-Hh/2)}for(let i=12;i>=0;i--){const x=L/2-i*L/12,y=Math.sin(t*6+i*.7)*2.4;g.lineTo(x,y+Hh/2)}g.closePath();g.fill();g.fillStyle='#2a1e14';for(let i=1;i<11;i+=2){const x=L/2-i*L/12,y=Math.sin(t*6+i*.7)*2.4;g.fillRect(x-1.4,y-Hh/2,2.8,Hh)}return true}
+ if(sh==='discus'){g.fillStyle='#e86a2a';g.beginPath();g.ellipse(0,0,L/2,Hh/2,0,0,TAU);g.fill();g.strokeStyle='#3ad0e8';g.lineWidth=1.6;for(let i=-3;i<=3;i++){g.beginPath();g.moveTo(-L*.4,i*Hh*.12);g.quadraticCurveTo(0,i*Hh*.12+Math.sin(i)*3,L*.4,i*Hh*.12);g.stroke()}g.fillStyle='rgba(30,20,20,.5)';g.fillRect(L*.24-1,-Hh*.45,2,Hh*.9);tail('#e86a2a',5);return true}
+ if(sh==='wcloud'){tail('#ff5a4a');body('#c8b890','#e8dcc0');g.fillStyle='#e8f0ff';g.fillRect(-L*.4,-1,L*.8,1.4);fin('#ff5a4a',-L*.05,-Hh*.4,L*.08,-Hh*.85,L*.15,-Hh*.4);return true}
+ if(sh==='oscar'){tail('#3a3226',8);body('#4a3e2e');g.fillStyle='#ff7a2a';const r=rng32(9);for(let i=0;i<8;i++){g.beginPath();g.ellipse((r()-.5)*L*.7,(r()-.3)*Hh*.6,3.5,2,r(),0,TAU);g.fill()}g.fillStyle='#ff9a3a';g.beginPath();g.arc(-L*.4,-Hh*.05,2.6,0,TAU);g.fill();g.fillStyle='#111';g.beginPath();g.arc(-L*.4,-Hh*.05,1.2,0,TAU);g.fill();return true}
+ if(sh==='chromis'){tail('#3ad8b8');body('#3ad8b8','#7af0e0');return true}
+ if(sh==='firefish'){g.fillStyle='#ff3a3a';g.beginPath();g.moveTo(-L*.4,0);g.lineTo(-L*.62,-Hh*.6+wag*3);g.lineTo(-L*.62,Hh*.6+wag*3);g.fill();body('#f4f0e8');g.save();g.beginPath();g.ellipse(0,0,L/2,Hh/2,0,0,TAU);g.clip();g.fillStyle='#ffd24a';g.fillRect(L*.2,-Hh,L,Hh*2);g.fillStyle='#ff3a3a';g.fillRect(-L*.5,-Hh,L*.22,Hh*2);g.restore();g.strokeStyle='#f4f0e8';g.lineWidth=1.5;g.beginPath();g.moveTo(L*.2,-Hh*.4);g.lineTo(L*.1,-Hh*2.4+wag*4);g.stroke();return true}
+ if(sh==='ytang'){g.fillStyle='#ffd21a';g.beginPath();g.moveTo(L*.5,-Hh*.05);g.quadraticCurveTo(L*.2,-Hh*.62,-L*.3,-Hh*.42);g.lineTo(-L*.42,0);g.lineTo(-L*.3,Hh*.42);g.quadraticCurveTo(L*.2,Hh*.62,L*.5,Hh*.05);g.closePath();g.fill();tail('#ffd21a',8);g.fillStyle='#fff';g.fillRect(-L*.4,-.8,3,1.6);return true}
+ if(sh==='lion'){g.globalAlpha*=.85;g.strokeStyle='#c8402a';g.lineWidth=1.4;for(let i=0;i<9;i++){const x=-L*.25+i*L*.07;g.beginPath();g.moveTo(x,-Hh*.4);g.lineTo(x-3,-Hh*1.6-Math.sin(t*2+i)*2);g.stroke()}g.fillStyle='rgba(220,80,60,.5)';for(const s of[-1,1]){g.beginPath();g.moveTo(L*.15,Hh*.2*s);g.quadraticCurveTo(-L*.1,Hh*1.6*s+wag*4,-L*.35,Hh*1.1*s);g.lineTo(-L*.05,Hh*.2*s);g.fill()}g.globalAlpha/=.85;tail('#f0e0d0',7);body('#f4e8dc');g.fillStyle='#b83a22';for(let i=-3;i<=3;i++)g.fillRect(i*L*.12-1.4,-Hh*.48,2.8,Hh*.96);return true}
+ if(sh==='banggai'){g.fillStyle='#d8d8d0';g.beginPath();g.moveTo(-L*.4,0);g.lineTo(-L*.75,-Hh*.8+wag*3);g.lineTo(-L*.55,0);g.lineTo(-L*.75,Hh*.8+wag*3);g.fill();fin('#d8d8d0',-L*.1,-Hh*.4,0,-Hh*1.3,L*.1,-Hh*.4);fin('#d8d8d0',-L*.1,Hh*.4,0,Hh*1.2,L*.1,Hh*.4);body('#e8e8e0');g.fillStyle='#17131f';[L*.28,-L*.02,-L*.3].forEach(x=>g.fillRect(x-1.6,-Hh*.5,3.2,Hh));g.fillStyle='#fff';const r=rng32(3);for(let i=0;i<8;i++){g.beginPath();g.arc((r()-.5)*L*.7,(r()-.5)*Hh*.6,.9,0,TAU);g.fill()}return true}
+ if(sh==='goby'){tail('#ffd21a',5);body('#ffd21a','#ffe46a');g.fillStyle='#3a8aff';const r=rng32(6);for(let i=0;i<7;i++){g.beginPath();g.arc((r()-.3)*L*.6,(r()-.5)*Hh*.6,.8,0,TAU);g.fill()}fin('#ffd21a',-L*.05,-Hh*.4,L*.05,-Hh*1.1,L*.18,-Hh*.4);return true}
+ if(sh==='wrasse'){tail('#e86a2a',6);body('#7a3ad0');g.strokeStyle='#5ac8ff';g.lineWidth=1;for(let i=-2;i<=3;i++){g.beginPath();g.moveTo(L*.35,i*Hh*.12-Hh*.06);g.lineTo(-L*.35,i*Hh*.12-Hh*.06);g.stroke()}return true}
+ if(sh==='flame'){tail('#ff4a1a',6);fin('#2a2a8a',-L*.3,-Hh*.4,-L*.05,-Hh*.85,L*.2,-Hh*.4);fin('#2a2a8a',-L*.3,Hh*.4,-L*.05,Hh*.8,L*.15,Hh*.4);body('#ff5a1a','#ffa02a');g.fillStyle='#17131f';[L*.1,-L*.05,-L*.2].forEach(x=>g.fillRect(x-.9,-Hh*.42,1.8,Hh*.84));return true}
+ if(sh==='puffer'){const pf=(o.hp<.5?1.25:1)+Math.sin(t*1.5)*.02;g.save();g.scale(pf,pf);tail('#c8b890',5);body('#d8c8a8','#f4ecdc');g.fillStyle='#4a3e2e';const r=rng32(11);for(let i=0;i<14;i++){g.beginPath();g.arc((r()-.5)*L*.75,(r()-.7)*Hh*.5,1.1,0,TAU);g.fill()}if(o.hp<.5){g.strokeStyle='#8a7a5a';g.lineWidth=.8;for(let a=0;a<TAU;a+=.5){g.beginPath();g.moveTo(Math.cos(a)*L*.5,Math.sin(a)*Hh*.5);g.lineTo(Math.cos(a)*L*.58,Math.sin(a)*Hh*.58);g.stroke()}}g.restore();return true}
+ if(sh==='seahorse'){const c='#ffb02a',bob=Math.sin(t*2+(o.x||0)*.01)*2;g.translate(0,bob);g.fillStyle=c;g.strokeStyle=c;g.lineCap='round';
+  g.lineWidth=6;g.beginPath();g.moveTo(2,-Hh*.3);g.quadraticCurveTo(-4,-Hh*.05,0,Hh*.15);g.stroke();g.lineWidth=3.5;g.beginPath();g.moveTo(0,Hh*.15);g.quadraticCurveTo(4,Hh*.45,-1,Hh*.5);g.quadraticCurveTo(-5,Hh*.5,-3,Hh*.38);g.stroke();
+  g.beginPath();g.ellipse(3,-Hh*.38,4.2,3.6,.3,0,TAU);g.fill();g.lineWidth=2.2;g.beginPath();g.moveTo(5,-Hh*.38);g.lineTo(10,-Hh*.34);g.stroke();
+  fin('rgba(255,220,150,.8)',-2,-Hh*.12,-6+wag*2,-Hh*.2,-3,-Hh*.02);g.fillStyle='#17131f';g.beginPath();g.arc(3.6,-Hh*.42,1.1,0,TAU);g.fill();
+  g.strokeStyle='rgba(180,100,20,.6)';g.lineWidth=.7;for(let i=0;i<5;i++){g.beginPath();g.moveTo(-1.5,-Hh*.25+i*Hh*.09);g.lineTo(2.5,-Hh*.25+i*Hh*.09);g.stroke()}return true}
+ return false}
 
 /* ===== AQUARIUM v2: lab hooks and screens ===== */
 function aqTrayList(){const c=(TKS&&TKS.cfg)||{salt:0};if(c.ocean)return ocTrayList();if(c.terra)return trTrayList();const wt=c.salt?'s':'f',ok=x=>!x.w||x.w.includes(wt);const out=[];
@@ -7772,6 +7847,8 @@ function aqMakeIcon(k){if(TKS&&TKS.cfg.ocean)return ocMakeIcon(k);if(AQICON[k]!=
  const sel=S.sel;S.sel=null;g.save();g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,BW,BH);g.setTransform(DPR*f,0,0,DPR*f,0,0);tkDrawObj(o,0,-999,(BH-2)/f);g.restore();S.sel=sel;
  const c=document.createElement('canvas');c.width=BW*2;c.height=BH*2;c.getContext('2d').drawImage(cv,0,0,BW*DPR,BH*DPR,0,0,BW*2,BH*2);AQICON[k]=c.toDataURL('image/png');S.dirty=true}catch(e){AQICON[k]=null}return AQICON[k]}
 {const t0=aqTrayList;aqTrayList=function(){const L=t0();if(!TKS||TKS.cfg.terra)return L;return L.map(it=>{if(!ASP[it.k]&&!CORAL[it.k]&&!(TKS.cfg.ocean&&OSP[it.k]&&!OSP[it.k].hab))return it;const u=aqMakeIcon(it.k);return u?{...it,ic:`<img class="aic" src="${u}" alt="" style="width:44px;height:30px;object-fit:contain">`}:it})}}
+/* live-bearers besides guppies (platy, molly) have babies too */
+{const b0=tkBreed;tkBreed=function(w){b0(w);const st=TKS;if(!st||tkAnimals().length>=40)return;for(const k of['platy','molly']){const ad=tkObjs(k).filter(f=>f.hp>.6&&(f.sz||1)>=.9&&st.day-(f.fed??0)<1);if(ad.length<2||tkObjs(k).length>=10||aqLoad()>1)continue;if(Math.random()<.06+.03*Math.min(4,aqPlants().length)){const p=ad[0];const b=tkMk(k,p.x+rnd(-20,20),p.y+rnd(-10,10),{sz:.45});tkPlace(b);st.bornN=(st.bornN||0)+1;if(!S.quietSolve)toast(`🐣 Baby ${ASP[k].n.toLowerCase()}s were born! Plants give the fry places to hide.`)}}}}
 
 /* ===== AQUARIUM v2: OPEN OCEAN content ===== */
 SECN.push('Open ocean','Ocean health');
