@@ -377,7 +377,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.41';
+var APP_VERSION='0.42';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -5535,7 +5535,7 @@ function gvFire(c){c.fired=1;const a=c.ang*Math.PI/180,[cx,cy]=gmm(c);const s=ad
 function gvReset(){if(GV.snap)for(const[o,x,y]of GV.snap){o.x=x;o.y=y}S.objs=S.objs.filter(o=>!(o.type==='grav'&&o.shot));for(const o of gvAll()){o.vx=o.vy=0;o.tr=null;o.broken=0;o.fired=0;o.crash=0;if(o.k==='pend'){o.th=o.a0*Math.PI/180;o.w=0;o.per=null}}GV.run=false;GV.t=0;GV.snap=null;GV.stats=null;buildTools()}
 // ---- physics ----
 function gvStep(dt){gvScale();for(const o of gvAll('pend'))if(!GV.run||GV.t===0)o.th=o.a0*Math.PI/180;if(!GV.run)return;dt=Math.min(dt,.05)*GV.slow;const n=10,h=dt/n,W0=gvWorld(),gg=W0.g,rho=gvRho(),space=GV.world==='space',WW=W/GV.ppm,stat=gvStatics(),pl=gvAll().filter(o=>GO[o.k]&&GO[o.k].GM);
- const bs=gvAll().filter(o=>gvB(o)&&!o.broken&&!o.crash&&!(S.drag&&S.drag.o===o));
+ const bs=gvAll().filter(o=>gvB(o)&&!o.broken&&!o.crash&&!(S.drag&&S.drag.o===o));const ssv=gvAll('seesaw');
  for(let s=0;s<n;s++){GV.t+=h;
   for(const o of bs){const B=GBD[o.k];let[x,y]=gmm(o);let ax=0,ay=-gg+(B.vol&&rho?rho*B.vol*gg/B.m:0);
    for(const p of pl){const[px,py]=gmm(p),dx=px-x,dy=py-y,d2=dx*dx+dy*dy,d=Math.sqrt(d2)||1e-6,P=GO[p.k];ax+=P.GM*dx/(d2*d);ay+=P.GM*dy/(d2*d)}
@@ -5547,6 +5547,7 @@ function gvStep(dt){gvScale();for(const o of gvAll('pend'))if(!GV.run||GV.t===0)
     if(imp>.4){if(o.landT==null){o.landT=GV.t;o.vl=imp;GV.stats&&GV.stats.land.push([o,GV.t,imp]);GV.last=[GBD[o.k].n,GV.t,imp]}o.bn++;if(o.bn===1)o.apex=y-r;else if(o.bn===2)o.apexDone=1}};
    if(!space){const WHm=GV.fy/GV.ppm;if(y+r>WHm)hit(0,-1,y+r-WHm,.4,.05,0);if(y-r<0)hit(0,1,r-y,1,.03,0,'floor');if(x-r<0)hit(1,0,r-x,.5,.05,0);if(x+r>WW)hit(-1,0,x+r-WW,.5,.05,0)}
    for(const L of stat){const[ax_,ay_]=L.a,[bx,by]=L.b,ex=bx-ax_,ey=by-ay_,l2=ex*ex+ey*ey||1e-9;let t=((x-ax_)*ex+(y-ay_)*ey)/l2;t=Math.max(0,Math.min(1,t));const qx=ax_+ex*t,qy=ay_+ey*t,dx=x-qx,dy=y-qy,d=Math.hypot(dx,dy);if(d<r+.06&&d>1e-6){hit(dx/d,dy/d,r+.06-d,L.em,L.fr,L.soft)}}
+   for(const q of ssv){const R_=gvSSHit(o,q,x,y,r);if(R_){x=R_[0];y=R_[1]}}
    for(const p of pl){const[px,py]=gmm(p),R=GO[p.k].R,dx=x-px,dy=y-py,d=Math.hypot(dx,dy);if(d<R+r){if(!o.crash){o.crash=1;o.crashV=Math.hypot(o.vx,o.vy);track('g_crash')}x=px+dx/d*(R+r);y=py+dy/d*(R+r);o.vx=o.vy=0}
     // orbit sweep
     const ang=Math.atan2(dy,dx);if(o.pang!=null){let da=ang-o.pang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;o.sweep+=da}o.pang=ang;o.maxd=Math.max(o.maxd||0,d);o.dpl=d;o.vr=(o.vx*dx+o.vy*dy)/(d||1);o.esc=Math.hypot(o.vx,o.vy)>=Math.sqrt(2*GO[p.k].GM/d)}
@@ -5554,6 +5555,7 @@ function gvStep(dt){gvScale();for(const o of gvAll('pend'))if(!GV.run||GV.t===0)
    gpx(o,x,y);if(s===n-1){(o.tr=o.tr||[]).push([o.x,o.y]);if(o.tr.length>(space?400:160))o.tr.shift()}}
   // ball-ball
   for(let i=0;i<bs.length;i++)for(let j=i+1;j<bs.length;j++){const a=bs[i],b=bs[j],[ax_,ay_]=gmm(a),[bx,by]=gmm(b),R=GBD[a.k].r+GBD[b.k].r,dx=bx-ax_,dy=by-ay_,d=Math.hypot(dx,dy);if(d<R&&d>1e-6){const nx=dx/d,ny=dy/d,ma=GBD[a.k].m,mb=GBD[b.k].m,pen=R-d;gpx(a,ax_-nx*pen*mb/(ma+mb),ay_-ny*pen*mb/(ma+mb));gpx(b,bx+nx*pen*ma/(ma+mb),by+ny*pen*ma/(ma+mb));const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rv<0){const jj=-(1.5)*rv/(1/ma+1/mb);a.vx-=jj*nx/ma;a.vy-=jj*ny/ma;b.vx+=jj*nx/mb;b.vy+=jj*ny/mb}}}
+  for(const q of ssv)gvSSInt(q,h);
   for(const o of gvAll('pend')){const L=o.len,th0=o.th;o.w+=(-(gg/L)*Math.sin(o.th)-(rho?.03:0)*o.w)*h;o.th+=o.w*h;if(th0<0!==o.th<0&&gg>0){o.cross.push(GV.t);if(o.cross.length>2){const c=o.cross;o.per=c[c.length-1]-c[c.length-3]}}}
  }
  // remove far-away bodies in space
@@ -6550,6 +6552,53 @@ BADGES.push(['bsuper','life','🌟','Super critter','Find a SUPER mutation.',()=
 
 
 
+/* ===== GRAVITY: SEE-SAW (a lever that turns on a pivot: drop something heavy on one end to launch the other) ===== */
+GO.seesaw={n:'See-saw',ic:'⚖️'};
+const SS_M=3;/* plank mass, kg */
+function gvSSmax(q){const[,py]=gmm(q),h=q.len/2;return py<1.2?Math.asin(Math.min(.95,Math.max(.1,py-.02)/h)):25*Math.PI/180}
+function gvSSth(q){const m=gvSSmax(q);return clamp(GV.run||GV.t>0?(q.th??q.a0*Math.PI/180):q.a0*Math.PI/180,-m,m)}
+function gvSSI(q){return SS_M*q.len*q.len/12}
+/* one ball against one see-saw plank; returns new ball position */
+function gvSSHit(o,q,x,y,r){const[cx,cy]=gmm(q),th=gvSSth(q),ux=Math.cos(th),uy=Math.sin(th),h=q.len/2;let t=(x-cx)*ux+(y-cy)*uy;
+ {/* end lips: keep things resting on the plank from rolling off the ends */const nperp=(x-cx)*(-uy)+(y-cy)*ux,lim=h-r*.9;if(nperp>0&&nperp<r+.35&&Math.abs(t)>lim&&Math.abs(t)<h+r){const sgn=Math.sign(t);x-=ux*(Math.abs(t)-lim)*sgn;y-=uy*(Math.abs(t)-lim)*sgn;const vu=o.vx*ux+o.vy*uy;if(vu*sgn>0){o.vx-=ux*vu*1.3;o.vy-=uy*vu*1.3}t=lim*sgn}}t=clamp(t,-h,h);const qx=cx+ux*t,qy=cy+uy*t,dx=x-qx,dy=y-qy,d=Math.hypot(dx,dy),R=r+.07;if(d>=R||d<1e-6)return null;
+ const nx=dx/d,ny=dy/d;x+=nx*(R-d);y+=ny*(R-d);const rx=qx-cx,ry=qy-cy,w=q.w||0,svx=-w*ry,svy=w*rx;const B=GBD[o.k],m=B.m,I=gvSSI(q);
+ const vrx=o.vx-svx,vry=o.vy-svy,vn=vrx*nx+vry*ny;if(vn<0){const imp=-vn;if(o.k==='egg'&&imp>3.2&&!o.chuteSafe){o.broken=1;o.vx=o.vy=0;track('g_splat');return[x,y]}
+  const e=imp<.4?0:Math.min(.6,B.e*.5),rn=rx*ny-ry*nx,j=(1+e)*imp/(1/m+rn*rn/I);o.vx+=j*nx/m;o.vy+=j*ny/m;if(GV.run)q.w=w-j*rn/I;
+  const tx=-ny,ty=nx,vt=(o.vx-svx)*tx+(o.vy-svy)*ty;o.vx-=vt*tx*.12;o.vy-=vt*ty*.12;if(imp>1.5){q.hits=(q.hits||0)+1;track('g_seesaw_hit')}}
+ return[x,y]}
+/* plank turning: limited by the ground or by ±25° in the air */
+function gvSSInt(q,h){if(!GV.run)return;const m=gvSSmax(q);q.th=q.th??q.a0*Math.PI/180;q.w=(q.w||0)*(1-.15*h);q.th+=q.w*h;if(q.th>m){q.th=m;if(q.w>0){if(q.w>2)track('g_seesaw_launch');q.w=-q.w*.08}}if(q.th<-m){q.th=-m;if(q.w<0){if(q.w<-2)track('g_seesaw_launch');q.w=-q.w*.08}}}
+function gvDrawSS(q,ghost){const P=GV.ppm,[cx,cy]=gmm(q),th=gvSSth(q),h=q.len/2,ux=Math.cos(th),uy=Math.sin(th);g.save();
+ const pxp=cx*P,pyp=GV.fy-cy*P;g.fillStyle=ghost?'#fff':'#6b7a90';g.beginPath();g.moveTo(pxp,pyp);g.lineTo(pxp-Math.max(10,P*.4),Math.min(GV.fy,pyp+Math.max(14,cy*P)));g.lineTo(pxp+Math.max(10,P*.4),Math.min(GV.fy,pyp+Math.max(14,cy*P)));g.closePath();g.fill();
+ g.lineCap='round';g.lineWidth=Math.max(6,P*.18);g.strokeStyle=ghost?'#fff':'#d4904a';g.beginPath();g.moveTo((cx-ux*h)*P,GV.fy-(cy-uy*h)*P);g.lineTo((cx+ux*h)*P,GV.fy-(cy+uy*h)*P);g.stroke();
+ g.lineWidth=Math.max(3,P*.08);for(const sg of[-1,1]){const ex=cx+ux*h*sg,ey=cy+uy*h*sg;g.beginPath();g.moveTo(ex*P,GV.fy-ey*P);g.lineTo((ex-uy*.3)*P,GV.fy-(ey+ux*.3)*P);g.stroke()}
+ if(!ghost){g.lineWidth=1.5;g.strokeStyle='rgba(90,45,10,.55)';for(let i=-3;i<=3;i++){if(!i)continue;const f=i/3.4*h;g.beginPath();g.arc((cx+ux*f)*P,GV.fy-(cy+uy*f)*P,1.3,0,TAU);g.stroke()}g.fillStyle='#2b2f3a';g.beginPath();g.arc(pxp,pyp,Math.max(3,P*.08),0,TAU);g.fill()}g.restore()}
+/* ---- hooks into the Gravity lab ---- */
+{const n0=gvNew;gvNew=function(k,ex){const o=n0(k,ex);if(k==='seesaw'&&o.len==null)Object.assign(o,{len:4,a0:-18,w:0},ex||{});return o}}
+{const p0=gvPlay;gvPlay=function(){if(!GV.run&&GV.t===0)for(const q of gvAll('seesaw')){q.th=gvSSth(q);q.w=0;q.hits=0}p0()}}
+{const r0=gvReset;gvReset=function(){r0();for(const q of gvAll('seesaw')){q.th=null;q.w=0;q.hits=0}}}
+{const t0=grav.tray;grav.tray=()=>{const L=t0();const i=L.findIndex(x=>x.k==='pend');L.splice(i<0?L.length:i,0,{k:'seesaw',c:'Launch & swing',label:'See-saw',ic:'<span style="font-size:22px;line-height:24px">⚖️</span>'});return L}}
+{const h0=grav.hit;grav.hit=function(o,x,y){if(o.type==='grav'&&o.k==='seesaw'){const P=GV.ppm,[cx,cy]=gmm(o),th=gvSSth(o),h=o.len/2,ax=(cx-Math.cos(th)*h)*P,ay=GV.fy-(cy-Math.sin(th)*h)*P,bx=(cx+Math.cos(th)*h)*P,by=GV.fy-(cy+Math.sin(th)*h)*P,ex=bx-ax,ey=by-ay,l2=ex*ex+ey*ey||1;let t=((x-ax)*ex+(y-ay)*ey)/l2;t=Math.max(0,Math.min(1,t));return Math.hypot(x-ax-ex*t,y-ay-ey*t)<Math.max(14,P*.25)||Math.hypot(x-o.x,y-o.y-P*.3)<Math.max(14,P*.4)}return h0.call(this,o,x,y)}}
+{const d0=grav.onDrop;grav.onDrop=function(o){d0.call(this,o);if(o.type==='grav'&&o.k==='seesaw'){const[mx,my]=gmm(o);if(GV.world!=='space'&&my<1.2)gpx(o,mx,.6);if(!S.quietSolve&&!PG.fl.g_put_seesaw_tip)toast('⚖️ Put something on the low end, then drop something heavy on the high end and press ▶ Play!')}}}
+{const c0=grav.controls;grav.controls=function(o){if(o.type==='grav'&&o.k==='seesaw')return[{l:'Starting tilt',r:[-25,25,1],get:()=>o.a0,set:v=>{o.a0=v;o.th=null},fmt:v=>v<0?`right end down ${-v}°`:v>0?`left end down ${v}°`:'level'},{l:'Length',r:[2,8,.5],get:()=>o.len,set:v=>{o.len=v},fmt:v=>v+' m'}];return c0.call(this,o)}}
+{const i0=grav.info;grav.info=function(o){if(o.type==='grav'&&o.k==='seesaw'){const[,py]=gmm(o);return['See-saw','A see-saw is a <b>lever</b>: a plank that turns on a pivot. A heavy thing dropped on one end pushes that end down fast, and the other end swings up just as fast and can fling a light thing into the air. Weight far from the pivot turns it more than weight close to it.',`Length ${o.len} m · pivot ${py.toFixed(1)} m high · can tip ${Math.round(gvSSmax(o)*180/Math.PI)}° each way`]}return i0.call(this,o)}}
+{const b0=grav.bg;grav.bg=function(){b0.call(this);for(const q of gvAll('seesaw'))gvDrawSS(q)}}
+/* ---- challenges and a lesson ---- */
+{const n=grav.ch.length;
+ grav.ch.push(gCh('See-saw launch','earth','A soccer ball sits on the low end of a see-saw. Drop the <b>bowling ball</b> on the high end to fling the soccer ball <b>into the bucket</b>.','Higher drop = harder hit = longer flight. Try different heights above the high end.',{bowling:1},
+  ()=>{gvPut('seesaw',5,.6,{len:4,a0:18},true);gvPut('ball',3.35,.9,{},true);gvPut('bucket',10.1,0,{},true)},()=>[gvObj('bowling',6.7,6)],
+  ()=>gvAll('ball').some(b=>{const k=gvAll('bucket')[0];if(!k)return false;const[bx,by]=gmm(b),[kx,ky]=gmm(k);return Math.abs(bx-kx)<.6&&by<ky+.8&&by>=ky&&GV.t>.5}),
+  ()=>{const b=gvAll('ball')[0];return b?`Soccer ball at ${gmm(b)[0].toFixed(1)} m · bucket at 10.1 m`:''},null),
+ gCh('Heavy vs light','earth','Make the <b>bouncy ball</b> fly <b>higher than 2.5 m</b>. You can drop a feather or a bowling ball on the see-saw. Which one works?','A light thing can’t push the see-saw hard enough. Mass matters!',{bowling:1,feather:1},
+  ()=>{gvPut('seesaw',5,.6,{len:4,a0:18},true);gvPut('bouncy',3.35,.9,{},true)},()=>[gvObj('bowling',6.7,6)],
+  ()=>gvAll('bouncy').some(b=>(b.top||0)>2.5),()=>{const b=gvAll('bouncy')[0];return b?`Highest: ${(b.top||0).toFixed(1)} m · goal 2.5 m`:''},null));
+ const sec0=grav.sections;grav.sections=()=>[...sec0().map(([a,b,c])=>[a,b,Math.min(c,n)]).filter(([,b,c])=>c>b),['See-saws',n,grav.ch.length]];
+ grav.ls.push(gLs('Levers and see-saws','A see-saw is a <b>lever</b>: a stiff bar that turns on a <b>pivot</b> (also called a fulcrum). Push one end down and the other goes up. Drop something heavy on one end and the other end flies up fast, like a catapult. Where the weight sits matters: weight far from the pivot turns the lever more (that’s called <b>torque</b>).','Press ▶ Play. Then move the bowling ball closer to the middle and try again.','earth',()=>{gvPut('seesaw',5,.6,{len:4,a0:18});gvPut('ball',3.3,1.1);gvPut('bowling',6.9,4)}))}
+/* track the highest point of each ball (for launch challenges) */
+{const s0=gvStep;gvStep=function(dt){s0(dt);if(GV.run)for(const o of gvAll())if(gvB(o)){const[,y]=gmm(o);o.top=Math.max(o.top||0,y-GBD[o.k].r)}}}
+{const p0=gvPlay;gvPlay=function(){if(!GV.run&&GV.t===0)for(const o of gvAll())o.top=0;p0()}}
+window.__gv={GV:()=>GV,gvReset,gvPut,gvPlay:()=>gvPlay(),gvStep:d=>gvStep(d),gmm,GBD,gvAll,gvSSmax};
+
 /* ===== AQUARIUM v2: data ===== */
 /* w: f = freshwater, s = saltwater. T °C, pH, sg = salinity range in ppt (salt only), sz = adult size cm, grp = smallest happy group,
    lvl = swim level, diet in order of preference, ich = how easily it catches white spot (0 = never), gal = smallest tank in US gallons */
@@ -6890,7 +6939,7 @@ function aqFish(o,t){const key=aqKey(o),s_=ASP[key],sc=(o.sz||1)*clamp(Math.pow(
 function tkDrawObj(o,t,wl,bt){const sel=S.sel===o,k=o.k;g.save();
  if(ASP[aqKey(o)]&&!['snail','shrimp','nerite','cleaner','crab','turbo','tadpole','frog'].includes(ASP[aqKey(o)].shape)){aqFish(o,t)}
  else if(k==='snail'||k==='nerite'||k==='turbo'){g.translate(o.x,o.y);if(o.dead)g.globalAlpha=.5;const sc=k==='turbo'?1.2:1;g.scale(sc,sc);g.fillStyle='#c9b38a';g.beginPath();g.ellipse(2,4,11,3.5,0,0,TAU);g.fill();g.fillStyle=k==='nerite'?'#2a2a20':k==='turbo'?'#5a6a4a':'#8a5a3a';g.beginPath();g.arc(-1,-1,7,0,TAU);g.fill();g.strokeStyle=k==='nerite'?'#e8d070':'#f0d0a0';g.lineWidth=1.5;g.beginPath();for(let a=0;a<10;a+=.3)g.lineTo(-1+Math.cos(a)*a*.6,-1+Math.sin(a)*a*.6);g.stroke()}
- else if(k==='shrimp'||k==='cleaner'){g.translate(o.x,o.y);g.scale((o.vx||0)<0?-1:1,1);if(o.dead)g.globalAlpha=.5;const c=k==='cleaner'?'#ff4040':'#ff5a5f';g.strokeStyle=c;g.lineWidth=k==='cleaner'?5:4;g.lineCap='round';g.beginPath();g.arc(0,-2,k==='cleaner'?8:6,Math.PI*.15,Math.PI*1.05);g.stroke();if(k==='cleaner'){g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(0,-2,8,Math.PI*.3,Math.PI*.9);g.stroke()}g.strokeStyle='#fff0f0';g.lineWidth=1;g.beginPath();g.moveTo(5,-6);g.lineTo(k==='cleaner'?18:13,-12+Math.sin(t*5)*2);g.stroke()}
+ else if(k==='shrimp'||k==='cleaner'){g.translate(o.x,o.y-(k==='cleaner'?9:6));g.scale(((o.vx||0)<0?-1:1)*(k==='cleaner'?1.35:1),k==='cleaner'?1.35:1);if(o.dead)g.globalAlpha=.5;aqShrimp(k==='cleaner',t,o.x||0)}
  else if(k==='hermit'){g.translate(o.x,o.y);g.fillStyle='#c8a070';g.beginPath();g.arc(0,-3,8,Math.PI,0);g.fill();g.strokeStyle='#8a5a3a';g.lineWidth=1.2;g.beginPath();for(let a=0;a<9;a+=.3)g.lineTo(Math.cos(a)*a*.6,-3+Math.sin(a)*a*.6);g.stroke();g.fillStyle='#e8402a';g.beginPath();g.ellipse(8,1,4,3,0,0,TAU);g.fill();g.strokeStyle='#e8402a';g.lineWidth=1.5;for(let i=0;i<3;i++){g.beginPath();g.moveTo(4+i*2,2);g.lineTo(4+i*3,6+Math.sin(t*6+i)*1.5);g.stroke()}}
  else if(k==='tadpole'){g.translate(o.x,o.y);g.scale((o.vx||0)<0?-1:1,1);g.fillStyle='#2b2a26';g.beginPath();g.ellipse(0,0,5,4,0,0,TAU);g.fill();g.strokeStyle='#2b2a26';g.lineWidth=2;g.beginPath();g.moveTo(-4,0);g.quadraticCurveTo(-9,Math.sin(t*14)*4,-14,Math.sin(t*14+1)*3);g.stroke();if((o.age||0)>2){g.lineWidth=1.5;g.beginPath();g.moveTo(-2,3);g.lineTo(-4,7);g.stroke()}}
  else if(k==='frog'){g.translate(o.x,o.y);g.fillStyle='#4fb84f';g.beginPath();g.ellipse(0,0,10,7,0,0,TAU);g.fill();g.fillStyle='#fff';[-4,4].forEach(e=>{g.beginPath();g.arc(e,-6,3,0,TAU);g.fill()});g.fillStyle='#17131f';[-4,4].forEach(e=>{g.beginPath();g.arc(e,-6,1.4,0,TAU);g.fill()});g.strokeStyle='#3a8a3a';g.lineWidth=3;g.beginPath();g.moveTo(-8,4);g.lineTo(-12,8);g.moveTo(8,4);g.lineTo(12,8);g.stroke()}
@@ -6930,6 +6979,22 @@ function tkMove(dt){const wl=tkWL(),bt=tkBot(),dg=S.drag&&S.drag.o;const anem=aq
    if((key==='lobe'||key==='amphib')&&tkHas('shore')&&Math.random()<.3){o.tx=rnd(80,130);o.ty=bt-rnd(10,50)}
    if((s_.air||(o.g&&o.g.air))&&TKS.w.O2<4&&Math.random()<.6){o.ty=wl+10}}
   const d=unit(o.tx-o.x,o.ty-o.y),hs=o.hp<.4?.4:1;o.vx=d.x;o.x+=d.x*base*hs*dt;o.y+=d.y*base*hs*dt}}
+
+/* shrimp painter: curved segmented tail, tail fan, carapace, rostrum, eye, legs, swimmerets, long antennae (faces right, ~22 px long) */
+function aqShrimp(cl,t,seed){const body=cl?'#e8402a':'rgba(225,60,60,.92)',belly=cl?'#ffe8a8':'rgba(255,150,140,.9)',wig=Math.sin(t*6+seed*.1);
+ g.lineCap='round';g.lineJoin='round';
+ g.strokeStyle=cl?'#fff6e8':'rgba(255,200,200,.85)';g.lineWidth=cl?.9:.7;for(const[a,b]of[[-14,-.6],[-17,.4]]){g.beginPath();g.moveTo(6,-3);g.bezierCurveTo(12,a*.6,20,a+wig*2,26+b*4,a-2+Math.sin(t*3+b)*3);g.stroke()}
+ if(cl){g.beginPath();g.moveTo(7,-2);g.quadraticCurveTo(14,-5,19,-3+wig);g.stroke()}
+ g.strokeStyle=body;g.lineWidth=.9;for(let i=0;i<5;i++){const x=-1+i*1.6;g.beginPath();g.moveTo(x,2);g.lineTo(x-1+Math.sin(t*8+i)*.8,6.5);g.stroke()}
+ g.strokeStyle=belly;for(let i=0;i<4;i++){const a=-.3-i*.42,x=Math.cos(a+Math.PI)*7.5-2,y=Math.sin(a+Math.PI)*-5;g.beginPath();g.moveTo(x,y+2.5);g.lineTo(x-.5,y+4.8+Math.sin(t*10+i)*.6);g.stroke()}
+ const seg=[[0,0,4.8,3.6],[-3.6,.5,3.5,3.2],[-6.6,2,3.1,2.9],[-8.8,4.2,2.7,2.6],[-10.1,6.8,2.3,2.2],[-10.4,9.2,1.9,1.8]];
+ for(const[x,y,rx,ry]of[...seg].reverse()){g.fillStyle=body;g.beginPath();g.ellipse(x,y,rx,ry,-.5+x*.08,0,TAU);g.fill();g.fillStyle=belly;g.beginPath();g.ellipse(x+.4,y+ry*.45,rx*.75,ry*.42,-.5+x*.08,0,TAU);g.fill()}
+ g.fillStyle=cl?'#ffffff':body;g.beginPath();g.moveTo(-10.4,10.6);g.lineTo(-14.2,12.4+wig*.4);g.lineTo(-12.6,9.8);g.lineTo(-13.6,7.2+wig*.4);g.lineTo(-9.4,9);g.closePath();g.fill();if(cl){g.fillStyle='#e8402a';g.beginPath();g.moveTo(-10.6,10.2);g.lineTo(-12.8,10.6);g.lineTo(-12.2,8.8);g.closePath();g.fill()}
+ g.fillStyle=body;g.beginPath();g.ellipse(3.6,-.6,5.4,3.6,-.12,0,TAU);g.fill();g.beginPath();g.moveTo(7.4,-2.4);g.lineTo(11.5,-3.6);g.lineTo(7.8,-.8);g.closePath();g.fill();
+ g.fillStyle=belly;g.beginPath();g.ellipse(3.4,1.2,4.4,1.6,-.12,0,TAU);g.fill();
+ if(cl){g.strokeStyle='#ffffff';g.lineWidth=1.5;g.beginPath();g.moveTo(8,-3);g.quadraticCurveTo(3,-4.8,-1,-3.6);g.quadraticCurveTo(-6,-2.2,-9.2,1.8);g.quadraticCurveTo(-11.2,5,-11,8.6);g.stroke();g.strokeStyle='#b81e10';g.lineWidth=.6;g.beginPath();g.moveTo(8,-2);g.quadraticCurveTo(3,-3.6,-1,-2.6);g.quadraticCurveTo(-6,-1,-8.6,2.4);g.stroke()}
+ else{g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.ellipse(2.4,-1.8,2.6,.8,-.2,0,TAU);g.fill()}
+ g.fillStyle='#111';g.beginPath();g.arc(7.2,-2.2,1.25,0,TAU);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(7.5,-2.5,.4,0,TAU);g.fill()}
 
 /* ===== AQUARIUM v2: lab hooks and screens ===== */
 function aqTrayList(){const c=(TKS&&TKS.cfg)||{salt:0};if(c.ocean)return ocTrayList();if(c.terra)return trTrayList();const wt=c.salt?'s':'f',ok=x=>!x.w||x.w.includes(wt);const out=[];
@@ -7171,13 +7236,19 @@ const ocTop=()=>Math.max(H*.17,96)+8,ocBot=()=>H-Math.max(26,H*.09);
 function ocY(d){const t=ocTop(),h=ocBot()-t;const f=d<=200?d/200*.4:d<=1000?.4+(d-200)/800*.3:.7+Math.min(1,(d-1000)/3000)*.3;return t+f*h}
 function ocD(y){const t=ocTop(),h=ocBot()-t,f=clamp((y-t)/h,0,1);return f<=.4?f/.4*200:f<=.7?200+(f-.4)/.3*800:1000+(f-.7)/.3*3000}
 const ocShelfX=()=>W*.26,ocShelfY=()=>ocY(65);
+
+/* the sea floor under any x: flat shelf, curved slope (same curve as drawn), then the abyss floor */
+function ocFloor(x){const sx=ocShelfX(),sy=ocShelfY(),b=ocBot();if(x<=sx)return sy;if(x>=sx+120)return b;let best=b,bd=1e9;for(let i=0;i<=24;i++){const t=i/24,mt=1-t,px=mt*mt*mt*sx+3*mt*mt*t*(sx+60)+3*mt*t*t*(sx+20)+t*t*t*(sx+120),py=mt*mt*mt*sy+3*mt*mt*t*(sy+40)+3*mt*t*t*(b-80)+t*t*t*b;const d=Math.abs(px-x);if(d<bd){bd=d;best=py}}return best}
+function ocBody(o){const s_=OSP[o.k],sc=(o.sz||1)*Math.min(1.1,Math.max(.55,W/1100));return[s_.L*.55*sc+4,s_.L*(['manta','stingray'].includes(o.k)?.35:o.k==='moonjelly'?.9:o.k==='octopus'?.5:.22)*sc+6]}
+function ocKeepOffFloor(o){const[hl,hh]=ocBody(o),fl=Math.min(ocFloor(o.x-hl),ocFloor(o.x),ocFloor(o.x+hl))-hh;if(o.y>fl){o.y=fl;if((o.ty??0)>fl)o.ty=fl-rnd(5,40)}
+ const z=ocZone(o),yTop=ocY(z[0])+12;if(fl<yTop+4){o.x=Math.min(W-30,o.x+3);o.tx=rnd(Math.min(W-40,ocShelfX()+120+hl),W-30)}}
 const ocAnimals=()=>S.objs.filter(o=>o.type==='tk'&&!o.dead&&!o.gone&&OSP[o.k]&&!OSP[o.k].hab);
 const ocN=k=>S.objs.filter(o=>o.type==='tk'&&o.k===k&&!o.dead&&!o.gone).length;
 function ocInitW(){const c=TKS.cfg,s=OSEA[c.sea||'trop'];Object.assign(TKS.w,{plankton:.55,krill:.45,fish:.5,squid:.4,jelly:.12,crabs:.5,seals:.35,deep:.3,plastic:.05,noise:.25,warm:0,temp:s[1]});
  Object.assign(c,{fishing:c.fishing??0,reserve:c.reserve??0,ships:c.ships??1,ban:c.ban??0});TKS.births=TKS.births||0;TKS.heard=TKS.heard||[]}
 function ocMk(k,x,y,ex){const s_=OSP[k];const o={type:'tk',k,x,y,on:1,hp:1,born:TKS?TKS.day:0,...ex};if(s_&&!s_.hab){o.fed=o.fed??(TKS?TKS.day:0);o.male=o.male??(Math.random()<.5);o.sz=o.sz??1;o.br=Math.random()}return add(o)}
 function ocPlace(o){const s_=OSP[o.k];if(!s_)return;if(s_.hab){o.x=clamp(o.x,20,ocShelfX()-20);o.y=ocShelfY();return}
- if(s_.shelf){o.x=clamp(o.x,20,ocShelfX()-20);o.y=ocShelfY()-6;return}const z=ocZone(o);o.x=clamp(o.x,30,W-30);o.y=clamp(o.y,ocY(z[0])+12,ocY(z[1])-8)}
+ if(s_.shelf){o.x=clamp(o.x,20,ocShelfX()-20);o.y=ocShelfY()-6;return}const z=ocZone(o);o.x=clamp(o.x,30,W-30);o.y=clamp(o.y,ocY(z[0])+12,ocY(z[1])-8);for(let i=0;i<60;i++){const[hl,hh]=ocBody(o);if(Math.min(ocFloor(o.x-hl),ocFloor(o.x+hl))-hh>=ocY(z[0])+16)break;o.x=Math.min(W-30,o.x+12)}ocKeepOffFloor(o)}
 function ocZone(o){const s_=OSP[o.k];if(s_.night&&TKS&&(TKS.t>.75||TKS.t<.08))return s_.night;return s_.z}
 function ocStarter(){TKS.cfg.ocean=1;TKS.cfg.sea=TKS.cfg.sea||'trop';if(!TKS.cfg.name||TKS.cfg.name==='My tank')TKS.cfg.name='Open ocean';ocInitW();const y=d=>ocY(d);
  ocMk('reef',.12*W,0);ocMk('kelp',.2*W,0);ocMk('dolphin',.5*W,y(40));ocMk('dolphin',.56*W,y(55));ocMk('dolphin',.62*W,y(45));ocMk('turtle',.35*W,y(30));ocMk('manta',.7*W,y(60));ocMk('reefshark',.15*W,y(30));ocMk('lantern',.5*W,y(500));ocMk('lantern',.58*W,y(560));ocMk('angler',.6*W,y(2500));ocMk('octopus',.08*W,0);
@@ -7208,7 +7279,7 @@ function ocStep(dt){const st=TKS,w=st.w,c=st.cfg,D=dt*st.spd/20;if(D<=0)return;s
   if(s_.bc&&fishK&&Math.random()<s_.bc*fishK*(c.reserve?.15:1)*1.6*D){a.net=1}if(a.net)ad(.35,'It got tangled in fishing gear');if(a.net&&(!fishK||c.reserve)&&Math.random()<.8*D)a.net=0;
   if(s_.grp){const n=A.filter(q=>q.k===a.k).length;if(n<s_.grp)ad(.06,`It lives in a pod and needs ${s_.grp}+ of its family`)}
   if(s_.reef&&!reef)ad(.08,'It needs a coral reef to patrol');
-  R.sort((x,y)=>y[0]-x[0]);a.sw=R.length?R[0][1]:'';const sv=R.reduce((t,r)=>t+r[0],0),soft=R.length&&R.every(r=>/pod|needs a coral reef/.test(r[1]));a.hp=clamp(a.hp+(sv>0?-sv:.22)*D,soft?Math.min(a.hp,.5):0,1);
+  R.sort((x,y)=>y[0]-x[0]);a.sw=R.length?R[0][1]:'';const sv=R.reduce((t,r)=>t+r[0],0),soft=R.length&&R.every(r=>/pod|needs a coral reef/.test(r[1]));a.hp=soft?clamp(a.hp+(.85-a.hp)*.5*D,0,1):clamp(a.hp+(sv>0?-sv:.22)*D,0,1);
   if(a.hp<=0&&!a.dead){a.dead=st.day;a.why=(a.sw||'its ocean wasn’t healthy')+'.';st.deaths=(st.deaths||0)+1;if(!S.quietSolve)toast(`😢 A ${s_.n.toLowerCase()} didn’t survive: ${a.why}`)}}
  /* births */
  st.bt=(st.bt||0)+D;if(st.bt>1){st.bt=0;for(const k of new Set(A.map(a=>a.k))){const s_=OSP[k],ps=A.filter(a=>a.k===k&&a.hp>.75&&(a.sz||1)>=1&&st.day-(a.fed??0)<1.5);if(ps.length<2||A.filter(a=>a.k===k).length>=8||!ps.some(a=>a.male)||!ps.some(a=>!a.male))continue;
@@ -7223,7 +7294,7 @@ function ocMove(dt){const dg=S.drag&&S.drag.o;for(const o of S.objs){if(o.type!=
  if(s_.air&&o.br>1){o.ty=ocTop()+4;if(o.y<ocTop()+10){o.br=0;o.spout=S.t;o.ty=rnd(yTop,yBot);TKS.spouts=(TKS.spouts||0)+1;if(!PG.fl.oc_spout)track('oc_spout')}}
  if(!o.tx||Math.hypot(o.tx-o.x,(o.ty||o.y)-o.y)<6||Math.random()<.003){o.tx=clamp(o.x+rnd(-260,260),30,W-30);if(!(s_.air&&o.br>1))o.ty=rnd(yTop,yBot)}
  if(o.y<yTop-40&&!(s_.air&&o.br>1))o.ty=rnd(yTop,yBot);if(o.y>yBot+20)o.ty=rnd(yTop,yBot);
- const d=unit(o.tx-o.x,(o.ty??o.y)-o.y),sp=s_.sp*(o.hp<.4?.4:1)*(o.net?.3:1);o.vx=d.x;o.x+=d.x*sp*dt;o.y+=d.y*sp*dt*.6;o.x=clamp(o.x,20,W-20)}}
+ const d=unit(o.tx-o.x,(o.ty??o.y)-o.y),sp=s_.sp*(o.hp<.4?.4:1)*(o.net?.3:1);o.vx=d.x;o.x+=d.x*sp*dt;o.y+=d.y*sp*dt*.6;o.x=clamp(o.x,20,W-20);ocKeepOffFloor(o)}}
 /* ---------- drawing ---------- */
 function ocBg(){const st=TKS,w=st.w,c=st.cfg,t=ocTop(),b=ocBot(),night=st.t>.75||st.t<.08;g.fillStyle='#0a0f1e';g.fillRect(0,0,W,H);
  g.fillStyle=night?'#0b1230':c.sea==='polar'?'#cfe3f0':'#8fd0ff';g.fillRect(0,t-30,W,30);
@@ -7697,7 +7768,7 @@ window.__tk=()=>TKS;window.__aqTest=m=>{if(m==='o'||m.startsWith('o_')){tkReset(
 const AQICON={};
 function ocMakeIcon(k){const key='o_'+k;if(AQICON[key]!==undefined)return AQICON[key];AQICON[key]=null;try{const s_=OSP[k];if(!s_||s_.hab||!W)return null;const BW=96,BH=64,f=Math.min(2.4,78/s_.L);const sel=S.sel;S.sel=null;g.save();g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,BW,BH);g.setTransform(DPR*f,0,0,DPR*f,DPR*BW/2,DPR*(BH/2+(k==='octopus'?12:k==='moonjelly'?-8:0)));ocPaint(k,{x:0,vx:1},0);g.restore();S.sel=sel;const cc=document.createElement('canvas');cc.width=BW*2;cc.height=BH*2;cc.getContext('2d').drawImage(cv,0,0,BW*DPR,BH*DPR,0,0,BW*2,BH*2);AQICON[key]=cc.toDataURL('image/png');S.dirty=true}catch(e){AQICON[key]=null}return AQICON[key]}
 function aqMakeIcon(k){if(TKS&&TKS.cfg.ocean)return ocMakeIcon(k);if(AQICON[k]!==undefined)return AQICON[k];AQICON[k]=null;try{if(!TKS||TKS.cfg.terra||!W)return null;const cor=!!CORAL[k],s_=ASP[k]||(cor?{inv:1}:null);if(!s_)return null;
- const BW=96,BH=64,[L]=FSH[s_.shape]||[22,9],f=cor?2:s_.inv?3.2:Math.min(2.6,70/L),o={type:'tk',k,x:BW/2/f,y:(cor?BH-6:BH/2+(s_.inv?6:0))/f,vx:1,hp:1,sz:1,g:k==='guppy'?{col:0,air:0}:undefined,born:TKS.day,dummy:1};
+ const BW=96,BH=64,[L]=FSH[s_.shape]||[22,9],f=cor?2:k==='cleaner'?1.9:k==='shrimp'?2.4:s_.inv?3.2:Math.min(2.6,70/L),o={type:'tk',k,x:BW/2/f,y:(cor?BH-6:BH/2+(s_.inv?6:0))/f,vx:1,hp:1,sz:1,g:k==='guppy'?{col:0,air:0}:undefined,born:TKS.day,dummy:1};
  const sel=S.sel;S.sel=null;g.save();g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,BW,BH);g.setTransform(DPR*f,0,0,DPR*f,0,0);tkDrawObj(o,0,-999,(BH-2)/f);g.restore();S.sel=sel;
  const c=document.createElement('canvas');c.width=BW*2;c.height=BH*2;c.getContext('2d').drawImage(cv,0,0,BW*DPR,BH*DPR,0,0,BW*2,BH*2);AQICON[k]=c.toDataURL('image/png');S.dirty=true}catch(e){AQICON[k]=null}return AQICON[k]}
 {const t0=aqTrayList;aqTrayList=function(){const L=t0();if(!TKS||TKS.cfg.terra)return L;return L.map(it=>{if(!ASP[it.k]&&!CORAL[it.k]&&!(TKS.cfg.ocean&&OSP[it.k]&&!OSP[it.k].hab))return it;const u=aqMakeIcon(it.k);return u?{...it,ic:`<img class="aic" src="${u}" alt="" style="width:44px;height:30px;object-fit:contain">`}:it})}}
@@ -7738,7 +7809,7 @@ aqC(OSEC,'Hungry great white',1,'Heavy fishing has emptied the sea of fish, and 
  ()=>{oC().fishing=0}),
 /* Ocean health */
 aqC(OSEC+1,'Ghost nets',1,'Heavy fishing is tangling dolphins and turtles in nets (<b>bycatch</b>). Keep fishing going, but make sure <b>no animal is tangled</b> and all are at <b>80%</b>+ for a day.','Catch limits and a marine reserve keep fishing gear away from where animals live.',{},
- ()=>oS({fishing:2},{},[['dolphin',.4,40,{net:1,hp:.6}],['dolphin',.5,50],['dolphin',.6,45],['turtle',.3,30,{net:1,hp:.6}]]),()=>oC().fishing>0&&oA().length>=4&&aHold('net',oA().every(a=>!a.net&&a.hp>.8),1),()=>`${oA().filter(a=>a.net).length} tangled · fishing ${['none','limited','heavy'][oC().fishing]}${oC().reserve?' · reserve':''}`,
+ ()=>oS({fishing:2},{},[['dolphin',.4,40,{net:1,hp:.6}],['dolphin',.5,50],['dolphin',.6,45],['turtle',.3,30,{net:1,hp:.6}]]),()=>oC().fishing>0&&oA().length>=3&&aHold('net',oA().every(a=>!a.net&&a.hp>.8),1),()=>`${oA().filter(a=>a.net).length} tangled · fishing ${['none','limited','heavy'][oC().fishing]}${oC().reserve?' · reserve':''}`,
  ()=>{oC().fishing=1;oC().reserve=1}),
 aqC(OSEC+1,'Plastic soup',1,'Floating plastic looks like jellyfish to a hungry turtle. Get plastic under <b>10%</b> and both turtles back to <b>80%</b>.','Cleaning up helps now. Stopping new plastic helps forever.',{},
  ()=>oS({},{plastic:.6,jelly:.4},[['turtle',.4,30,{plast:.6,hp:.6}],['turtle',.6,40,{plast:.4,hp:.6}]]),()=>oW().plastic<.1&&oAll('turtle').length>=2&&oAll('turtle').every(a=>a.hp>=.8),()=>`Plastic ${Math.round(oW().plastic*100)}% · turtles ${oAll('turtle').map(a=>Math.round(a.hp*100)+'%').join(', ')}`,
