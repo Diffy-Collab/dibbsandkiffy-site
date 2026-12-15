@@ -377,7 +377,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.43';
+var APP_VERSION='0.44';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -6022,10 +6022,10 @@ if(TESTER_TOOLS&&testerOn()){const b=document.createElement('span');b.textConten
 const SNAP=new Map(),SNAP_MAX=40;
 const SNAP_SKIP=new Set(['lab','mode','lvl','les','done','found','mytray','tcat','t','acc','lastX','lastY','drag','down','pend','sel','infoO','sliding','dirty','mver','trayDirty','triv','min','parts','listen','_key','_fresh']);
 function sceneKey(){const lab=L();return S.lab+'|'+S.mode+'|'+(S.mode==='challenge'?(S.lvl[S.lab]||0):S.mode==='learn'?(S.les[S.lab]||0):'')}
-function sceneSave(){if(!S._key)return;const s={};for(const k of Object.keys(S))if(!SNAP_SKIP.has(k))s[k]=S[k];delete s._terr;const gl={};try{if(S._key.startsWith('air|'))gl.A=A;if(S._key.startsWith('grav|'))gl.GV=GV;if(S._key.startsWith('pipe|'))gl.PL=PL;if(S._key.startsWith('aqua|')&&typeof TKS!=='undefined')gl.TK=TKS}catch(e){}
+function sceneSave(){if(!S._key)return;const s={};for(const k of Object.keys(S))if(!SNAP_SKIP.has(k))s[k]=S[k];delete s._terr;const gl={};try{if(S._key.startsWith('air|'))gl.A=A;if(S._key.startsWith('grav|'))gl.GV=GV;if(S._key.startsWith('pipe|'))gl.PL=PL;if(S._key.startsWith('aqua|')&&typeof TKS!=='undefined')gl.TK=TKS;if(S._key.startsWith('wx|')&&typeof WXS!=='undefined')gl.WX=WXS}catch(e){}
  SNAP.delete(S._key);SNAP.set(S._key,{at:Date.now(),s,gl});while(SNAP.size>SNAP_MAX)SNAP.delete(SNAP.keys().next().value);try{if(typeof boardWrite==='function')boardWrite(S._key)}catch(e){}}
 function sceneRestore(){const lab=L();if(S.mode==='challenge')S.lvl[S.lab]=clamp(S.lvl[S.lab]||0,0,lab.ch.length-1);const key=sceneKey(),fresh=S._fresh;S._key=key;S._fresh=0;if(fresh){SNAP.delete(key);return false}const sn=SNAP.get(key);if(!sn)return false;
- for(const[k,v]of Object.entries(sn.s))if(!SNAP_SKIP.has(k))S[k]=v;try{if(sn.gl.A)A=sn.gl.A;if(sn.gl.GV)GV=sn.gl.GV;if(sn.gl.PL)PL=sn.gl.PL;if(sn.gl.TK)TKS=sn.gl.TK}catch(e){}
+ for(const[k,v]of Object.entries(sn.s))if(!SNAP_SKIP.has(k))S[k]=v;try{if(sn.gl.A)A=sn.gl.A;if(sn.gl.GV)GV=sn.gl.GV;if(sn.gl.WX)WXS=sn.gl.WX;if(sn.gl.PL)PL=sn.gl.PL;if(sn.gl.TK)TKS=sn.gl.TK}catch(e){}
  for(const o of S.objs||[])if(o&&o.id>=uid)uid=o.id+1;if(S.mode==='challenge'){const ch=lab.ch[S.lvl[S.lab]];if(ch&&ch._sol)try{S.solution=ch._sol()}catch(e){}}S.dirty=true;S.mver++;const away=(Date.now()-sn.at)/1000;try{sceneCatchUp(away)}catch(e){console.warn(e)}return true}
 const bgOn=()=>PG.bgRun!==0;
 function sceneCatchUp(away){if(away<1)return;const lab=L();
@@ -7975,6 +7975,408 @@ CAMP_CH.push(['🐋','Into the Blue','aqua','The station launches a research boa
 setTimeout(()=>{try{campBar()}catch(e){}},700);
 
 window.__oc={ocAnimals,ocMk,ocPlace,ocY,ocD,OSP};
+
+/* ===== WEATHER lab: a side-view slice of sky (128 km wide, 13 km tall) over land you build ===== */
+const WXN={nx:64,nz:26,dx:2,dz:.5,top:13};/* columns, rows, km per column, km per row */
+const WXSEASON={summer:['☀ Summer',26,21,1],spring:['🌱 Spring',15,13,.8],autumn:['🍂 Autumn',12,16,.65],winter:['❄ Winter',-2,7,.45]};/* name, land air °C, sea °C, sun strength */
+const WXWIND={calm:['Calm',0],west:['Breeze from the west',5],windy:['Strong west wind',12],east:['Breeze from the east',-5]};
+const WXT={/* surface types: heat gain, heat-up rate, night cooling, evaporation, color */
+ field:{n:'Field',amp:10,rate:.5,cool:7,ev:.35,col:'#6aa84f'},forest:{n:'Forest',amp:7,rate:.4,cool:5,ev:.6,col:'#2f6b33'},city:{n:'City',amp:13,rate:.5,cool:4,ev:.06,col:'#7a7f8a',isl:2.5},
+ desert:{n:'Desert',amp:17,rate:.7,cool:12,ev:.02,col:'#d8b878'},snow:{n:'Snowfield',amp:2,rate:.4,cool:9,ev:.08,col:'#eef4fa'},water:{n:'Ocean',amp:.8,rate:.04,cool:.5,ev:1,col:'#2a72b8'},
+ lake:{n:'Lake',amp:1.5,rate:.08,cool:1,ev:.9,col:'#3a86c8'},rock:{n:'Mountain',amp:8,rate:.6,cool:8,ev:.15,col:'#7a6a5a'}};
+const WXK={/* tray items */
+ ocean:{n:'Ocean',c:'Land',ic:'🌊',land:'water',w:14},lake:{n:'Lake',c:'Land',ic:'💧',land:'lake',w:5},mountain:{n:'Mountain',c:'Land',ic:'⛰',land:'rock',w:7,mt:1},forest:{n:'Forest',c:'Land',ic:'🌲',land:'forest',w:8},
+ city:{n:'City',c:'Land',ic:'🏙',land:'city',w:6},desert:{n:'Desert',c:'Land',ic:'🏜',land:'desert',w:9},field:{n:'Field',c:'Land',ic:'🌾',land:'field',w:8},snowf:{n:'Snowfield',c:'Land',ic:'🏔',land:'snow',w:8},
+ thermo:{n:'Thermometer',c:'Instruments',ic:'🌡',ins:1},baro:{n:'Barometer',c:'Instruments',ic:'⏲',ins:1},hygro:{n:'Hygrometer',c:'Instruments',ic:'💦',ins:1},anemo:{n:'Anemometer',c:'Instruments',ic:'🌀',ins:1},
+ vane:{n:'Weather vane',c:'Instruments',ic:'🐓',ins:1},gauge:{n:'Rain gauge',c:'Instruments',ic:'🧪',ins:1},balloon:{n:'Weather balloon',c:'Instruments',ic:'🎈',ins:1},station:{n:'Weather station',c:'Instruments',ic:'🏠',ins:1},
+ cold:{n:'Cold air mass',c:'Air masses',ic:'🥶',air:1},warm:{n:'Warm, humid air',c:'Air masses',ic:'🥵',air:1},dry:{n:'Dry air',c:'Air masses',ic:'🏜',air:1}};
+let WXS=null;
+const wxI=(i,k)=>k*WXN.nx+i;
+const wxP=z=>1013*Math.exp(-z/8);
+const wxEs=T=>6.112*Math.exp(17.67*T/(T+243.5));
+const wxQs=(T,z)=>{const p=wxP(z),e=Math.min(wxEs(T),p*.5);return 622*e/(p-e)};
+const wxZ=k=>(k+.5)*WXN.dz;
+const wxTh0=(z,Ts)=>z<11?Ts+3.5*z:Ts+38.5+15*(z-11);
+const wxT=(th,z)=>th-9.8*z;
+function wxNew(cfg){const{nx,nz}=WXN,n=nx*nz,c={season:'summer',wind:'calm',rh:.65,...(cfg||{})},Ts=WXSEASON[c.season][1];
+ const s={cfg:c,th:new Array(n),q:new Array(n),c:new Array(n).fill(0),r:new Array(n).fill(0),u:new Array(n).fill(0),w:new Array(n).fill(0),ter:new Array(nx).fill('field'),h:new Array(nx).fill(0),Tg:new Array(nx).fill(Ts),soil:new Array(nx).fill(.4),rain:new Array(nx).fill(0),ptot:new Array(nx).fill(0),sfall:new Array(nx).fill(0),snowAcc:new Array(nx).fill(0),
+  hour:c.hour??9,day:0,spd:1,view:'clouds',strikes:[],nStrikes:0,hist:[],tm:0,mv:-1,rainTot:0,snowTot:0,fog:0,rainbow:0,maxTop:0};
+ for(let k=0;k<nz;k++){const z=wxZ(k),th=wxTh0(z,Ts),rh=Math.max(.15,c.rh-(c.rh-.25)*Math.min(1,z/8));for(let i=0;i<nx;i++){const j=wxI(i,k);s.th[j]=th;s.q[j]=rh*wxQs(wxT(th,z),z)}}return s}
+function wxReset(cfg){WXS=wxNew(cfg);return WXS}
+/* terrain from the land objects */
+function wxTerrain(){const s=WXS,{nx,dx}=WXN,old=s.ter.slice(),wet=t=>t==='water'||t==='lake';s.ter.fill('field');s.h.fill(0);const cw=W/nx;
+ for(const o of S.objs){if(o.type!=='wx'||!WXK[o.k]||!WXK[o.k].land)continue;const d=WXK[o.k],c=Math.round(o.x/cw-.5),hw=Math.round((o.w??d.w)/2);
+  if(d.mt){const Hm=o.ht??2.6,sg=(o.w??d.w)/2.2;for(let i=0;i<nx;i++){const e=Hm*Math.exp(-(((i-c)/sg)**2));if(e>s.h[i])s.h[i]=e;if(e>.3)s.ter[i]='rock'}}
+  else for(let i=c-hw;i<=c+hw;i++)if(i>=0&&i<nx){s.ter[i]=d.land;if(d.land==='water'||d.land==='lake')s.h[i]=0}}
+ for(let i=0;i<nx;i++)if(wet(s.ter[i])&&!wet(old[i]))s.Tg[i]=WXSEASON[s.cfg.season][2];
+ s.mv=S.mver}
+const wxK0=i=>Math.max(0,Math.ceil(WXS.h[i]/WXN.dz-.5));/* lowest air row in column i */
+const wxGy=()=>H-Math.max(40,H*.13),wxSy=()=>Math.max(H*.17,96)+6;
+const wxY=z=>wxGy()-(z/WXN.top)*(wxGy()-wxSy());
+const wxX=i=>(i+.5)*W/WXN.nx;
+const wxCol=x=>clamp(Math.floor(x/(W/WXN.nx)),0,WXN.nx-1);
+function wxSun(){const s=WXS,hr=s.hour%24,el=Math.sin(Math.PI*(hr-6)/12);return Math.max(0,el)*WXSEASON[s.cfg.season][3]}
+function wxShade(i){const s=WXS;let t=0;for(let k=0;k<WXN.nz;k++)t+=s.c[wxI(i,k)]+s.r[wxI(i,k)]*.5;return 1-Math.exp(-t*.9)}
+function wxPs(i){const s=WXS,{nx,nz}=WXN;let a=0;for(let k=0;k<Math.min(nz,18);k++){let m=0,n=0;for(let x=0;x<nx;x++){m+=s.th[wxI(x,k)];n++}a+=s.th[wxI(i,k)]-m/n}return 1013+(s.pSyn||0)-.9*a*WXN.dz-6*wxShade(i)*Math.max(0,s.w[wxI(i,Math.min(nz-1,wxK0(i)+4))])/4}
+function wxRead(i){const s=WXS,k=wxK0(i),j=wxI(i,k),z=wxZ(k),T=wxT(s.th[j],z),qs=wxQs(T,z);const RH=clamp(s.q[j]/qs*100,1,100),u=s.u[j];
+ const a=17.27,b=237.3,gg=Math.log(Math.max(.01,RH/100))+a*T/(b+T),dp=b*gg/(a-gg);return{T,RH,dp,p:wxPs(i),u,wind:Math.abs(u)*3.6,dir:u>.3?'from the west':u<-.3?'from the east':'calm',rain:s.rain[i],snow:s.snowAcc[i],cloud:wxShade(i),Tg:s.Tg[i]}}
+/* ---------- simulation ---------- */
+function wxSub(dt){/* dt in hours */const s=WXS,{nx,nz,dx,dz}=WXN,c=s.cfg,se=WXSEASON[c.season],n=nx*nz,sec=dt*3600;
+ s.hour+=dt;if(s.hour>=24){s.hour-=24;s.day++}const sun=wxSun(),night=sun<=0;
+ /* ground and the air just above it */
+ for(let i=0;i<nx;i++){const t=WXT[s.ter[i]]||WXT.field,k=wxK0(i),j=wxI(i,k),z=wxZ(k),sh=wxShade(i),snowy=s.snowAcc[i]>2&&t!==WXT.water&&t!==WXT.lake;
+  const water=s.ter[i]==='water'||s.ter[i]==='lake',base=water?se[2]:se[1]-6.5*s.h[i];const amp=snowy?2:t.amp;
+  const tgt=base+sun*amp*(1-sh*.8)-(night?(snowy?9:t.cool)*(1-sh*.75)*.6:0)+(t.isl||0);s.Tg[i]+=(tgt-s.Tg[i])*Math.min(1,t.rate*dt*1.2);
+  const Ta=wxT(s.th[j],z);s.th[j]+=(s.Tg[i]-Ta)*Math.min(.8,(water?2.5:.9)*dt);
+  const ev=(water?t.ev:t.ev*(.3+1.4*s.soil[i]))*(.4+Math.abs(s.u[j])*.08),qsg=wxQs(s.Tg[i],z);if(qsg>s.q[j])s.q[j]+=(qsg-s.q[j])*Math.min(.9,ev*dt*(water?1.4:.35));
+  if(!water)s.soil[i]=Math.max(0,s.soil[i]-.02*dt*(1+sun));if(s.snowAcc[i]>0&&s.Tg[i]>1)s.snowAcc[i]=Math.max(0,s.snowAcc[i]-(s.Tg[i]-1)*.6*dt);
+  /* well-mixed boundary layer on sunny afternoons: share heat and moisture upward */
+  for(let kk=k;kk<Math.min(nz-1,k+4);kk++){const a=wxI(i,kk),b=wxI(i,kk+1);if(s.th[a]>s.th[b]+.3){const m=(s.th[a]-s.th[b])*.35;s.th[a]-=m;s.th[b]+=m;const mq=(s.q[a]-s.q[b])*.25;s.q[a]-=mq;s.q[b]+=mq}else break}}
+ /* clouds form and evaporate; drops grow into rain */
+ for(let k=0;k<nz;k++){const z=wxZ(k);for(let i=0;i<nx;i++){if(k<wxK0(i))continue;const j=wxI(i,k),T=wxT(s.th[j],z),qs=wxQs(T,z);
+  if(s.q[j]>qs){const d=(s.q[j]-qs)*.55;s.q[j]-=d;s.c[j]+=d;s.th[j]+=2.5*d}else if(s.c[j]>0){const d=Math.min(s.c[j],(qs-s.q[j])*.5);s.c[j]-=d;s.q[j]+=d;s.th[j]-=2.5*d}
+  const thr=T<-12?.35:T<0?.6:.9;if(s.c[j]>thr){const d=(s.c[j]-thr)*Math.min(1,1.6*dt);s.c[j]-=d;s.r[j]+=d}}}
+ /* buoyancy makes rising and sinking air */
+ const mean=new Array(nz).fill(0);for(let k=0;k<nz;k++){let m=0,cnt=0;for(let i=0;i<nx;i++)if(k>=wxK0(i)){m+=s.th[wxI(i,k)];cnt++}mean[k]=cnt?m/cnt:0}
+ const A=new Array(n).fill(0);for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){if(k<wxK0(i))continue;const j=wxI(i,k);A[j]=s.th[j]-mean[k]-.35*(s.c[j]+s.r[j])}
+ for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){const j=wxI(i,k);if(k<wxK0(i)||k>=nz-1){s.w[j]=0;continue}let a=0,cnt=0;for(let kk=Math.max(0,k-2);kk<=Math.min(nz-1,k+2);kk++)for(let ii=Math.max(0,i-1);ii<=Math.min(nx-1,i+1);ii++){if(kk<wxK0(ii))continue;a+=A[wxI(ii,kk)];cnt++}
+  const av=cnt?a/cnt:0,cl=s.c[j]>.05;s.w[j]+=(clamp((cl?1.1:.3)*av,cl?-2.5:-.4,cl?11:3)*(k>21?.3:1)-s.w[j])*Math.min(1,dt*3)}
+ /* wind blown up and over mountains */
+ for(let i=1;i<nx-1;i++){const sl=(s.h[i+1]-s.h[i-1])/(2*dx),k0=wxK0(i);if(Math.abs(sl)<.01)continue;const U0p=WXWIND[c.wind][1],u0=U0p?U0p*1.4:s.u[wxI(i,Math.min(nz-1,k0))];for(let kk=k0;kk<Math.min(nz-1,k0+8);kk++)s.w[wxI(i,kk)]+=u0*sl*1.6*Math.exp(-(kk-k0)/4)}
+ /* horizontal wind from mass balance (air flows in under rising air, out on top) + the prevailing wind */
+ const U0=WXWIND[c.wind][1];
+ for(let k=0;k<nz;k++){const f=new Array(nx+1);f[0]=0;for(let i=0;i<nx;i++){const up=k+1<nz&&k+1>=wxK0(i)?s.w[wxI(i,k+1)]:0,dn=k>0&&k-1>=wxK0(i)?s.w[wxI(i,k-1)]:0,dw=(up-dn)/(2*dz);f[i+1]=f[i]-dw*dx*.25}const tr=f[nx];
+  for(let i=0;i<nx;i++){const j=wxI(i,k);const uf=clamp((f[i]+f[i+1])/2-tr*(i+.5)/nx,-9,9);s.u[j]=k<wxK0(i)?0:clamp(uf+U0*(k<2?.7:1)+(s.gust||0),-22,22)}}
+ /* carry everything along with the wind */
+ const sl=(arr,fx,fz,env)=>{const x0=Math.floor(fx),z0=Math.floor(fz),ax=fx-x0,az=fz-z0;const gv=(x,z)=>{if(z>=nz)return env(nz-1);if(x<0)return env(Math.max(0,z));if(x>=nx)x=nx-1;z=Math.max(0,z);if(z<wxK0(x))z=wxK0(x);return arr[wxI(x,Math.min(nz-1,z))]};
+  return(gv(x0,z0)*(1-ax)+gv(x0+1,z0)*ax)*(1-az)+(gv(x0,z0+1)*(1-ax)+gv(x0+1,z0+1)*ax)*az};
+ const Ts=se[1],envTh=k=>wxTh0(wxZ(k),Ts),envQ=k=>{const z=wxZ(k),rh=Math.max(.15,c.rh-(c.rh-.25)*Math.min(1,z/8));return rh*wxQs(wxT(wxTh0(z,Ts),z),z)},zero=()=>0;
+ const nth=new Array(n),nq=new Array(n),nc=new Array(n),nr=new Array(n);
+ for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){const j=wxI(i,k);if(k<wxK0(i)){nth[j]=s.th[j];nq[j]=s.q[j];nc[j]=0;nr[j]=0;continue}
+  const fx=i-s.u[j]*sec/(dx*1000),fz=k-s.w[j]*sec/(dz*1000),fxr=i-s.u[j]*sec/(dx*1000);
+  nth[j]=sl(s.th,fx,fz,envTh);nq[j]=Math.max(0,sl(s.q,fx,fz,envQ));nc[j]=Math.max(0,sl(s.c,fx,fz,zero));nr[j]=Math.max(0,sl(s.r,fxr,k,zero))}
+ s.th=nth;s.q=nq;s.c=nc;s.r=nr;
+ /* fresh air keeps blowing in from the upwind edge */
+ if(U0){for(let e=0;e<6;e++){const i=U0>0?e:nx-1-e,f=Math.min(1,dt*5)*(6-e)/6;for(let k=wxK0(i);k<nz;k++){const j=wxI(i,k);s.th[j]+=(envTh(k)-s.th[j])*f;s.q[j]+=(envQ(k)-s.q[j])*f}}}
+ /* cold fronts: heavy cold air pushes in along the ground and shoves the warm air up */
+ if(s.fronts&&s.fronts.length){for(const f of s.fronts){f.t+=dt;f.x+=f.dir*Math.max(4,Math.abs(U0)+1)*sec/(dx*1000);const fc=Math.round(f.x);
+  for(let d=0;d<10;d++){const i=fc-f.dir*d;if(i<0||i>=nx)continue;for(let k=wxK0(i);k<nz;k++){const z=wxZ(k);if(z>2.2)break;const j=wxI(i,k),tg=envTh(k)-7*(1-z/2.6);if(s.th[j]>tg)s.th[j]+=(tg-s.th[j])*Math.min(1,dt*.8)}}
+  for(let d=-1;d<=2;d++){const i=fc+f.dir*d;if(i<0||i>=nx)continue;for(let k=wxK0(i);k<Math.min(nz-1,wxK0(i)+9);k++){const z=wxZ(k)-s.h[i];s.w[wxI(i,k)]=Math.max(s.w[wxI(i,k)],4.5*(1-z/6)*(d===0?1:.7))}}}
+  s.fronts=s.fronts.filter(f=>f.x>-2&&f.x<nx+2&&f.t<40)}
+ /* rain and snow fall, evaporating in dry air, and land */
+ for(let i=0;i<nx;i++){const k0=wxK0(i);let carry=0;for(let k=nz-1;k>=k0;k--){const j=wxI(i,k),z=wxZ(k),T=wxT(s.th[j],z);let r=s.r[j]+carry;const vt=T<0?1.2:5,fr=Math.min(1,vt*sec/(dz*1000));carry=r*fr;r-=carry;
+   const qs=wxQs(T,z);if(s.q[j]<qs&&carry>0){const e=Math.min(carry,(qs-s.q[j])*.12*Math.min(1,dt*4));carry-=e;s.q[j]+=e;s.th[j]-=2.5*e}s.r[j]=r}
+  if(carry>0){const Tl=wxT(s.th[wxI(i,k0)],wxZ(k0)),mm=carry*.35;if(Tl<1){s.snowAcc[i]+=mm;s.snowTot+=mm;s.sfall[i]+=mm}else{s.rain[i]+=mm;s.rainTot+=mm;s.soil[i]=Math.min(1,s.soil[i]+mm*.04)}s.ptot[i]+=mm;s.precipNow=(s.precipNow||0)+mm}}
+ /* thunderstorms: tall clouds with strong updrafts that reach well above freezing make lightning */
+ let topMax=0;for(let i=0;i<nx;i++){let top=-1,wmax=0,load=0;for(let k=wxK0(i);k<nz;k++){const j=wxI(i,k);if(s.c[j]>.08)top=k;wmax=Math.max(wmax,s.w[j]);load+=s.c[j]+s.r[j]}if(top<0)continue;const zt=wxZ(top),Tt=wxT(s.th[wxI(i,top)],zt);topMax=Math.max(topMax,zt);
+  if(zt>7&&Tt<-20&&wmax>5&&load>3.5&&Math.random()<.18*dt*Math.min(6,load-3)){s.strikes.push({i,t:S.t,hr:s.hour,ground:Math.random()<.6});s.nStrikes++;if(s.strikes.length>6)s.strikes.shift();wxThunder(i)}}
+ s.maxTop=topMax;
+ /* fog: saturated air right at the ground */
+ let fog=0;for(let i=0;i<nx;i++)if(s.c[wxI(i,wxK0(i))]>.05)fog++;s.fog=fog/nx;
+ s.precipRate=(s.precipNow||0)/dt;s.precipNow=0;wxBow()}
+function wxBow(){const s=WXS,{nx,nz}=WXN,sun=wxSun(),hr=s.hour;s.rainbow=0;if(!(sun>0&&sun<.55))return;const rc=[];for(let i=0;i<nx;i++){let v=0;for(let k=wxK0(i);k<Math.min(nz,10);k++)v+=s.r[wxI(i,k)];if(v>.15)rc.push(i)}
+ const morning=hr<12,far=rc.filter(i=>morning?i>nx*.55:i<nx*.45);if(far.length>=3&&wxShade(morning?4:nx-5)<.6){s.rainbow=1;s.bowAM=morning}}
+function wxStep(dt){const s=WXS;if(!s)return;if(s.mv!==S.mver)wxTerrain();const sim=Math.min(.6,dt*.4*s.spd);/* hours this frame (1 sim hour = 2.5 s at speed 1) */
+ s.tm+=sim;let guard=0;while(s.tm>=.05&&guard++<14){s.tm-=.05;wxSub(.05);
+  const hr=Math.floor(s.day*24+s.hour);if(hr!==s.lastHr){s.lastHr=hr;const st=S.objs.find(o=>o.type==='wx'&&o.k==='station')||S.objs.find(o=>o.type==='wx'&&WXK[o.k]&&WXK[o.k].ins);const i=st?wxCol(st.x):WXN.nx>>1,R=wxRead(i);s.hist.push([hr,R.T,R.p,R.RH,R.wind,R.rain+R.snow,R.cloud]);if(s.hist.length>72)s.hist.shift();if(Math.floor(hr)%24===0)checkBadges()}}
+ if(guard>=14)s.tm=0;
+ /* weather balloons rise and record */
+ for(const o of S.objs)if(o.type==='wx'&&o.k==='balloon'&&o.up){o.z=(o.z||0)+sim*18;const i=wxCol(o.x),k=Math.min(WXN.nz-1,Math.floor(o.z/WXN.dz)),j=wxI(i,k);o.x=clamp(o.x+s.u[j]*sim*3600/1000/WXN.dx*(W/WXN.nx),10,W-10);
+  const T=wxT(s.th[j],o.z),RH=clamp(s.q[j]/wxQs(T,o.z)*100,1,100);o.prof=o.prof||[];if(!o.prof.length||o.z-o.prof[o.prof.length-1][0]>=.4)o.prof.push([o.z,T,RH,s.u[j]*3.6,s.c[j]>.05]);if(o.z>=12.5){o.up=0;o.popped=1;o.z=0;track('wx_balloon');if(!S.quietSolve)toast('🎈 Pop! At 12 km the air is so thin the balloon burst. Tap it to see what it measured on the way up.')}}
+ S.dirty=true}
+/* thunder: light arrives at once, sound takes about 3 seconds per kilometer */
+function wxThunder(i){if(S.quietSolve||S.lab!=='wx')return;const st=S.objs.find(o=>o.type==='wx'&&o.k==='station');const km=Math.abs((st?wxCol(st.x):WXN.nx>>1)-i)*WXN.dx;const delay=Math.min(4,km/3/Math.max(1,WXS.spd>4?4:1));WXS.lastKm=km;
+ setTimeout(()=>{try{const ac=sAC();if(!ac)return;const now=ac.currentTime,len=1.8,b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);let last=0;for(let x=0;x<d.length;x++){last=(last+.03*(Math.random()*2-1))/1.03;d[x]=last*6*Math.exp(-x/d.length*2.2)*(x<300?x/300:1)}
+  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),gn=ac.createGain();f.type='lowpass';f.frequency.value=km<4?900:300;gn.gain.value=Math.max(.15,.7-km*.03);src.buffer=b;src.connect(f);f.connect(gn);gn.connect(ac.destination);src.start(now)}catch(e){}},delay*1000)}
+/* air masses dropped onto the sky */
+function wxAirMass(k,x){const s=WXS,{nx,nz}=WXN,c0=wxCol(x);if(k==='cold'){s.fronts=s.fronts||[];const U=WXWIND[s.cfg.wind][1];s.fronts.push({x:c0,dir:U<0?-1:U>0?1:(c0<nx/2?1:-1),t:0})}
+ for(let i=Math.max(0,c0-9);i<=Math.min(nx-1,c0+9);i++){const f=1-Math.abs(i-c0)/10;for(let kk=wxK0(i);kk<nz;kk++){const j=wxI(i,kk),z=wxZ(kk);
+  if(k==='cold'&&z<2.2){s.th[j]-=9*f*(1-z/2.6);s.q[j]*=1-.45*f}
+  if(k==='warm'&&z<3.5){s.th[j]+=3.5*f;const T=wxT(s.th[j],z);s.q[j]=Math.max(s.q[j],(.92*f+.08)*wxQs(T,z))}
+  if(k==='dry'&&z<9){s.q[j]*=1-.7*f;s.c[j]*=1-.8*f}}}
+ track('wx_air_'+k);if(k==='cold'){s.pSyn=(s.pSyn||0)+3}if(k==='warm'){s.pSyn=(s.pSyn||0)-3}}
+/* ---------- drawing ---------- */
+const wxSkyCol=hr=>{const t=hr%24;const K=[[0,'#0b1030','#141a40'],[5,'#141a40','#2a2a5a'],[6.3,'#f0a070','#6a7ab8'],[8,'#6ab4f0','#a8d8ff'],[16,'#6ab4f0','#a8d8ff'],[18.3,'#f08a5a','#6a6ab0'],[19.5,'#1a1f4a','#3a2f5a'],[24,'#0b1030','#141a40']];let a=K[0],b=K[1];for(let i=0;i<K.length-1;i++)if(t>=K[i][0]&&t<=K[i+1][0]){a=K[i];b=K[i+1];break}const f=(t-a[0])/Math.max(.01,b[0]-a[0]);return[mixC(a[1],b[1],f),mixC(a[2],b[2],f)]};
+function mixC(a,b,f){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*f).toString(16).padStart(2,'0')).join('')}
+let wxCloudCv=null,wxPuff=null,wxPuffD=null;
+function wxBg(){const s=WXS;if(!s)return;if(s.mv!==S.mver)wxTerrain();for(const o of S.objs){if(o.type!=='wx'||!WXK[o.k]||S.drag===o)continue;const ny=WXK[o.k].ins?Math.round(wxY(s.h[wxCol(o.x)])-12):WXK[o.k].land?Math.round(wxGy()-10):null;if(ny!==null&&o.k!=='balloon'&&o.y!==ny)o.y=ny}const{nx,nz}=WXN,gy=wxGy(),sy=wxSy(),cw=W/nx,hr=s.hour,sun=wxSun();
+ const[top,bot]=wxSkyCol(hr);const sk=g.createLinearGradient(0,0,0,gy);sk.addColorStop(0,top);sk.addColorStop(1,bot);g.fillStyle=sk;g.fillRect(0,0,W,gy);
+ const dayish=hr>6&&hr<18.5;if(!dayish){const r=rng32(3);g.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<70;i++){g.globalAlpha=.3+.5*Math.abs(Math.sin(S.t*.7+i));g.fillRect(r()*W,r()*(gy*.7),1.5,1.5)}g.globalAlpha=1}
+ /* sun or moon on its arc */
+ {const t=((hr-6+24)%24)/12,isSun=t<=1,ang=Math.PI*(isSun?t:t-1),bx=W*.06+(W*.88)*(isSun?t:t-1),by=sy+20+(gy-sy-60)*(1-Math.sin(ang))*.85;if(isSun){const rg=g.createRadialGradient(bx,by,4,bx,by,46);rg.addColorStop(0,'rgba(255,240,180,1)');rg.addColorStop(.35,'rgba(255,210,100,.7)');rg.addColorStop(1,'rgba(255,210,100,0)');g.fillStyle=rg;g.beginPath();g.arc(bx,by,46,0,TAU);g.fill()}else{g.fillStyle='#e8ecf8';g.beginPath();g.arc(bx,by,12,0,TAU);g.fill();g.fillStyle=top;g.beginPath();g.arc(bx+5,by-3,10,0,TAU);g.fill()}s.sunX=bx}
+ /* overlays */
+ if(s.view==='temp'||s.view==='humid'){for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){if(k<wxK0(i))continue;const j=wxI(i,k),z=wxZ(k),T=wxT(s.th[j],z);let col;if(s.view==='temp'){const f=clamp((T+40)/75,0,1);col=`hsla(${240-240*f},80%,55%,.5)`}else{const rh=clamp(s.q[j]/wxQs(T,z),0,1.05);col=`hsla(${30+180*Math.min(1,rh)},70%,${60-25*rh}%,.5)`}g.fillStyle=col;g.fillRect(i*cw,wxY(wxZ(k)+WXN.dz/2),cw+1,wxY(wxZ(k)-WXN.dz/2)-wxY(wxZ(k)+WXN.dz/2)+1)}}
+ /* freezing level */
+ {let zf=null;const i=nx>>1;for(let k=wxK0(i);k<nz;k++){if(wxT(s.th[wxI(i,k)],wxZ(k))<0){zf=wxZ(k);break}}if(zf!=null){const y=wxY(zf);g.strokeStyle='rgba(160,220,255,.45)';g.setLineDash([6,6]);g.beginPath();g.moveTo(40,y);g.lineTo(W,y);g.stroke();g.setLineDash([]);g.fillStyle='rgba(200,235,255,.8)';g.font='800 10px Nunito,sans-serif';g.textAlign='left';g.fillText(`0 °C at ${zf.toFixed(1)} km`,44,y-3)}s.frz=zf}
+ /* clouds: soft round puffs on every cloudy cell, shaded gray where the cloud is thick above */
+ if(!wxPuff){const mk=c=>{const cv=document.createElement('canvas');cv.width=cv.height=64;const pc=cv.getContext('2d'),rg=pc.createRadialGradient(32,32,2,32,32,32);rg.addColorStop(0,`rgba(${c},1)`);rg.addColorStop(.5,`rgba(${c},.7)`);rg.addColorStop(1,`rgba(${c},0)`);pc.fillStyle=rg;pc.fillRect(0,0,64,64);return cv};wxPuff=mk('255,255,255');wxPuffD=mk('70,76,92')}
+ {const light=dayish?1:.5,rh=(wxY(0)-wxY(WXN.dz)),R0=Math.max(cw,rh)*1.25,rp=rng32(11);g.save();
+  for(let i=0;i<nx;i++){let above=0;for(let k=nz-1;k>=0;k--){if(k<wxK0(i))break;const j=wxI(i,k),v=s.c[j]+s.r[j]*.5;if(v<.03){above+=v;continue}const a=clamp(v*1.3,.12,1),dark=clamp(above*.32,0,.72),sh=Math.round(255*light*(1-dark));
+    for(let q=0;q<2;q++){const jx=(rp()-.5)*cw*.9,jy=(rp()-.5)*rh*.7,R=R0*(.7+Math.min(.5,v*.35))*(.8+rp()*.35),x=wxX(i)+jx,y=wxY(wxZ(k))+jy;g.globalAlpha=a*(q?.7:1)*light;g.drawImage(wxPuff,x-R,y-R,R*2,R*2);
+     if(dark>.04){g.globalAlpha=a*dark*(dayish?1:.8);g.drawImage(wxPuffD,x-R*.9,y-R*.9+R*.15,R*1.8,R*1.8)}}above+=v}}
+  g.restore()}
+ /* rain and snow streaks */
+ const r=rng32(7);for(let i=0;i<nx;i++){let base=-1,top_=-1,amt=0;for(let k=wxK0(i);k<nz;k++){const v=s.r[wxI(i,k)];if(v>.04){if(base<0)base=k;top_=k;amt+=v}}if(base<0)continue;const yb=wxY(wxZ(top_)),yg=wxY(s.h[i]),T=wxT(s.th[wxI(i,wxK0(i))],wxZ(wxK0(i))),snow=T<1;const n_=Math.min(18,Math.round(amt*6)+1);
+  for(let q=0;q<n_;q++){const x=i*cw+r()*cw,len=yg-yb,y=yb+((r()*len+S.t*(snow?40:260)*(1+r()))%len);if(snow){g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.arc(x+Math.sin(S.t*2+q)*3,y,1.6,0,TAU);g.fill()}else{g.strokeStyle='rgba(180,210,255,.65)';g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x-2,y+9);g.stroke()}}}
+ /* rainbow: low sun behind you, rain in front */
+ if(s.rainbow){const morning=s.bowAM;const cxr=morning?W*.72:W*.28,cyr=gy+40,R=Math.min(W*.22,(gy-sy)*.85);['#ff3a3a','#ff9a2a','#ffe84a','#4ad86a','#3a8aff','#7a4adf'].forEach((col,q)=>{g.strokeStyle=col;g.globalAlpha=.32;g.lineWidth=5;g.beginPath();g.arc(cxr,cyr,R-q*5,Math.PI,0);g.stroke()});g.globalAlpha=1;if(!S.quietSolve||S.mode==='play')track('wx_rainbow')}
+ /* lightning */
+ for(const st of s.strikes){const age=S.t-st.t;if(age>.35||age<0)continue;const x0=wxX(st.i);let top_=wxK0(st.i);for(let k=wxK0(st.i);k<nz;k++)if(s.c[wxI(st.i,k)]>.08)top_=k;const y0=wxY(Math.max(wxZ(top_)-3,2)),y1=st.ground?wxY(s.h[st.i]):wxY(Math.max(1.5,wxZ(top_)-5));g.fillStyle=`rgba(255,255,240,${.18*(1-age/.35)})`;g.fillRect(0,0,W,gy);
+  g.strokeStyle=`rgba(255,255,230,${1-age/.35})`;g.lineWidth=2.5;g.beginPath();let x=x0,y=y0;g.moveTo(x,y);const rr=rng32(Math.floor(st.t*100));while(y<y1){y+=8+rr()*14;x+=(rr()-.5)*22;g.lineTo(x,Math.min(y,y1))}g.stroke();g.lineWidth=1}
+ /* ground */
+ wxDrawGround();
+ /* fog */
+ if(s.fog>.02){g.save();for(let i=0;i<nx;i++){if(s.h[i]>.3)continue;const v=s.c[wxI(i,wxK0(i))];if(v<.03)continue;const yg=wxY(s.h[i]);g.globalAlpha=Math.min(.8,v*1.6);g.drawImage(wxPuff||wxCloudCv||g.canvas,wxX(i)-cw*1.6,yg-34,cw*3.2,52)}g.restore()}
+ /* wind arrows */
+ if(s.view==='wind'){g.strokeStyle='rgba(255,255,255,.7)';g.fillStyle='rgba(255,255,255,.7)';for(let k=0;k<nz;k+=2)for(let i=1;i<nx;i+=3){if(k<wxK0(i))continue;const j=wxI(i,k),x=wxX(i),y=wxY(wxZ(k)),ux=s.u[j],wz=s.w[j],m=Math.hypot(ux,wz*2);if(m<.4)continue;const L=Math.min(cw*2.4,4+m*2),dx=ux/m*L,dy=-wz*2/m*L;g.beginPath();g.moveTo(x-dx/2,y-dy/2);g.lineTo(x+dx/2,y+dy/2);g.stroke();g.beginPath();g.arc(x+dx/2,y+dy/2,1.8,0,TAU);g.fill()}}
+ if(s.view==='pressure'){g.strokeStyle='#ffd24a';g.lineWidth=2;g.beginPath();for(let i=0;i<nx;i++){const p=wxPs(i),y=gy+ (H-gy)*.5-(p-1013)*2;i?g.lineTo(wxX(i),y):g.moveTo(wxX(i),y)}g.stroke();g.lineWidth=1;let mn=1e9,mx=-1e9,imn=0,imx=0;for(let i=0;i<nx;i++){const p=wxPs(i);if(p<mn){mn=p;imn=i}if(p>mx){mx=p;imx=i}}g.font='900 16px Nunito,sans-serif';g.textAlign='center';if(mx-mn>.6){g.fillStyle='#ff6a6a';g.fillText('L',wxX(imn),gy-6);g.fillStyle='#6aa8ff';g.fillText('H',wxX(imx),gy-6)}}
+ /* altitude scale */
+ g.fillStyle='rgba(255,255,255,.55)';g.font='800 10px Nunito,sans-serif';g.textAlign='left';for(let z=2;z<=12;z+=2){const y=wxY(z);g.fillText(z+' km',4,y+3);g.fillRect(0,y,3,1)};if(s.fronts)for(const f of s.fronts){const x=wxX(Math.max(0,Math.min(nx-1,Math.round(f.x)))),yg=wxY(s.h[Math.max(0,Math.min(nx-1,Math.round(f.x)))]);g.save();g.strokeStyle='#3a8aff';g.fillStyle='#3a8aff';g.lineWidth=3;g.beginPath();g.moveTo(x,yg);g.lineTo(x-f.dir*cw*6,yg-90);g.stroke();for(let q=0;q<4;q++){const t=(q+.5)/4,px=x-f.dir*cw*6*t,py=yg-90*t;g.beginPath();g.moveTo(px,py-7);g.lineTo(px+f.dir*10,py);g.lineTo(px,py+7);g.fill()}g.fillStyle='#cfe3ff';g.font='bold 12px system-ui';g.fillText('Cold front',x-f.dir*cw*6-30,yg-98);g.restore()}}
+function wxDrawGround(){const s=WXS,{nx}=WXN,gy=wxGy(),cw=W/nx,t=S.t,hr=s.hour,dim=hr<6||hr>19?.55:1;
+ g.fillStyle='#3a2e22';g.fillRect(0,gy,W,H-gy);
+ for(let i=0;i<nx;i++){const ty=s.ter[i],d=WXT[ty]||WXT.field,x=i*cw,yg=wxY(s.h[i]),snowy=s.snowAcc[i]>1.5&&ty!=='water'&&ty!=='lake';
+  if(s.h[i]>0.05){const yl=wxY(s.h[Math.max(0,i-1)]),yr=wxY(s.h[Math.min(nx-1,i+1)]);g.fillStyle=mixC('#6a5a4a','#8a7a6a',clamp(s.h[i]/3,0,1));g.beginPath();g.moveTo(x,(yl+yg)/2);g.lineTo(x+cw/2,yg);g.lineTo(x+cw,(yr+yg)/2);g.lineTo(x+cw,gy);g.lineTo(x,gy);g.closePath();g.fill();
+   const frz=s.frz!=null&&s.h[i]>=s.frz-.2;if(snowy||frz||s.h[i]>2.2&&s.cfg.season!=='summer'){g.fillStyle='rgba(245,250,255,.92)';g.beginPath();g.moveTo(x,(yl+yg)/2);g.lineTo(x+cw/2,yg);g.lineTo(x+cw,(yr+yg)/2);g.lineTo(x+cw,(yr+yg)/2+6);g.lineTo(x,(yl+yg)/2+6);g.fill()}}
+  else{g.fillStyle=snowy?'#eef4fa':d.col;g.fillRect(x,gy-4,cw+1,10);
+   if(ty==='water'||ty==='lake'){g.fillStyle=d.col;g.fillRect(x,gy-6,cw+1,H-gy+6);g.strokeStyle='rgba(255,255,255,.35)';g.beginPath();g.moveTo(x,gy-6+Math.sin(t*2+i)*1.5);g.lineTo(x+cw,gy-6+Math.sin(t*2+i+1)*1.5);g.stroke()}
+   else if(ty==='forest'&&!snowy){for(let q=0;q<2;q++){const tx=x+cw*(.25+q*.5);g.fillStyle='#5a3a20';g.fillRect(tx-1,gy-8,2,6);g.fillStyle=q?'#2a5a2c':'#336b36';g.beginPath();g.moveTo(tx,gy-24-(i%3)*3);g.lineTo(tx+6,gy-6);g.lineTo(tx-6,gy-6);g.fill()}}
+   else if(ty==='forest'){for(let q=0;q<2;q++){const tx=x+cw*(.25+q*.5);g.fillStyle='#e8eef6';g.beginPath();g.moveTo(tx,gy-22);g.lineTo(tx+6,gy-6);g.lineTo(tx-6,gy-6);g.fill()}}
+   else if(ty==='city'){const r=rng32(i*7+1);const bh=14+r()*34;g.fillStyle=`rgba(${Math.round(90*dim)},${Math.round(98*dim)},${Math.round(112*dim)},1)`;g.fillRect(x+1,gy-bh,cw-2,bh);g.fillStyle=dim<1?'#ffd86a':'rgba(220,235,255,.55)';for(let wy=gy-bh+4;wy<gy-4;wy+=6)for(let wx_=x+3;wx_<x+cw-4;wx_+=5)if(r()<.6)g.fillRect(wx_,wy,2,3)}
+   else if(ty==='desert'){g.fillStyle='#e8c888';g.beginPath();g.ellipse(x+cw/2,gy-2,cw*.7,4,0,Math.PI,0);g.fill()}
+   else if(ty==='field'&&!snowy&&i%2===0){g.strokeStyle='#8acb5a';g.beginPath();for(let q=0;q<3;q++){g.moveTo(x+q*cw/3+2,gy-4);g.lineTo(x+q*cw/3+3,gy-9)}g.stroke()}}}
+ if(s.view==='temp'){g.font='800 9px Nunito,sans-serif';g.textAlign='center';for(let i=2;i<nx;i+=6){g.fillStyle='rgba(255,255,255,.8)';g.fillText(Math.round(s.Tg[i])+'°',wxX(i),H-6)}}}
+function wxDraw(){const s=WXS;if(!s)return;const cw=W/WXN.nx;
+ for(const o of S.objs){if(o.type!=='wx'||!WXK[o.k])continue;const d=WXK[o.k],i=wxCol(o.x),yg=wxY(s.h[i]);
+  if(d.land){if(S.sel===o||S.drag&&S.drag.o===o){const hw=(o.w??d.w)*cw/2;g.strokeStyle='#ffd24a';g.setLineDash([5,4]);g.strokeRect(o.x-hw,yg-(d.mt?wxY(0)-wxY(o.ht??2.6):26),hw*2,(d.mt?wxY(0)-wxY(o.ht??2.6):26)+10);g.setLineDash([])}
+   g.fillStyle='rgba(10,8,20,.55)';g.beginPath();g.arc(o.x,(d.mt?wxY(o.ht??2.6):yg)-12,9,0,TAU);g.fill();g.font='12px serif';g.textAlign='center';g.fillText(d.ic,o.x,(d.mt?wxY(o.ht??2.6):yg)-8);continue}
+  if(d.ins){const R=wxRead(i);let y=yg-14;if(o.k==='balloon'){y=o.up?wxY(o.z||0)-14:yg-14;g.strokeStyle='rgba(255,255,255,.6)';g.beginPath();g.moveTo(o.x,y+12);g.lineTo(o.x,y+24);g.stroke();g.fillStyle=o.popped?'#888':'#ff5a6a';g.beginPath();g.ellipse(o.x,y,8,10,0,0,TAU);g.fill();g.fillStyle='#fff';g.fillRect(o.x-2,y+22,4,4)}
+   else if(o.k==='station'){g.fillStyle='#f4f0e8';g.fillRect(o.x-12,yg-20,24,16);g.fillStyle='#c84a3a';g.beginPath();g.moveTo(o.x-15,yg-20);g.lineTo(o.x,yg-30);g.lineTo(o.x+15,yg-20);g.fill();g.strokeStyle='#ddd';g.beginPath();g.moveTo(o.x+10,yg-30);g.lineTo(o.x+10,yg-44);g.stroke();const sp=S.t*(2+R.wind*.2);for(let q=0;q<3;q++){const a=sp+q*2.09;g.beginPath();g.moveTo(o.x+10,yg-44);g.lineTo(o.x+10+Math.cos(a)*7,yg-44+Math.sin(a)*2.5);g.stroke()}y=yg-50}
+   else{g.strokeStyle='#cfd6e0';g.lineWidth=2;g.beginPath();g.moveTo(o.x,yg);g.lineTo(o.x,yg-18);g.stroke();g.lineWidth=1;
+    if(o.k==='anemo'){const sp=S.t*(1+R.wind*.25);for(let q=0;q<3;q++){const a=sp+q*2.09;g.strokeStyle='#e8eef6';g.beginPath();g.moveTo(o.x,yg-20);g.lineTo(o.x+Math.cos(a)*8,yg-20+Math.sin(a)*3);g.stroke();g.fillStyle='#e8eef6';g.beginPath();g.arc(o.x+Math.cos(a)*8,yg-20+Math.sin(a)*3,2,0,TAU);g.fill()}}
+    else if(o.k==='vane'){const dir=R.u>.3?1:R.u<-.3?-1:0;g.fillStyle='#ffd24a';g.save();g.translate(o.x,yg-20);g.scale(dir||1,1);g.beginPath();g.moveTo(-9,0);g.lineTo(5,-1.5);g.lineTo(5,1.5);g.fill();g.beginPath();g.moveTo(5,-4);g.lineTo(10,0);g.lineTo(5,4);g.fill();g.restore()}
+    else{g.font='14px serif';g.textAlign='center';g.fillText(d.ic,o.x,yg-18)}y=yg-34}
+   const lab=o.k==='thermo'?`${R.T.toFixed(1)} °C`:o.k==='baro'?`${R.p.toFixed(0)} hPa`:o.k==='hygro'?`${R.RH.toFixed(0)}%`:o.k==='anemo'?`${R.wind.toFixed(0)} km/h`:o.k==='vane'?(R.dir==='calm'?'calm':R.dir.replace('from the ','from ')):o.k==='gauge'?`${(R.rain+R.snow).toFixed(1)} mm`:o.k==='balloon'?(o.up?`${(o.z||0).toFixed(1)} km`:o.popped?'tap to read':'tap to launch'):`${R.T.toFixed(0)}° ${R.p.toFixed(0)} hPa`;
+   g.font='800 11px Nunito,sans-serif';const tw=g.measureText(lab).width+10;rr(o.x-tw/2,y-16,tw,15,6);g.fillStyle='rgba(10,8,20,.75)';g.fill();g.fillStyle='#efeaff';g.textAlign='center';g.fillText(lab,o.x,y-5);
+   if(S.sel===o){g.strokeStyle='#ffd24a';g.setLineDash([4,4]);g.beginPath();g.arc(o.x,o.k==='balloon'&&o.up?y+14:yg-14,18,0,TAU);g.stroke();g.setLineDash([])}}}
+ /* readout */
+ const R=wxRead(WXN.nx>>1),st=S.objs.find(o=>o.type==='wx'&&o.k==='station'),RS=st?wxRead(wxCol(st.x)):null,hr=s.hour;
+ const L1=[[`${WXSEASON[s.cfg.season][0]} · Day ${s.day+1} · ${String(Math.floor(hr)).padStart(2,'0')}:${String(Math.floor((hr%1)*60)).padStart(2,'0')}`,'#efeaff'],[`Wind: ${WXWIND[s.cfg.wind][0]}`,'#9ad8ff'],[`Rain so far ${(s.rainTot/WXN.nx).toFixed(1)} mm`,'#8fc8ff'],[`Snow ${(s.snowTot/WXN.nx).toFixed(1)} mm`,'#e8eef6'],[`Tallest cloud ${s.maxTop.toFixed(1)} km`,'#cfd6e0'],[`⚡ ${s.nStrikes}`,'#ffe84a']];
+ if(RS)L1.splice(1,0,[`Station: ${RS.T.toFixed(1)} °C · ${RS.p.toFixed(0)} hPa ${wxTrend()} · ${RS.RH.toFixed(0)}%`,'#ffd27a']);
+ g.font='800 11px Nunito,sans-serif';g.textAlign='left';const RY=44,maxW=W-(W>700?170:80);let rows=[[]],rw=0;for(const it of L1){const iw=g.measureText(it[0]).width+10;if(rw+iw>maxW&&rows[rows.length-1].length){rows.push([]);rw=0}rows[rows.length-1].push(it);rw+=iw}
+ rows.forEach((row,ri)=>{let x=10;const rw_=row.reduce((s_,[q])=>s_+g.measureText(q).width+10,0)+8;rr(8,RY+ri*22,rw_,20,8);g.fillStyle='rgba(10,8,20,.78)';g.fill();row.forEach(([q,c_])=>{g.fillStyle=c_;g.fillText(q,x+4,RY+14+ri*22);x+=g.measureText(q).width+10})})}
+function wxTrend(){const h=WXS.hist;if(h.length<4)return'';const d=h[h.length-1][2]-h[h.length-4][2];return d<-1.2?'⬇⬇':d<-.3?'⬇':d>1.2?'⬆⬆':d>.3?'⬆':'→'}
+function wxForecast(){const h=WXS.hist;if(h.length<4)return'Watch the barometer for a few hours to make a forecast.';const d=h[h.length-1][2]-h[h.length-4][2],R=h[h.length-1];
+ if(d<-1.2)return'⬇⬇ Pressure is falling fast: clouds, rain and maybe thunderstorms are on the way.';if(d<-.3)return'⬇ Pressure is falling: clouds are likely to build.';if(d>1.2)return'⬆⬆ Pressure is rising fast: the storm is clearing out, with breezy weather.';if(d>.3)return'⬆ Pressure is rising: fair weather ahead.';return R[3]>90?'→ Steady pressure and very humid: fog or drizzle is possible.':'→ Steady pressure: more of the same weather.'}
+
+/* ===== WEATHER lab: lab hooks, tools, station panel, balloon chart, cloud spotter ===== */
+function wxClouds(){/* what kinds of clouds are in the sky right now */const s=WXS,{nx,nz}=WXN,out=new Set();
+ for(let i=0;i<nx;i++){let base=-1,top=-1,sum=0;for(let k=wxK0(i);k<nz;k++){const v=s.c[wxI(i,k)];if(v>.05){if(base<0)base=k;top=k;sum+=v}}if(base<0)continue;const zb=wxZ(base),zt=wxZ(top),depth=zt-zb;
+  if(zt>7&&depth>4)out.add('cumulonimbus');else if(zb<.6&&depth<1.2)out.add(base<=wxK0(i)?'fog':'stratus');else if(zb>6)out.add('cirrus');else if(depth>=1.5)out.add('cumulus');else if(zb>2.5)out.add('altocumulus');else out.add('cumulus')}
+ return[...out]}
+const WXCLOUD={cumulus:['☁ Cumulus','Puffy “cotton ball” clouds made by bubbles of warm air rising on sunny days. Usually fair weather.'],cumulonimbus:['⛈ Cumulonimbus','A thundercloud! It towers up 10 km or more, with rain, hail, lightning and thunder. Its top spreads out like an anvil.'],stratus:['🌫 Stratus','A flat, gray blanket of low cloud. Can bring drizzle.'],fog:['🌁 Fog','A cloud touching the ground. It forms when air near the ground cools to its dew point, often on calm, clear nights.'],cirrus:['🪶 Cirrus','Thin, wispy clouds very high up, made of ice crystals. They can mean a change in the weather is coming.'],altocumulus:['☁ Altocumulus','Middle-level puffy clouds in rows or patches.']};
+const wxNow=()=>{const s=WXS;return s.day*24+s.hour};
+const wxLand=k=>S.objs.filter(o=>o.type==='wx'&&o.k===k);
+function wxMk(k,x,ex){const d=WXK[k];const o={type:'wx',k,x,y:wxGy()-10,...(d.land?{w:d.w}:{}),...(d.mt?{ht:2.6}:{}),...(ex||{})};return add(o)}
+const wx={name:'Weather',tip:'Build a landscape, then watch real weather happen: the sun heats the ground, warm air rises, clouds form, and rain, snow, fog, lightning and rainbows follow. Place <b>instruments</b> and a <b>weather station</b> to measure it, and drop <b>air masses</b> to make fronts.',
+ tray:()=>Object.entries(WXK).map(([k,d])=>({k,c:d.c,label:d.n,ic:`<span style="font-size:22px;line-height:24px">${d.ic}</span>`})),
+ make:k=>({type:'wx',k}),
+ hit(o,x,y){if(o.type!=='wx'||!WXS)return false;const d=WXK[o.k];if(!d)return false;const i=wxCol(o.x),yg=wxY(WXS.h[i]);
+  if(d.land){const hw=(o.w??d.w)*W/WXN.nx/2;if(d.mt)return Math.abs(x-o.x)<hw*.7&&y>wxY(o.ht??2.6)-24&&y<wxGy()+10;return Math.abs(x-o.x)<Math.min(hw,40)&&y>yg-34&&y<wxGy()+14}
+  if(o.k==='balloon'&&o.up)return Math.hypot(x-o.x,y-(wxY(o.z||0)-14))<18;return Math.abs(x-o.x)<18&&y>yg-52&&y<yg+8},
+ onDrop(o){if(o.type!=='wx'||!WXS)return;const d=WXK[o.k];if(!d){removeObj(o);return}
+  if(d.air){wxAirMass(o.k,o.x);removeObj(o);if(!S.quietSolve)toast(o.k==='cold'?'🥶 Cold, heavy air slides along the ground and shoves warm air up: a cold front!':o.k==='warm'?'🥵 Warm, humid air flows in. Watch for clouds where it rises.':'🏜 Dry air soaks up clouds like a sponge.');S.mver++;return}
+  if(d.ins){if(o.k==='station'&&S.objs.some(q=>q!==o&&q.type==='wx'&&q.k==='station')){removeObj(o);toast('There is already a weather station. Drag it to move it.');return}o.y=wxY(WXS.h[wxCol(o.x)])-12;if(o.k==='balloon'){o.up=0;o.z=0;o.prof=[];o.popped=0}}
+  if(d.land){if(o.w==null)o.w=d.w;if(d.mt&&o.ht==null)o.ht=2.6;o.y=wxGy()-10;wxTerrain()}
+  S.mver++},
+ controls(o){if(o.type!=='wx')return[];const d=WXK[o.k],cs=[];if(!d)return cs;
+  if(d.land){cs.push({l:'Width',r:[3,40,1],get:()=>o.w??d.w,set:v=>{o.w=v;S.mver++},fmt:v=>(v*WXN.dx)+' km'});if(d.mt)cs.push({l:'Height',r:[.5,4.5,.1],get:()=>o.ht??2.6,set:v=>{o.ht=v;S.mver++},fmt:v=>v.toFixed(1)+' km'})}
+  if(o.k==='station')cs.push({l:'📋 Open the station report',fn:()=>wxStationPanel()});
+  if(o.k==='balloon'){cs.push({l:()=>o.up?'Rising…':o.popped?'📈 See what it measured':'🎈 Launch',fn:()=>{if(o.popped||o.prof&&o.prof.length>3&&!o.up)wxBalloonChart(o);else if(!o.up){o.up=1;o.z=0;o.prof=[];o.popped=0;track('wx_launch');toast('🎈 Up it goes! It measures temperature, humidity and wind as it rises.')}}});if(o.popped)cs.push({l:'🎈 Launch a new balloon',fn:()=>{o.up=1;o.z=0;o.prof=[];o.popped=0;o.x=o.x0??o.x}})}
+  cs.push({l:'☁ What clouds are in the sky?',fn:()=>wxCloudSpotter()});return cs},
+ step(dt){if(!WXS)wxReset();wxStep(dt||.016)},
+ bg(){if(!WXS)wxReset();wxBg()},draw(){wxDraw()},
+ info(o){if(o.type!=='wx'||!WXS)return null;const d=WXK[o.k];if(!d)return null;const i=wxCol(o.x),R=wxRead(i);
+  const T={ocean:'Oceans warm up and cool down slowly, so they keep coasts mild. They are the biggest source of water vapor for clouds.',lake:'Lakes add moisture to the air. In winter, cold air over a warmer lake can make heavy “lake-effect” snow downwind.',mountain:'Wind blowing into a mountain is forced up. Rising air cools, so clouds and rain form on the windward side, and the far side stays dry: a rain shadow.',forest:'Trees pull water from the soil and breathe it out through their leaves (transpiration), adding moisture to the air. Forests stay cooler than fields.',city:'Concrete, roads and buildings soak up heat and release it at night. Cities can be several degrees warmer than the countryside: an urban heat island.',desert:'Dry ground heats up fast in the sun and cools fast at night because there is little water to store heat. Deserts have huge day-night swings.',field:'Grass and crops warm up quickly on sunny days, making bubbles of rising warm air called thermals.',snowf:'Snow reflects most sunlight back to space, so the air above it stays cold.',
+   thermo:'A thermometer measures air temperature. Real ones sit in a shaded, white, slatted box (a Stevenson screen) about 1.5 m off the ground.',baro:'A barometer measures air pressure: the weight of all the air above. Falling pressure usually means stormy weather is coming; rising pressure means clearing skies.',hygro:'A hygrometer measures relative humidity: how full of water vapor the air is, compared with the most it could hold at that temperature.',anemo:'An anemometer measures wind speed with spinning cups. The faster the wind, the faster they spin.',vane:'A weather vane points INTO the wind, so it shows which direction the wind is coming from.',gauge:'A rain gauge collects rain so you can measure how deep it would be on flat ground, in millimeters.',balloon:'Weather balloons carry a small instrument box called a radiosonde up to about 30 km, radioing back temperature, humidity and wind. Hundreds are launched around the world twice a day.',station:'A weather station puts all the instruments together and records them every hour, so forecasters can see trends.',cold:'',warm:'',dry:''}[o.k];
+  const read=d.ins?[`Here: ${R.T.toFixed(1)} °C · humidity ${R.RH.toFixed(0)}% · dew point ${R.dp.toFixed(1)} °C · ${R.p.toFixed(0)} hPa · wind ${R.wind.toFixed(0)} km/h ${R.dir} · ${(R.rain+R.snow).toFixed(1)} mm so far · cloud cover ${Math.round(R.cloud*100)}%`]:[`Ground here: ${R.Tg.toFixed(1)} °C · air ${R.T.toFixed(1)} °C`];return[d.n,T,...read]},
+ status(){if(!WXS)return'';if(S.mode==='challenge'){const ch=wx.ch[S.lvl.wx];try{return ch&&ch.st?ch.st():''}catch(e){return''}}const s=WXS,cl=wxClouds();return`${WXSEASON[s.cfg.season][0]} · ${String(Math.floor(s.hour)).padStart(2,'0')}:00 · ${cl.length?cl.map(c=>WXCLOUD[c][0]).join(', '):'☀ clear sky'}${s.precipRate>.2?' · 🌧 raining':''}`},
+ won(){if(!WXS)return false;const ch=wx.ch[S.lvl.wx];try{return!!ch.check()}catch(e){return false}},
+ play(){wxReset({season:PG.wxSeason||'summer',wind:'calm',hour:8,rh:.55});wxStarter()},
+ sections:()=>wxSections(),ch:[],ls:[]};
+let wxSections=()=>[['All',0,wx.ch.length]];
+function wxStarter(){const C=i=>(i+.5)*W/WXN.nx;wxMk('ocean',C(6),{w:14});wxMk('field',C(17),{w:8});wxMk('city',C(24),{w:6});wxMk('forest',C(32),{w:9});wxMk('mountain',C(45),{w:10,ht:2.8});wxMk('desert',C(58),{w:12});wxMk('station',C(22));wxMk('balloon',C(28));wxTerrain();S.objs.forEach(o=>{if(o.type==='wx'&&WXK[o.k]&&WXK[o.k].ins)o.y=wxY(WXS.h[wxCol(o.x)])-12})}
+const WXVIEW=[['clouds','☁ Sky'],['temp','🌡 Temperature'],['humid','💧 Humidity'],['wind','🌬 Wind'],['pressure','⏲ Pressure']];
+LABTOOL.wx={tools(b){if(!WXS)return;const s=WXS;b.push(['wxview','View: '+WXVIEW.find(v=>v[0]===s.view)[1].replace(/^\S+ /,'')]);b.push(['wxspd','Speed ×'+s.spd]);b.push(['wxskip','Skip ahead 3 hours']);b.push(['wxstation','Station report']);b.push(['wxcloud','Cloud spotter']);if(S.mode==='play'){b.push(['wxseason','Season: '+WXSEASON[s.cfg.season][0].replace(/^\S+ /,'')]);b.push(['wxwind','Wind: '+WXWIND[s.cfg.wind][0]]);b.push(['wxclear','Clear the sky'])}},
+ tool(t){const s=WXS;if(!s)return false;
+  if(t==='wxview'){const i=WXVIEW.findIndex(v=>v[0]===s.view);s.view=WXVIEW[(i+1)%WXVIEW.length][0];toast(WXVIEW.find(v=>v[0]===s.view)[1]);track('wx_view_'+s.view);buildTools();return true}
+  if(t==='wxspd'){s.spd={1:4,4:12,12:1}[s.spd]||4;buildTools();return true}
+  if(t==='wxskip'){const q=S.quietSolve;for(let i=0;i<60;i++)wxSub(.05);S.dirty=true;toast('⏩ 3 hours later…');return true}
+  if(t==='wxstation'){wxStationPanel();return true}if(t==='wxcloud'){wxCloudSpotter();return true}
+  if(t==='wxseason'){const ks=Object.keys(WXSEASON),nx=ks[(ks.indexOf(s.cfg.season)+1)%ks.length];PG.wxSeason=nx;saveP();const keep=S.objs.slice(),hr=s.hour;wxReset({...s.cfg,season:nx,hour:hr});WXS.view=s.view;WXS.spd=s.spd;S.objs=keep;wxTerrain();toast(WXSEASON[nx][0]+': the sun is '+(nx==='summer'?'high and strong.':nx==='winter'?'low and weak.':'in between.'));track('wx_season_'+nx);buildTools();return true}
+  if(t==='wxwind'){const ks=Object.keys(WXWIND);s.cfg.wind=ks[(ks.indexOf(s.cfg.wind)+1)%ks.length];toast('🌬 '+WXWIND[s.cfg.wind][0]);track('wx_wind_'+s.cfg.wind);buildTools();return true}
+  if(t==='wxclear'){const keep=S.objs.slice(),c=s.cfg,hr=s.hour;wxReset({...c,hour:hr});WXS.view=s.view;WXS.spd=s.spd;S.objs=keep;wxTerrain();toast('Fresh, calm air.');return true}
+  return false}};
+function wxStationPanel(){const s=WXS,st=S.objs.find(o=>o.type==='wx'&&o.k==='station');if(!st){toast('Add a weather station from the Instruments tab first.');return}const R=wxRead(wxCol(st.x)),h=s.hist;
+ const spark=(idx,col,lab,fmt)=>{if(h.length<2)return'';const v=h.map(r=>r[idx]),mn=Math.min(...v),mx=Math.max(...v),rg=Math.max(1e-6,mx-mn);const pts=v.map((y,i)=>`${(i/(v.length-1)*280).toFixed(1)},${(46-(y-mn)/rg*40).toFixed(1)}`).join(' ');return`<div style="margin:6px 0"><small><b>${lab}</b> (last ${v.length} h): ${fmt(mn)} to ${fmt(mx)}</small><svg viewBox="0 0 280 50" style="width:100%;height:50px;display:block"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2"/></svg></div>`};
+ openOv('Weather station report',`<div class="cu"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px">${[['🌡 Temperature',R.T.toFixed(1)+' °C'],['💦 Humidity',R.RH.toFixed(0)+'%'],['🌫 Dew point',R.dp.toFixed(1)+' °C'],['⏲ Pressure',R.p.toFixed(1)+' hPa '+wxTrend()],['🌀 Wind',R.wind.toFixed(0)+' km/h'],['🐓 Direction',R.dir],['🧪 Rain',R.rain.toFixed(1)+' mm'],['❄ Snow',R.snow.toFixed(1)+' mm'],['☁ Cloud cover',Math.round(R.cloud*100)+'%']].map(([a,b])=>`<div style="padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.06)"><small>${a}</small><br><b>${b}</b></div>`).join('')}</div>
+  ${spark(1,'#ffb36b','Temperature',v=>v.toFixed(1)+' °C')}${spark(2,'#ffd24a','Pressure',v=>v.toFixed(1)+' hPa')}${spark(3,'#8fd8ff','Humidity',v=>v.toFixed(0)+'%')}
+  <h3>Forecast</h3><p>${esc(wxForecast())}</p><p style="opacity:.8">When the temperature drops to the dew point, the air is full and water condenses: clouds, fog or dew.</p></div>`);track('wx_station')}
+function wxBalloonChart(o){const p=o.prof||[];if(p.length<3){toast('Launch the balloon first.');return}const W_=300,H_=220,X=T=>((T+60)/100)*W_,Y=z=>H_-z/13*H_;
+ const line=(fx,col)=>`<polyline points="${p.map(r=>`${fx(r).toFixed(1)},${Y(r[0]).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2.5"/>`;
+ const cl=p.filter(r=>r[4]).map(r=>`<rect x="0" y="${(Y(r[0])-6).toFixed(1)}" width="${W_}" height="8" fill="rgba(255,255,255,.12)"/>`).join('');
+ openOv('Weather balloon readings',`<div class="cu"><p>The red line is temperature, the blue line is humidity. Air usually gets about <b>6.5 °C colder for every kilometer</b> you go up. White bands show where the balloon passed through cloud.</p>
+  <svg viewBox="0 0 ${W_} ${H_+20}" style="width:100%;max-width:420px;display:block;margin:auto;background:rgba(255,255,255,.04);border-radius:10px">${cl}<line x1="${X(0)}" y1="0" x2="${X(0)}" y2="${H_}" stroke="rgba(160,220,255,.5)" stroke-dasharray="4 4"/>${line(r=>X(r[1]),'#ff6a5a')}${line(r=>r[2]/100*W_,'#5ab4ff')}
+  ${[0,4,8,12].map(z=>`<text x="4" y="${Y(z)-2}" fill="#cfd6e0" font-size="10">${z} km</text>`).join('')}<text x="${X(0)+3}" y="12" fill="#a0dcff" font-size="10">0 °C</text></svg>
+  <p>Ground: <b>${p[0][1].toFixed(1)} °C</b> · top: <b>${p[p.length-1][1].toFixed(1)} °C</b> at ${p[p.length-1][0].toFixed(1)} km. That’s ${((p[0][1]-p[p.length-1][1])/Math.max(.1,p[p.length-1][0]-p[0][0])).toFixed(1)} °C colder per km.</p></div>`);track('wx_balloon_read')}
+function wxCloudSpotter(){const cl=wxClouds();openOv('Cloud spotter',`<div class="cu">${cl.length?cl.map(c=>`<p><b>${WXCLOUD[c][0]}</b><br>${WXCLOUD[c][1]}</p>`).join(''):'<p>☀ No clouds right now. Try a sunny afternoon, or let warm, humid air rise over a mountain.</p>'}<h3>All the clouds you can make</h3>${Object.values(WXCLOUD).map(v=>`<div><small><b>${v[0]}</b>: ${v[1]}</small></div>`).join('')}</div>`);for(const c of cl)track('wx_cloud_'+c)}
+/* ---- register (parked labs stay hidden) ---- */
+ALLLABS.wx=wx;if(APP!=='words'&&!PARKED.wx)LABS.wx=wx;S.lvl.wx=S.lvl.wx||0;S.les.wx=S.les.wx||0;LCOLR.wx='#ffd24a';try{boardLoadAll()}catch(e){}
+{const nav=$('#labs');if(nav&&!PARKED.wx&&!nav.querySelector('[data-lab=wx]')){const b=document.createElement('button');b.dataset.lab='wx';b.setAttribute('aria-pressed','false');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.7 1.5A3.5 3.5 0 0 1 17 17z"/><path d="M9 20l-1 2M13 20l-1 2M17 20l-1 2"/></svg><span>Weather</span>';const aq=nav.querySelector('[data-lab=aqua]');aq?aq.after(b):nav.append(b)}}
+{const st=document.createElement('style');st.textContent='body[data-lab=wx]{--acc:#ffd24a}';document.head.append(st)}
+try{if(PAR.labs&&PAR.labs.wx==null)PAR.labs.wx=true;applyParent()}catch(e){}
+Object.assign(TIC,{wxspd:'<path d="M13 2L3 14h8l-1 8 10-12h-8z"/>',wxview:'<circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>',wxskip:'<path d="M5 5l7 7-7 7M13 5l7 7-7 7"/>',wxstation:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',wxcloud:'<path d="M7 18a4 4 0 0 1-.6-8 5.5 5.5 0 0 1 10.7 1.5A3.5 3.5 0 0 1 17 18z"/>',wxseason:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',wxwind:'<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/>',wxclear:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'});
+window.__wx={S:()=>WXS,wxSub,wxRead,wxClouds,wxMk,wxTerrain,wxReset,wxStarter,wxCol,wxY,wxShade,wxPs,wxAirMass,WXN,WXK};
+XHUB.wx=XHUB.wx||[];BASICS.wx=BASICS.wx||[];TRIVIA.wx=TRIVIA.wx||[];
+
+/* ===== WEATHER lab: challenges, lessons, basics, trivia, experiments, links, badges, campaign ===== */
+/* instruments remember their highest and lowest reading of the day */
+{const s0=wxStep;wxStep=function(dt){s0(dt);const s=WXS;if(!s)return;for(const o of S.objs){if(o.type!=='wx'||!WXK[o.k]||!WXK[o.k].ins)continue;const R=wxRead(wxCol(o.x));o.tmax=Math.max(o.tmax??-99,R.T);o.tmin=Math.min(o.tmin??99,R.T);o.umax=Math.max(o.umax??-99,R.u);o.umin=Math.min(o.umin??99,R.u)}
+ if(S.mode==='play'){const cl=wxClouds();for(const c of cl)track('wx_cloud_'+c);if(s.nStrikes)track('wx_lightning');if(s.snowTot>20)track('wx_snow');if(s.rainTot>64*5)track('wx_rain');if(s.fog>.2)track('wx_fog')}}}
+const wC=i=>(i+.5)*W/WXN.nx;/* screen x of column i */
+function wS(cfg,items){wxReset({season:'summer',wind:'calm',hour:9,...(cfg||{})});(items||[]).forEach(([k,col,ex])=>{const o=wxMk(k,wC(col),ex||{});if(WXK[k].ins)o.y=wxY(0)-12;o.fixed=true});wxTerrain();S.objs.forEach(o=>{if(o.type==='wx'&&WXK[o.k].ins)o.y=wxY(WXS.h[wxCol(o.x)])-12})}
+const wObj=k=>S.objs.find(o=>o.type==='wx'&&o.k===k),wAll=k=>S.objs.filter(o=>o.type==='wx'&&o.k===k);
+const wAt=(k,c0,c1)=>wAll(k).find(o=>{const c=wxCol(o.x);return c>=c0&&c<=c1});
+const wHr=()=>WXS.day*24+WXS.hour,wOnce=(id,fn)=>{WXS._once=WXS._once||{};if(!WXS._once[id]){WXS._once[id]=1;fn()}};
+const wRain=(c0,c1)=>{let t=0;for(let i=c0;i<=c1;i++)t+=WXS.ptot[i];return t/(c1-c0+1)};
+const wAdd=(k,col,ex)=>{const o=wxMk(k,wC(col),ex||{});wx.onDrop(o);return o};
+const wHold=(id,ok,hours)=>{const s=WXS;s._h=s._h||{};const h=s._h[id]||(s._h[id]={t:0,last:wHr()});const d=Math.max(0,wHr()-h.last);h.last=wHr();h.t=ok?h.t+d:0;return h.t>=hours};
+const wCh=(sec,t,tier,goal,hint,inv,setup,check,st,sol)=>({sec,t,tier,goal,hint,inv,setup(){setup();S.solution=null},check,st,wxsol:sol});
+const WSEC=['Measure it','Clouds and rain','Land, sea and sky','Fronts and storms'];
+const WXCH=[
+/* Measure it */
+wCh(0,'Set up a station',0,'Every forecast starts with measurements. Put a <b>weather station</b> and a <b>rain gauge</b> next to the town.','Find them in the Instruments tab.',{station:1,gauge:1},
+ ()=>wS({},[['ocean',5,{w:12}],['city',24,{w:6}],['field',38,{w:30}]]),()=>!!wAt('station',16,32)&&!!wObj('gauge'),()=>`Station ${wAt('station',16,32)?'✓':'✗'} · rain gauge ${wObj('gauge')?'✓':'✗'}`,
+ ()=>wOnce('s',()=>{wAdd('station',24);wAdd('gauge',26)})),
+wCh(0,'Up, up and away',0,'Launch the <b>weather balloon</b> and follow it until it pops high in the sky.','Tap the balloon, then Launch. Speed up time if you like.',{},
+ ()=>wS({},[['field',32,{w:64}],['balloon',30]]),()=>wAll('balloon').some(o=>o.popped),()=>{const b=wObj('balloon');return b?(b.popped?'Popped ✓':b.up?`Rising: ${(b.z||0).toFixed(1)} km`:'Waiting to launch'):''},
+ ()=>{const b=wObj('balloon');if(b&&!b.up&&!b.popped){b.up=1;b.z=0;b.prof=[]}}),
+wCh(0,'Colder up high',1,'Launch the balloon, then open its readings to see how temperature changes with height. Find out: is it warmer or colder up high?','When it pops, tap it and choose “See what it measured”.',{},
+ ()=>wS({},[['field',32,{w:64}],['balloon',30]]),()=>wAll('balloon').some(o=>o.readOk),()=>{const b=wObj('balloon');return b?(b.readOk?'Readings checked ✓':b.popped?'Popped: now read it!':b.up?'Rising…':'Waiting to launch'):''},
+ ()=>{const b=wObj('balloon');if(!b)return;if(!b.up&&!b.popped){b.up=1;b.z=0;b.prof=[]}if(b.popped&&!b.readOk)wxBalloonChart(b)}),
+wCh(0,'City heat',1,'Cities stay warmer at night. Put one thermometer in the <b>city</b> and one in the <b>field</b>, then show the city is at least <b>2 °C warmer</b> at night.','Concrete stores the day’s heat and lets it out after sunset.',{thermo:2},
+ ()=>wS({hour:15},[['field',14,{w:28}],['city',40,{w:10}],['field',56,{w:16}]]),()=>{const a=wAt('thermo',36,44),b=wAt('thermo',2,26);if(!a||!b)return false;const h=WXS.hour;if(!(h>21||h<5))return false;return wxRead(wxCol(a.x)).T-wxRead(wxCol(b.x)).T>=2},
+ ()=>{const a=wAt('thermo',36,44),b=wAt('thermo',2,26);return a&&b?`City ${wxRead(wxCol(a.x)).T.toFixed(1)} °C · field ${wxRead(wxCol(b.x)).T.toFixed(1)} °C · ${String(Math.floor(WXS.hour)).padStart(2,'0')}:00`:'Place thermometers in the city and the field'},
+ ()=>wOnce('t',()=>{wAdd('thermo',40);wAdd('thermo',12)})),
+wCh(0,'Desert nights',1,'Deserts get scorching by day and chilly by night. Show that in one day the desert’s temperature swings at least <b>8 °C more</b> than the air by the ocean.','Put a thermometer by the ocean and one in the desert, then let a whole day pass.',{thermo:2},
+ ()=>wS({hour:6},[['ocean',10,{w:20}],['desert',44,{w:40}]]),()=>{const d=wAt('thermo',26,63),o=wAt('thermo',0,18);return!!d&&!!o&&wHr()>=30&&(d.tmax-d.tmin)-(o.tmax-o.tmin)>=8},
+ ()=>{const d=wAt('thermo',26,63),o=wAt('thermo',0,18);return`Desert swing ${d?(d.tmax-d.tmin).toFixed(1):'–'} °C · ocean swing ${o?(o.tmax-o.tmin).toFixed(1):'–'} °C · hour ${Math.floor(wHr())}`},
+ ()=>wOnce('t',()=>{wAdd('thermo',46);wAdd('thermo',8)})),
+/* Clouds and rain */
+wCh(1,'Make a cloud',0,'This dry land has no clouds. Give the air some <b>water vapor</b> so puffy <b>cumulus</b> clouds can form.','Clouds need water. What adds lots of water vapor to the air?',{ocean:1,lake:1,forest:1},
+ ()=>wS({rh:.4,hour:8},[['desert',32,{w:64}]]),()=>wxClouds().includes('cumulus')||wxClouds().includes('cumulonimbus'),()=>{const c=wxClouds();return c.length?'Clouds: '+c.map(k=>WXCLOUD[k][0]).join(', '):'☀ Clear sky'},
+ ()=>wOnce('o',()=>{wAdd('ocean',20,{w:30});wAdd('forest',48,{w:20})})),
+wCh(1,'Thunderstorm!',2,'Build a <b>thunderstorm</b> with lightning. Storms need warm, humid air rising fast.','Mountains push air up, and warm, humid air gives storms their fuel.',{mountain:1,warm:1,lake:1},
+ ()=>wS({rh:.55,hour:9},[['field',32,{w:64}]]),()=>WXS.nStrikes>=1,()=>`Tallest cloud ${WXS.maxTop.toFixed(1)} km · lightning ⚡ ${WXS.nStrikes}`,
+ ()=>wOnce('m',()=>{wAdd('mountain',32,{w:10,ht:3});wAdd('warm',28);wAdd('lake',20,{w:6})})),
+wCh(1,'Rain shadow',2,'Wet ocean air blows in from the west. Use a mountain to make the <b>windward</b> side rainy (6 mm or more) while the far side gets less than <b>a quarter</b> as much.','Air rising up a mountain cools and rains out. By the time it comes down the other side, it’s dry.',{mountain:1},
+ ()=>wS({wind:'west',rh:.8,season:'autumn'},[['ocean',8,{w:16}],['forest',24,{w:16}],['desert',50,{w:28}],['gauge',28],['gauge',50]]),
+ ()=>{const m=wObj('mountain');if(!m)return false;const c=wxCol(m.x),wet=wRain(Math.max(0,c-7),c-1),dry=wRain(c+3,Math.min(63,c+14));return wet>=6&&dry<wet/4},
+ ()=>{const m=wObj('mountain');if(!m)return'Add a mountain';const c=wxCol(m.x);return`Windward ${wRain(Math.max(0,c-7),c-1).toFixed(1)} mm · far side ${wRain(c+3,Math.min(63,c+14)).toFixed(1)} mm`},
+ ()=>wOnce('m',()=>wAdd('mountain',36,{w:9,ht:3.2}))),
+wCh(1,'Fog in the valley',0,'On calm, clear nights the ground cools fast. Watch until <b>fog</b> forms near the ground.','Speed up time into the night. Fog is just a cloud touching the ground.',{},
+ ()=>wS({season:'autumn',rh:.88,hour:16},[['field',22,{w:44}],['lake',50,{w:8}],['forest',58,{w:12}]]),()=>WXS.fog>.12,()=>`Fog over ${Math.round(WXS.fog*100)}% of the ground · ${String(Math.floor(WXS.hour)).padStart(2,'0')}:00`,()=>0),
+wCh(1,'Snow day',1,'It’s winter and the wind blows from the west. Make it <b>snow</b> at the town: at least <b>3 mm</b> in the rain gauge.','Cold air crossing a warmer lake picks up water and dumps it as snow downwind: lake-effect snow.',{lake:1,ocean:1},
+ ()=>wS({season:'winter',wind:'west',rh:.6,hour:10},[['field',32,{w:64}],['city',44,{w:6}],['gauge',44]]),()=>{const g_=wObj('gauge');return!!g_&&WXS.sfall[wxCol(g_.x)]>=3},()=>{const g_=wObj('gauge');return g_?`Snow at the town: ${WXS.sfall[wxCol(g_.x)].toFixed(1)} mm`:''},
+ ()=>wOnce('l',()=>wAdd('lake',26,{w:16}))),
+wCh(1,'Clear the sky',1,'A gray blanket of cloud hangs over the land. Clear it so the sky over the station is <b>clear</b> (cloud cover under 15%).','Clouds evaporate when dry air mixes in.',{dry:2},
+ ()=>{wS({season:'spring',rh:.95,hour:12},[['field',32,{w:64}],['station',32]]);for(let i=0;i<WXN.nx;i++)for(let k=2;k<6;k++)WXS.c[wxI(i,k)]=.35},()=>wxShade(wxCol(wObj('station').x))<.15,()=>`Cloud cover over the station: ${Math.round(wxShade(wxCol(wObj('station').x))*100)}%`,
+ ()=>wOnce('d',()=>{wxAirMass('dry',wC(24));wxAirMass('dry',wC(40))})),
+wCh(1,'Rainbow',2,'Rainbows appear when the <b>sun is low</b> and shining on falling rain in front of you. Make a rainbow!','Afternoon storms over the mountain, then wait for the sun to sink in the west.',{mountain:1,lake:1,warm:1},
+ ()=>wS({rh:.6,hour:11},[['field',32,{w:64}]]),()=>WXS.rainbow>0,()=>`${String(Math.floor(WXS.hour)).padStart(2,'0')}:00 · sun ${wxSun()>0?(wxSun()<.55?'low ✓':'high'):'down'} · ${WXS.precipRate>.05?'raining ✓':'no rain'}`,
+ ()=>wOnce('m',()=>{wAdd('mountain',16,{w:10,ht:3});wAdd('lake',8,{w:6});wAdd('warm',16)})),
+/* Land, sea and sky */
+wCh(2,'Sea breeze',1,'On sunny days the land heats up faster than the sea, and cool sea air blows inland. Measure a <b>sea breeze of 10 km/h</b> or more at the beach.','Put an anemometer near the coast and wait for the afternoon.',{anemo:1},
+ ()=>wS({hour:8},[['ocean',10,{w:20}],['field',42,{w:44}]]),()=>{const a=wAt('anemo',16,30);return!!a&&wxRead(wxCol(a.x)).u*3.6>=10},()=>{const a=wAt('anemo',16,30);return a?`Wind at the beach: ${(wxRead(wxCol(a.x)).u*3.6).toFixed(0)} km/h ${wxRead(wxCol(a.x)).dir}`:'Place an anemometer near the coast'},
+ ()=>wOnce('a',()=>wAdd('anemo',22))),
+wCh(2,'Land breeze',2,'At night it flips: the land cools faster than the sea. Measure the wind blowing <b>from the land out to sea</b> at night.','Leave the anemometer at the beach and speed through the evening.',{anemo:1},
+ ()=>wS({hour:17,season:'autumn'},[['ocean',10,{w:20}],['desert',42,{w:44}]]),()=>{const a=wAt('anemo',16,30);const h=WXS.hour;return!!a&&(h>21||h<6)&&wxRead(wxCol(a.x)).u<=-.6},()=>{const a=wAt('anemo',16,30);return a?`Wind at the beach: ${wxRead(wxCol(a.x)).wind.toFixed(0)} km/h ${wxRead(wxCol(a.x)).dir} · ${String(Math.floor(WXS.hour)).padStart(2,'0')}:00`:'Place an anemometer near the coast'},
+ ()=>wOnce('a',()=>wAdd('anemo',22))),
+wCh(2,'Cool the city',2,'The city under the station bakes at over 33 °C on summer afternoons. Change the land so the station reads <b>under 30 °C at 3 pm</b>.','Trees and water stay cooler than concrete. Try planting a big forest right under the station.',{forest:1,lake:1},
+ ()=>wS({hour:8},[['field',32,{w:64}],['city',32,{w:14}],['station',32]]),()=>{const h=WXS.hour;return h>=14.5&&h<=16&&wxRead(wxCol(wObj('station').x)).T<30},()=>`Station ${wxRead(wxCol(wObj('station').x)).T.toFixed(1)} °C · ${String(Math.floor(WXS.hour)).padStart(2,'0')}:00 · goal under 30 °C at 3 pm`,
+ ()=>wOnce('f',()=>wAdd('forest',32,{w:16}))),
+wCh(2,'Snowcap',1,'Wet winter wind blows in from the ocean. Build a mountain tall enough to catch <b>5 mm of snow</b> on its slopes.','Air gets colder as it climbs. A tall mountain makes the air rise and cool.',{mountain:1},
+ ()=>wS({season:'winter',wind:'west',rh:.8,hour:9},[['ocean',8,{w:16}],['field',40,{w:48}]]),()=>{const m=wObj('mountain');if(!m)return false;const c=wxCol(m.x);let mx=0;for(let i=c-5;i<=c+1;i++)if(i>=0)mx=Math.max(mx,WXS.sfall[i]);return mx>=5},
+ ()=>{const m=wObj('mountain');if(!m)return'Add a mountain';const c=wxCol(m.x);let mx=0;for(let i=c-5;i<=c+1;i++)if(i>=0)mx=Math.max(mx,WXS.sfall[i]);return`Snow on the slopes: ${mx.toFixed(1)} mm`},
+ ()=>wOnce('m',()=>wAdd('mountain',30,{w:9,ht:3.4}))),
+/* Fronts and storms */
+wCh(3,'Cold front',2,'Warm, muggy air sits over the land. Push a <b>cold front</b> into it and get at least <b>2 mm</b> of rain at the station.','Cold air is heavy. It slides under warm air and lifts it like a snowplow.',{cold:1},
+ ()=>wS({season:'spring',rh:.9,wind:'west',hour:10},[['field',32,{w:64}],['station',38],['gauge',38]]),()=>{const g_=wObj('gauge');return!!g_&&WXS.ptot[wxCol(g_.x)]>=2},()=>{const g_=wObj('gauge');return g_?`Rain at the station: ${(WXS.ptot[wxCol(g_.x)]).toFixed(1)} mm`:''},
+ ()=>wOnce('c',()=>wxAirMass('cold',wC(14)))),
+wCh(3,'Forecaster',0,'Let the station record the weather for <b>6 hours</b>, then open its report and read the forecast.','Tap the station, then Open the station report.',{},
+ ()=>wS({hour:7},[['ocean',8,{w:16}],['field',40,{w:48}],['station',30]]),()=>WXS.hist.length>=6&&!!WXS.reportSeen,()=>`${WXS.hist.length} of 6 hours recorded · report ${WXS.reportSeen?'read ✓':'not read yet'}`,
+ ()=>{if(WXS.hist.length>=6&&!WXS.reportSeen)wxStationPanel()}),
+wCh(3,'Storm season',3,'The sea is warm and the air is full of moisture. Make a storm big enough for <b>10 lightning strikes</b> and <b>20 mm</b> of rain at the station.','Warm, humid air plus something to lift it: mountains, a front, or strong afternoon heating.',{mountain:1,warm:2,cold:1},
+ ()=>wS({rh:.7,hour:9},[['ocean',8,{w:16}],['field',40,{w:48}],['station',34],['gauge',34]]),()=>{const g_=wObj('gauge');return WXS.nStrikes>=10&&!!g_&&WXS.ptot[wxCol(g_.x)]>=20},()=>{const g_=wObj('gauge');return`⚡ ${WXS.nStrikes} of 10 · rain ${g_?WXS.ptot[wxCol(g_.x)].toFixed(1):0} of 20 mm`},
+ ()=>wOnce('s',()=>{wAdd('mountain',36,{w:10,ht:3.2});wxAirMass('warm',wC(30));wxAirMass('warm',wC(40))}))
+];
+wx.ch.push(...WXCH);
+wxSections=()=>{const out=[];WXCH.forEach((c,i)=>{const l=out[out.length-1];if(l&&l[3]===c.sec)l[2]=i+1;else out.push([WSEC[c.sec],i,i+1,c.sec])});return out.map(([n,a,b])=>[n,a,b])};
+/* the balloon chart and station report mark that they were read */
+{const b0=wxBalloonChart;wxBalloonChart=function(o){b0(o);if(o.prof&&o.prof.length>=3)o.readOk=1}}
+{const p0=wxStationPanel;wxStationPanel=function(){p0();if(WXS&&wObj('station'))WXS.reportSeen=1}}
+/* ---------- lessons ---------- */
+const wLs=(t,b,tr,setup)=>({t,b,try:tr,setup(){setup();S.objs.forEach(o=>{o.fixed=false;o.lock=false})}});
+wx.ls.push(
+ wLs('The sun drives the weather','All weather starts with the <b>sun</b>. It heats the ground, and the ground heats the air above it. Land heats up fast; water heats up slowly. Uneven heating is what makes wind, clouds and storms.','Turn on Temperature view and speed through a day. Watch the land and sea.',()=>{wS({hour:7},[['ocean',10,{w:20}],['field',30,{w:20}],['desert',52,{w:24}]]);WXS.view='temp'}),
+ wLs('Warm air rises','Warm air is lighter than the cool air around it, so it <b>rises</b>, like a hot-air balloon. Bubbles of rising air are called <b>thermals</b> (birds and gliders ride them). Cooler air sinks to take its place.','Turn on Wind view on a sunny afternoon and watch the air go up over hot ground.',()=>{wS({hour:11},[['field',20,{w:40}],['desert',50,{w:28}]]);WXS.view='wind'}),
+ wLs('Clouds and the dew point','Air holds invisible <b>water vapor</b>. As air rises it cools, and cool air can’t hold as much water. At the <b>dew point</b> the vapor condenses into tiny droplets: a <b>cloud</b>.','Launch the balloon on a cloudy afternoon. Where does it pass through cloud?',()=>wS({hour:12,rh:.7},[['ocean',8,{w:16}],['field',40,{w:48}],['balloon',36]])),
+ wLs('Rain and snow','Cloud droplets are tiny. When they bump together and grow heavy enough, they fall as <b>rain</b>. If the air is below freezing all the way down, they fall as <b>snow</b>. The dashed line shows where the air hits 0 °C.','Switch seasons in Play mode and compare summer rain with winter snow.',()=>wS({season:'winter',wind:'west',rh:.8,hour:10},[['ocean',8,{w:16}],['mountain',30,{w:9,ht:3}],['field',48,{w:30}],['gauge',26]])),
+ wLs('Wind and pressure','Air pushes down on everything: that’s <b>air pressure</b>. Where air rises, pressure at the ground drops (a <b>low</b>); where air sinks, it rises (a <b>high</b>). Wind blows from high pressure toward low pressure.','Turn on Pressure view and find the H and the L.',()=>{wS({hour:13},[['ocean',10,{w:20}],['field',42,{w:44}],['anemo',22]]);WXS.view='pressure'}),
+ wLs('Mountains make weather','Wind blowing into a mountain is forced <b>up</b>. The rising air cools, makes clouds and drops rain or snow on the windward side. Coming down the far side, the air is dry and warm: a <b>rain shadow</b>. Many deserts sit behind mountains.','Add a rain gauge on each side of the mountain and compare.',()=>wS({wind:'west',rh:.8,season:'autumn'},[['ocean',8,{w:16}],['mountain',34,{w:9,ht:3.2}],['desert',52,{w:24}]])),
+ wLs('Fronts','A <b>front</b> is where two air masses meet. At a <b>cold front</b>, heavy cold air plows under warm air and shoves it up fast: big clouds and short, heavy rain. At a warm front, warm air glides up over cold air: long, gentle rain.','Drop a Cold air mass on the left and watch it push in.',()=>wS({season:'spring',rh:.85,wind:'west'},[['field',32,{w:64}],['station',40]])),
+ wLs('Thunderstorms','Thunderstorms grow from strong updrafts in warm, humid air, up to 10–15 km high. Inside, ice and water bump and build up electric charge until it sparks as <b>lightning</b>. Lightning heats the air hotter than the sun’s surface, and it expands with a bang: <b>thunder</b>. Light arrives instantly but sound takes about <b>3 seconds per kilometer</b>.','Build a storm and listen. Count the seconds between the flash and the thunder.',()=>wS({rh:.65,hour:11},[['lake',14,{w:8}],['mountain',30,{w:10,ht:3}],['field',50,{w:28}],['station',44]]))
+);
+/* ---------- basics ---------- */
+BASICS.wx=[
+ ['🛟 Weather safety',bsv(`<rect x="10" y="10" width="100" height="64" rx="8" fill="#3a3f5a"/><path d="M64 14l-16 30h12l-8 26 26-36H64l10-20z" fill="#ffe84a"/>`),'<b>When thunder roars, go indoors.</b> If you can hear thunder, lightning is close enough to strike. Get inside a building or a hard-topped car, and stay away from water, open fields and tall lone trees. Wait 30 minutes after the last thunder. <b>Never walk or drive through flood water</b>: just 15 cm of moving water can knock you down. For tornado or hurricane warnings, listen to grown-ups and official alerts, and shelter in an inside room away from windows. In heat, drink water and rest in the shade; in cold, cover your skin.'],
+ ['Weather vs climate',bsv(`<rect x="8" y="16" width="48" height="52" rx="6" fill="#6ab4f0"/><circle cx="32" cy="34" r="9" fill="#ffd24a"/><rect x="64" y="16" width="48" height="52" rx="6" fill="#2a3f5a"/><path d="M70 60l10-10 10 6 10-16 8 8" stroke="#ffb36b" stroke-width="3" fill="none"/>`),'<b>Weather</b> is what the sky is doing right now: sunny, rainy, windy. <b>Climate</b> is the usual weather of a place over many years. “It’s raining today” is weather; “It rains a lot here in spring” is climate.'],
+ ['The water cycle',bsv(`<rect x="10" y="54" width="100" height="20" fill="#2a72b8"/><path d="M30 50c0-10 4-20 0-30" stroke="#cfe3ff" stroke-width="3" fill="none"/><ellipse cx="70" cy="22" rx="22" ry="9" fill="#fff"/><path d="M66 34v8M74 34v8M82 34v8" stroke="#8fc8ff" stroke-width="2"/>`),'The sun warms water so it <b>evaporates</b> into invisible vapor. The vapor rises and cools and <b>condenses</b> into clouds. Drops grow and fall as <b>precipitation</b> (rain, snow, hail). The water runs into rivers and oceans, and the cycle starts again. The water you drink may once have been a dinosaur’s rain!'],
+ ['Air pressure',bsv(`<circle cx="60" cy="42" r="26" fill="#2a3f5a"/><path d="M60 42l14-12" stroke="#ffd24a" stroke-width="3"/><text x="44" y="66" font-size="9" fill="#cfd6e0">hPa</text>`),'Air has weight. All the air above pushes down on you with about <b>1 kilogram on every square centimeter</b>! We measure pressure in hectopascals (hPa); normal is about 1013. <b>Low pressure</b> often brings clouds and rain; <b>high pressure</b> usually brings clear skies.'],
+ ['Weather instruments',bsv(`<path d="M30 70V20" stroke="#cfd6e0" stroke-width="3"/><circle cx="30" cy="66" r="6" fill="#ff5a4a"/><path d="M80 70V30" stroke="#cfd6e0" stroke-width="2"/><circle cx="72" cy="28" r="4" fill="#e8eef6"/><circle cx="88" cy="28" r="4" fill="#e8eef6"/><path d="M72 28h16" stroke="#e8eef6"/>`),'<b>Thermometer</b>: temperature. <b>Barometer</b>: air pressure. <b>Hygrometer</b>: humidity. <b>Anemometer</b>: wind speed. <b>Weather vane</b>: wind direction. <b>Rain gauge</b>: rainfall. <b>Weather balloon</b>: conditions high up. Forecasters combine thousands of these readings with satellites and radar.']];
+TRIVIA.wx=['A single thunderstorm can hold as much water as a small lake.','Lightning is about five times hotter than the surface of the sun.','The fastest wind ever measured on Earth (outside a tornado) was 408 km/h, on a small island near Australia.','Snowflakes are made of ice crystals that usually have six sides because of the way water molecules fit together.','The coldest temperature ever recorded on Earth was −89.2 °C in Antarctica.','Cherrapunji and Mawsynram in India are among the rainiest places on Earth, getting over 11 meters of rain a year.','The Atacama Desert in Chile has places where rain has almost never been recorded.','A cumulus cloud can weigh as much as 100 elephants, but it floats because its tiny droplets are spread out in rising air.','Fog is just a cloud that touches the ground.','Hailstones grow by being tossed up and down inside a thunderstorm, adding a layer of ice each trip.','Weather balloons grow to about the size of a small house before they pop high in the sky.','The word “hurricane” comes from Huracán, a Maya god of wind and storms.','Hurricanes, typhoons and cyclones are the same kind of storm with different names in different oceans.','Rainbows are actually full circles. From the ground we only see the top half.','You can never reach the end of a rainbow: it moves with you because it depends on where you stand.','The Sahara Desert can drop below freezing at night, even after a scorching day.','Earth is struck by lightning about 40 to 50 times every second.','Cities can be up to 10 °C warmer than the countryside on calm nights.','Wind is named for where it comes from: a west wind blows from the west.','Clouds look white because their droplets scatter all colors of light; thick clouds look gray because less light gets through.'];
+XHUB.wx=[['thunderdist','⚡','Flash to bang','How far away is the storm?'],['lapse','🏔','Colder up high','Temperature at different heights.'],['dewpoint','🥤','Dew point','When does water condense?'],['pressalt','⏲','Pressure and height','Why ears pop in planes.']];
+XF.thunderdist=()=>aqXS('Flash to bang','Light reaches you almost instantly, but thunder travels about 343 meters per second. Count the seconds from the flash to the bang and divide by 3 to get kilometers.','Seconds between flash and thunder',0,30,1,6,v=>`${aqBar(v,30,'#ffe84a',`The storm is about <b>${(v*.343).toFixed(1)} km</b> away`)}<p>${v<=30?'⚠️ If you can hear thunder at all, you are close enough to be struck. Go indoors and wait 30 minutes after the last thunder.':''}</p>`);
+XF.lapse=()=>aqXS('Colder up high','Air near the ground is warmed by the land. As you go up, the air expands and cools: about 6.5 °C colder per kilometer. That’s why mountain tops have snow even in summer.','Height above the ground (km)',0,12,.5,0,v=>{const T=25-6.5*v;return`${aqBar(T+60,90,T>0?'#ffb36b':'#8fd8ff',`If it’s 25 °C on the ground, it’s about <b>${T.toFixed(1)} °C</b> here`)}<p>${v===0?'Sea level.':v<3?'Hills and small mountains.':v<9?'The tallest mountains reach about 8.8 km (Mount Everest).':'Where airplanes fly: about −50 °C outside!'}</p>`});
+XF.pressalt=()=>aqXS('Pressure and height','The higher you go, the less air is above you pushing down. Pressure halves about every 5.5 km. Your ears pop when the air inside them adjusts.','Height (km)',0,12,.5,0,v=>{const p=1013*Math.exp(-v/8);return`${aqBar(p,1013,'#ffd24a',`Air pressure: <b>${p.toFixed(0)} hPa</b> (${Math.round(p/10.13)}% of sea level)`)}<p>${v>8?'Too little oxygen to breathe safely: airplanes pressurize their cabins.':v>3?'High mountains: climbers get out of breath.':'Normal breathing.'}</p>`});
+/* ---------- links ---------- */
+const wF=f=>!!PG.fl[f];
+CROSS.push(
+ ['wx_thunderlink','Flash and bang','wx sound','Make lightning in Weather and explore how sound travels in Sound.',()=>wF('wx_lightning')&&solvedIn('sound')>=1],
+ ['wx_rainbowlink','Sky prism','wx light','Make a rainbow in Weather and split light into colors in Light.',()=>wF('wx_rainbow')&&solvedIn('light')>=1],
+ ['wx_snowlink','Six-sided snow','wx cry','Make snow in Weather and design snowflakes in Crystals.',()=>wF('wx_snow')&&wF('snowdes')],
+ ['wx_dewlink','Dew point','wx air','Make fog in Weather and find the dew point in Airflow.',()=>wF('wx_fog')&&wF('dewpoint')],
+ ['wx_waterlink','Water everywhere','wx mol','Build water in Molecules and watch it rain in Weather.',()=>fd('Water')&&wF('wx_rain')],
+ ['wx_staticlink','Spark in the sky','wx elec','Make static electricity, then make lightning: a giant spark.',()=>wF('static_wall')&&wF('wx_lightning')],
+ ['wx_sealink','Ocean weather','wx aqua','Explore the open ocean and make a sea breeze.',()=>wF('oc_any')&&!!S.done.wx12],
+ ['wx_windlink','Wind power','wx elec air','Feel wind chill in Airflow and measure strong wind in Weather.',()=>wF('windchill')&&wF('wx_wind_windy')]
+);
+if(!PARKED.wx)EGGS.push(
+ ['wx_perfectday','Perfect day','A rainbow, a sea breeze and a balloon that popped.',()=>wF('wx_rainbow')&&wF('wx_balloon')&&!!S.done.wx12,'W L S'],
+ ['wx_allclouds','Cloud collector','Spot every kind of cloud.',()=>['cumulus','cumulonimbus','stratus','fog','cirrus'].every(c=>wF('wx_cloud_'+c)),'W L M']
+);
+BADGES.push(['wx_station','wx','🏠','Weather watcher','Read a weather station report.',()=>wF('wx_station')],['wx_bolt','wx','⚡','Storm chaser','Make lightning.',()=>wF('wx_lightning')],['wx_bow','wx','🌈','Rainbow maker','Make a rainbow.',()=>wF('wx_rainbow')],['wx_flake','wx','❄','Snow maker','Make it snow.',()=>wF('wx_snow')],['wx_sonde','wx','🎈','Balloon scientist','Read a weather balloon’s measurements.',()=>wF('wx_balloon_read')],['wx_all','wx','🏆','Meteorologist','Solve every Weather challenge.',()=>solvedIn('wx')>=WXCH.length]);
+if(!PARKED.wx){CAMP_CH.push(['🌦','The Weather Station','wx','The station needs a forecaster. Measure the sky, build clouds and storms, and learn to read the weather before it arrives.']);
+{const Q=CAMP_CH.length-1;CAMP.push(
+ [Q,'Kiffy','Lightning is serious. Safety card first!','Tap Go! and read the red <b>🛟 Weather safety</b> card in the Weather Basics.',['basics','wx'],cB('wx')],
+ [Q,'Dibbs','Where does weather come from? The sun!','Do the lesson <b>The sun drives the weather</b>.',['learn','wx',0],cL('wx',0)],
+ [Q,'Kiffy','Let’s build our weather station.','Solve the challenge <b>Set up a station</b>.',['ch','wx',0],cC('wx',0)],
+ [Q,'Dibbs','How do clouds form?','Do the lesson <b>Clouds and the dew point</b>.',['learn','wx',2],cL('wx',2)],
+ [Q,'Kiffy','This desert needs a cloud.','Solve the challenge <b>Make a cloud</b>.',['ch','wx',5],cC('wx',5)],
+ [Q,'Dibbs','Count the seconds between flash and bang!','Do the lesson <b>Thunderstorms</b>.',['learn','wx',7],cL('wx',7)],
+ [Q,'Kiffy','Read the barometer and make a forecast.','Solve the challenge <b>Forecaster</b>.',['ch','wx',18],cC('wx',18)]
+)}}
+setTimeout(()=>{try{campBar()}catch(e){}},800);
+window.__wxCH=WXCH;
 
 function openBasics(){const list=BASICS[S.lab]||[];openOv(`${L().name}: the basics`,`<p class="cu">Start here! These cards explain the big ideas behind this lab in plain words. Then try the lessons in Learn.</p><div class="bas">${list.map(([t,sv,b],i)=>{const sf=/safety/i.test(t);return `<article${sf?' class="safecard"':''}><div class="bimg">${sv}</div><div>${sf?'<span class="sftag">🛟 Safety card</span>':''}<h3><small>${i+1}</small> ${esc(t)}</h3><p>${b}</p></div></article>`}).join('')}</div>`);PG.basics=PG.basics||{};if(!PG.basics[S.lab]){PG.basics[S.lab]=1;saveP();addXP(5)}}
 
