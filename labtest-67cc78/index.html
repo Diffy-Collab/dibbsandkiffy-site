@@ -377,7 +377,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.44';
+var APP_VERSION='0.45';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -6606,6 +6606,11 @@ for(const[k,sn]of SNAP)if(k.startsWith('life|')&&sn&&sn.s&&(!Array.isArray(sn.s.
 /* and never leave Life without land: if the grid is ever missing while drawing, rebuild a plain meadow */
 {const b0=ALLLABS.life.bg;ALLLABS.life.bg=function(){if(!Array.isArray(S.hab)||!S.hab.length){try{habInit('grass');S.mver++}catch(e){}}return b0.apply(this,arguments)}}
 
+/* ===== parked-lab bookkeeping: remember list sizes before the Aquarium adds anything ===== */
+window.__pk=[];function pkMark(lab){window.__pk.push({lab,CROSS:CROSS.length,EGGS:EGGS.length,BADGES:BADGES.length,GEAR:GEAR.length,CAMP_CH:CAMP_CH.length,CAMP:CAMP.length,elec:elec.ch.length})}
+pkMark('aqua');
+window.__pkLists=()=>({ALLLABS,CROSS,EGGS,BADGES,GEAR,CAMP_CH,CAMP,BASICS,XHUB,TRIVIA});
+
 /* ===== AQUARIUM v2: data ===== */
 /* w: f = freshwater, s = saltwater. T °C, pH, sg = salinity range in ppt (salt only), sz = adult size cm, grp = smallest happy group,
    lvl = swim level, diet in order of preference, ich = how easily it catches white spot (0 = never), gal = smallest tank in US gallons */
@@ -7976,6 +7981,9 @@ setTimeout(()=>{try{campBar()}catch(e){}},700);
 
 window.__oc={ocAnimals,ocMk,ocPlace,ocY,ocD,OSP};
 
+/* everything added from here on belongs to Weather */
+pkMark('wx');
+
 /* ===== WEATHER lab: a side-view slice of sky (128 km wide, 13 km tall) over land you build ===== */
 const WXN={nx:64,nz:26,dx:2,dz:.5,top:13};/* columns, rows, km per column, km per row */
 const WXSEASON={summer:['☀ Summer',26,21,1],spring:['🌱 Spring',15,13,.8],autumn:['🍂 Autumn',12,16,.65],winter:['❄ Winter',-2,7,.45]};/* name, land air °C, sea °C, sun strength */
@@ -8377,6 +8385,20 @@ if(!PARKED.wx){CAMP_CH.push(['🌦','The Weather Station','wx','The station need
 )}}
 setTimeout(()=>{try{campBar()}catch(e){}},800);
 window.__wxCH=WXCH;
+
+/* ===== remove everything a parked (hidden) lab added to shared lists: links, eggs, badges, gear, campaign chapters, Electricity gear challenges ===== */
+pkMark('end');
+{const M=window.__pk;window.__pkSnap={};for(let i=0;i<M.length-1;i++){const a=M[i],b=M[i+1];window.__pkSnap[a.lab]={CROSS:CROSS.slice(a.CROSS,b.CROSS),EGGS:EGGS.slice(a.EGGS,b.EGGS),BADGES:BADGES.slice(a.BADGES,b.BADGES),GEAR:GEAR.slice(a.GEAR,b.GEAR),CAMP_CH:CAMP_CH.slice(a.CAMP_CH,b.CAMP_CH).map((c,k)=>[c,CAMP.filter(x=>x[0]===a.CAMP_CH+k)])}}}
+{const M=window.__pk,cut=[];for(let i=0;i<M.length-1;i++)if(PARKED[M[i].lab])cut.push([M[i],M[i+1]]);
+ const drop=(arr,key)=>{for(const[a,b]of cut.slice().reverse())arr.splice(a[key],b[key]-a[key])};
+ if(cut.length){window.__pkReport={};for(const[a,b]of cut)window.__pkReport[a.lab]={links:b.CROSS-a.CROSS,eggs:b.EGGS-a.EGGS,badges:b.BADGES-a.BADGES,gear:b.GEAR-a.GEAR,chapters:b.CAMP_CH-a.CAMP_CH,steps:b.CAMP-a.CAMP,elecChallenges:b.elec-a.elec};
+  drop(CROSS,'CROSS');drop(EGGS,'EGGS');drop(BADGES,'BADGES');drop(GEAR,'GEAR');drop(elec.ch,'elec');
+  const gone=new Set();for(const[a,b]of cut)for(let q=a.CAMP_CH;q<b.CAMP_CH;q++)gone.add(q);
+  const keep=CAMP.filter(c=>!gone.has(c[0])).map(c=>{const n=[...gone].filter(q=>q<c[0]).length;return n?[c[0]-n,...c.slice(1)]:c});
+  drop(CAMP_CH,'CAMP_CH');CAMP.length=0;CAMP.push(...keep);
+  const s0=elec.sections;elec.sections=()=>s0().map(([n,a,b])=>[n,a,Math.min(b,elec.ch.length)]).filter(([n,a,b])=>b>a);
+  {const h=XHUB.elec.find(e=>e[0]==='gearhub');if(h)h[3]=`All ${GEAR.length} gear circuits.`}
+  for(const l of Object.keys(PARKED))if(PARKED[l]){delete LABS[l];document.querySelectorAll(`[data-lab=${l}]`).forEach(b=>b.remove())}}}
 
 function openBasics(){const list=BASICS[S.lab]||[];openOv(`${L().name}: the basics`,`<p class="cu">Start here! These cards explain the big ideas behind this lab in plain words. Then try the lessons in Learn.</p><div class="bas">${list.map(([t,sv,b],i)=>{const sf=/safety/i.test(t);return `<article${sf?' class="safecard"':''}><div class="bimg">${sv}</div><div>${sf?'<span class="sftag">🛟 Safety card</span>':''}<h3><small>${i+1}</small> ${esc(t)}</h3><p>${b}</p></div></article>`}).join('')}</div>`);PG.basics=PG.basics||{};if(!PG.basics[S.lab]){PG.basics[S.lab]=1;saveP();addXP(5)}}
 
