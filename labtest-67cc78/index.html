@@ -377,7 +377,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.45';
+var APP_VERSION='0.46';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -8399,6 +8399,20 @@ pkMark('end');
   const s0=elec.sections;elec.sections=()=>s0().map(([n,a,b])=>[n,a,Math.min(b,elec.ch.length)]).filter(([n,a,b])=>b>a);
   {const h=XHUB.elec.find(e=>e[0]==='gearhub');if(h)h[3]=`All ${GEAR.length} gear circuits.`}
   for(const l of Object.keys(PARKED))if(PARKED[l]){delete LABS[l];document.querySelectorAll(`[data-lab=${l}]`).forEach(b=>b.remove())}}}
+
+/* ===== App-store reviewer unlock: a code typed in the Parent zone unlocks everything on this device for 30 days.
+   Only the SHA-256 of the code is stored here. The code itself is given to Google/Apple in the review notes. ===== */
+{const REV_KEY='dlabrev',REV_HASH='098c0f93ec10a549b447a5c00bd269246899dc27a7b391e519a5d64e0c4beed3',REV_DAYS=30;
+ const revOn=()=>{try{const t=+localStorage.getItem(REV_KEY)||0;return t>Date.now()}catch(e){return false}};
+ const i0=isFull;isFull=function(){return i0()||revOn()};
+ const s0=window.__freeSet;if(s0)window.__freeSet=on=>{if(!on&&revOn())return;s0(on)};
+ const p0=freeParentHTML;freeParentHTML=function(){return p0()+(revOn()?'<p class="cu" style="margin-top:8px">🔑 Review access is on for this device.</p>':'<div class="wps" style="margin-top:10px"><input id="revcode" autocomplete="off" autocapitalize="characters" placeholder="Review code (app reviewers only)" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid #4a3270;background:#1c1030;color:#fff4e6;font:inherit"><button data-rev="1">Apply</button></div>')};
+ async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+ window.__revT={full:()=>isFull(),html:()=>freeParentHTML()};
+ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-rev]');if(!b)return;const inp=document.getElementById('revcode');const v=(inp&&inp.value||'').trim().toUpperCase();if(!v)return;
+  if(await sha(v)===REV_HASH){try{localStorage.setItem(REV_KEY,String(Date.now()+REV_DAYS*864e5))}catch(e){}toast('🔑 Review access on: everything is unlocked on this device for 30 days.');try{closeOv();buildTray();buildCard();campBar()}catch(e){}}
+  else toast('That code is not valid.')});
+}
 
 function openBasics(){const list=BASICS[S.lab]||[];openOv(`${L().name}: the basics`,`<p class="cu">Start here! These cards explain the big ideas behind this lab in plain words. Then try the lessons in Learn.</p><div class="bas">${list.map(([t,sv,b],i)=>{const sf=/safety/i.test(t);return `<article${sf?' class="safecard"':''}><div class="bimg">${sv}</div><div>${sf?'<span class="sftag">🛟 Safety card</span>':''}<h3><small>${i+1}</small> ${esc(t)}</h3><p>${b}</p></div></article>`}).join('')}</div>`);PG.basics=PG.basics||{};if(!PG.basics[S.lab]){PG.basics[S.lab]=1;saveP();addXP(5)}}
 
