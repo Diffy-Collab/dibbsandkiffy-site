@@ -7,3 +7,5 @@ Website of Dibbs & Kiffy LLC, hosted free on GitHub Pages.
 - `cast/`: Diffy Cast portraits; `fonts.css`: bundled fonts (no outside requests)
 
 Edit a file and push to `main`; the site updates in a minute or two.
+
+- `underfoot-da7fde/`: hidden playable build of the Underfoot game (not linked, not indexed). Rebuild with the game folder copied in; saves stay in each player's browser.

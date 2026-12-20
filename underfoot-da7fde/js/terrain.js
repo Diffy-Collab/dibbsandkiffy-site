@@ -1,0 +1,710 @@
+// terrain.js — smooth, grainy terrain textures (replaces blocky tiles)
+// Each chunk is drawn at a resolution that matches the zoom. Solid ground is a
+// smooth field blended between tile centers, so edges come out round and organic,
+// and soil is textured as grains and pebbles rather than squares.
+'use strict';
+const LEVELS = [6, 8, 12, 16, 24, 32, 48, 64];
+let rendered = [], pxBudget = 0;
+const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+function wantPX() { const t = cam.z * DPR * 0.9, cap = TOUCH ? (cam.z > 40 ? 32 : 16) : 48; for (const l of LEVELS) if (l >= t) return Math.min(l, cap); return cap; }
+
+const C_ = {
+  dirt: hex('#8b5a34'), clay: hex('#bb6b3e'), sand: hex('#e6c47c'), rock: hex('#9093a0'), bed: hex('#3d3746'),
+  wall: hex('#6e4426'), mound: hex('#c47d48'), root: hex('#c09060'), grass: hex('#5cbf45'), grass2: hex('#7fd35a'),
+  rwood: hex('#8d6a46'), moss: hex('#6f9a3e'), back: hex('#4a2f1c'), water: hex('#3ea6ea'), peb: [hex('#a87b52'), hex('#6c4527'), hex('#b8906a'), hex('#5b3a21'), hex('#93683f'), hex('#3c3028'), hex('#e6ded0'), hex('#a85c34'), hex('#8c847c'), hex('#be9650'), hex('#7a6a5a'), hex('#c8a47a')],
+};
+const FIELD_SOLID = SOLID.map((s, t) => (s && t !== T.WOOD) ? 1 : 0);
+
+// texture color of a material at texture coords (16 per tile, so it looks the same at every zoom)
+function texColor(m, wx, wy, out) {
+  const n = hash(wx, wy, 101);
+  let c, k = 1;
+  if (m === T.SAND) {
+    c = C_.sand; k = 0.93 + n * 0.12;
+    if (n > 0.94) c = [255, 240, 200]; else if (n < 0.06) c = [184, 149, 90]; else if (n < 0.075) c = [96, 86, 76]; else if (n > 0.93) c = [230, 236, 240];
+    if (hash(Math.floor(wx / 6), Math.floor(wy / 6), 111) > 0.985 && n > 0.5) c = [244, 236, 222]; // a shell fragment
+  } else if (m === T.ROCK || m === T.BED) {
+    c = m === T.ROCK ? C_.rock : C_.bed;
+    k = 0.82 + vn2(wx / 34, wy / 34, 33) * 0.32 + (n - 0.5) * 0.06;
+    const cr = vn2(wx / 10, wy / 10, 34);
+    if (Math.abs(cr - 0.5) < 0.022) k *= 0.62;
+    else if (n > 0.97) k *= 1.25;
+    if (m === T.ROCK) {
+      // four kinds of rock by region: granite with pink and black flecks, layered blue slate, pale limestone, rusty sandstone
+      const rt = vn2(wx / 260, wy / 260, 35) + (vn2(wx / 30, wy / 30, 38) - 0.5) * 0.08, R4 = ROCKS4;
+      // blend smoothly between the four rock kinds instead of hard edges
+      const w = [1 - sstep(0.26, 0.34, rt), sstep(0.26, 0.34, rt) * (1 - sstep(0.46, 0.54, rt)), sstep(0.46, 0.54, rt) * (1 - sstep(0.68, 0.76, rt)), sstep(0.68, 0.76, rt)];
+      let cr0 = 0, cg0 = 0, cb0 = 0; for (let i = 0; i < 4; i++) { cr0 += R4[i][0] * w[i]; cg0 += R4[i][1] * w[i]; cb0 += R4[i][2] * w[i]; }
+      c = [cr0, cg0, cb0];
+      if (w[0] > 0.5) { if (n > 0.9) c = [196, 160, 150]; else if (n < 0.08) c = [72, 72, 82]; }
+      k *= 1 + w[1] * 0.1 * Math.sin(wy * 0.55 + vn2(wx / 60, wy / 30, 37) * 4) + w[3] * 0.08 * Math.sin(wy * 0.3 + wx * 0.05);
+      if (w[2] > 0.5 && n > 0.95) c = [150, 140, 120];
+      const qv = vn2(wx / 70, wy / 70, 36); if (Math.abs(qv - 0.5) < 0.004 && vn2(wx / 24, wy / 24, 39) > 0.55) { c = [c[0] * 0.4 + 140, c[1] * 0.4 + 138, c[2] * 0.4 + 134]; } // short quartz veins
+    }
+  } else if (m === T.CLAY) {
+    c = C_.clay; k = 0.9 + hash(Math.floor(wy / 3), Math.floor(wx / 22), 102) * 0.14 + (n - 0.5) * 0.06;
+    const mo = vn2(wx / 16, wy / 16, 103); if (mo > 0.74) c = [156, 140, 128]; else if (mo < 0.18) c = [170, 82, 46]; // gray and rust mottles
+  } else if (m === T.WALL) {
+    // packed soil pellets
+    const row = Math.floor(wy / 4), ox = (row % 2) * 2, cx = Math.floor((wx + ox) / 4);
+    const dx = (wx + ox) - cx * 4 - 1.5, dy = wy - row * 4 - 1.5, d = dx * dx + dy * dy;
+    c = C_.wall; k = d < 2.6 ? 1.12 - d * 0.04 + (dy < -0.5 ? 0.1 : 0) : 0.72;
+  } else if (m === T.MOUND) {
+    c = C_.mound; k = 0.86 + n * 0.24;
+  } else if (m === T.RWOOD) {
+    // soft rotting wood: long grain, darker punky patches and pale fungus threads
+    c = C_.rwood; const grain = Math.sin(wy * 0.9 + vn2(wx / 40, wy / 6, 61) * 6);
+    k = 0.86 + grain * 0.07 + (n - 0.5) * 0.1;
+    const fur = Math.abs(((wy + vn2(wx / 50, wy / 9, 64) * 10) % 9) - 4.5) < 0.6; if (fur) k *= 0.78; // bark furrows along the log
+    const rot = vn2(wx / 12, wy / 9, 62); if (rot > 0.8) k *= 0.84; else if (rot < 0.14 && n > 0.8) { out[0] = 226; out[1] = 214; out[2] = 188; return; }
+  } else {
+    c = C_.dirt; k = 0.86 + n * 0.22;
+    if (m === T.ROOT) {
+      const lx = ((wx % 16) + 16) % 16;
+      if (Math.abs(lx - 8 - Math.sin(wy * 0.22) * 3) < 1.7) { c = C_.root; k = 0.9 + n * 0.15; out[0] = c[0] * k; out[1] = c[1] * k; out[2] = c[2] * k; return; }
+    }
+    // pebbles and grains
+    const cx = Math.floor(wx / 5), cy = Math.floor(wy / 5), h = hash(cx, cy, 103);
+    if (h < 0.24) {
+      const ox = cx * 5 + 1 + hash(cx, cy, 104) * 3, oy = cy * 5 + 1 + hash(cx, cy, 105) * 3, r = 0.9 + hash(cx, cy, 106) * 1.3;
+      const dx = wx - ox, dy = wy - oy;
+      const a = hash(cx, cy, 108) * 3, ux = dx * Math.cos(a) + dy * Math.sin(a), uy = -dx * Math.sin(a) + dy * Math.cos(a), ry = r * (0.5 + hash(cx, cy, 109) * 0.5);
+      if (ux * ux / (r * r) + uy * uy / (ry * ry) < 1) { c = C_.peb[Math.floor(hash(cx, cy, 107) * C_.peb.length)]; k = (uy < -ry * 0.3) ? 1.18 : uy > ry * 0.5 ? 0.85 : 1; }
+    } else if (n < 0.05) k = 0.66;
+  }
+  out[0] = c[0] * k; out[1] = c[1] * k; out[2] = c[2] * k;
+}
+
+// ---------- things in the soil: many kinds of root hairs, fossils and stones, so nothing repeats ----------
+const BD = [0, 0, 0];
+const ROCKS4 = [[144, 147, 160], [104, 110, 128], [184, 178, 162], [168, 122, 92]];
+const ROOTC = [[176, 132, 88], [150, 108, 70], [196, 160, 118], [128, 90, 60], [210, 186, 150], [164, 120, 92], [186, 146, 104]];
+const FOSC = [[214, 198, 170], [200, 190, 175], [226, 214, 190], [190, 172, 140], [208, 200, 186]];
+const STONEC = [[150, 144, 136], [70, 66, 72], [226, 222, 214], [168, 78, 58], [190, 150, 80], [118, 132, 112], [120, 100, 128], [182, 170, 156]];
+function buriedDetail(X, Y, dd, Sd, out) {
+  // roots: 8 styles (straight, bent, wavy, curly, forked, hairy, wandering, tapering), 7 colors, all sizes and angles
+  const c4x = Math.floor(X / 4), c4y = Math.floor(Y / 4), hr = hash(c4x, c4y, Sd + 81);
+  if (dd < 9 && hr < 0.3 - dd * 0.02) {
+    const h1 = hash(c4x, c4y, Sd + 82), h2 = hash(c4x, c4y, Sd + 83), h3 = hash(c4x, c4y, Sd + 84), h4 = hash(c4x, c4y, Sd + 85), h5 = hash(c4x, c4y, Sd + 86), h6 = hash(c4x, c4y, Sd + 87);
+    const st = Math.floor(h2 * 8), ox = c4x * 4 + 0.5 + h1 * 3, oy = c4y * 4 + 0.1 + h6 * 0.6, ang = Math.PI / 2 + (h3 - 0.5) * 1.6;
+    const len = 1 + h4 * 2.6, th = 0.025 + h5 * 0.055, dx = Math.cos(ang), dy = Math.sin(ang), px = X - ox, py = Y - oy, u = px * dx + py * dy, v = -px * dy + py * dx;
+    if (u > -0.05 && u < len + 1 && Math.abs(v) < 1.2) {
+      const amp = [0.03, 0.12, 0.28, 0.1, 0.2, 0.06, 0.4, 0.15][st], fr = [1, 1.6, 1.1, 5.2, 2, 1.3, 0.7, 2.4][st];
+      const w = Math.sin(u * fr + h6 * 6) * amp * (st === 6 ? u / len : 1) + (st === 1 ? u * u * 0.08 * (h1 - 0.5) * 4 : 0);
+      const tp = th * (1 - Math.min(1, u / len) * 0.75);
+      let hit = u < len && Math.abs(v - w) < tp;
+      if (!hit && (st === 4 || st === 2 || st === 7)) {
+        for (let f = 0; f < (st === 4 ? 2 : 1) && !hit; f++) { const u0 = len * (0.3 + hash(c4x, c4y, Sd + 90 + f) * 0.45), w0 = Math.sin(u0 * fr + h6 * 6) * amp, s = f ? -1 : (hash(c4x, c4y, Sd + 92) < 0.5 ? -1 : 1), bl = 0.4 + hash(c4x, c4y, Sd + 93 + f) * 1.1;
+          const bx0 = ox + dx * u0 - dy * w0, by0 = oy + dy * u0 + dx * w0, ba = ang + s * (0.6 + hash(c4x, c4y, Sd + 95 + f) * 0.5);
+          if (segDist(X, Y, bx0, by0, bx0 + Math.cos(ba) * bl, by0 + Math.sin(ba) * bl) < tp * 0.7) hit = true; }
+      }
+      if (!hit && st === 5 && u < len) { const m = (u * 5 + h1 * 3) % 1, dv = Math.abs(v - w); if (m < 0.12 && dv > tp && dv < tp + 0.16) hit = true; }
+      if (hit) { const c = ROOTC[Math.floor(hash(c4x, c4y, Sd + 97) * ROOTC.length)], k = 0.9 + hash(Math.floor(X * 9), Math.floor(Y * 9), 98) * 0.18; out[0] = c[0] * k; out[1] = c[1] * k; out[2] = c[2] * k; return true; }
+    }
+  }
+  const cx3 = Math.floor(X / 3), cy3 = Math.floor(Y / 3), hc = hash(cx3, cy3, Sd + 71), lx = X - cx3 * 3 - 1.5, ly = Y - cy3 * 3 - 1.5;
+  if (dd > 9 && hc > 0.955) { // fossils: 8 kinds at any angle and size
+    const kind = Math.floor(hash(cx3, cy3, Sd + 72) * 8), rot = hash(cx3, cy3, Sd + 73) * TAU, sc = 0.7 + hash(cx3, cy3, Sd + 74) * 0.8;
+    const ca = Math.cos(rot), sa = Math.sin(rot), fx = (lx * ca + ly * sa) / sc, fy = (-lx * sa + ly * ca) / sc, rr = Math.hypot(fx, fy), an = Math.atan2(fy, fx);
+    let k = 0;
+    if (kind === 0 && rr < 0.45) k = Math.sin(rr * 30 - an * 2.2) > 0.3 ? 0.78 : 1.05;
+    else if (kind === 1 && rr < 0.48 && fy < 0.12 && fy > -0.48) k = Math.sin(an * 16) > 0.5 ? 0.82 : 1.04;
+    else if (kind === 2 && fx > -0.45 && fx < 0.45 && Math.abs(fy) < (0.45 - fx) * 0.45) k = Math.sin(fx * 22) > 0.4 ? 0.8 : 1.05;
+    else if (kind === 3 && (fx * fx) / 0.12 + (fy * fy) / 0.25 < 1) k = Math.abs(fx) < 0.06 ? 0.85 : Math.sin(fy * 38) > 0.5 ? 0.82 : 1.03;
+    else if (kind === 4 && Math.abs(fx) < 0.5 && (Math.abs(fy) < 0.025 || (Math.abs(fy) < 0.3 - Math.abs(fx) * 0.4 && ((fx * 6 + Math.abs(fy) * 3) % 1 + 1) % 1 < 0.16))) k = 0.86;
+    else if (kind === 5 && Math.abs(fx) < 0.5 && (Math.abs(fy) < 0.025 || (Math.abs(fy) < 0.2 && ((fx * 9) % 1 + 1) % 1 < 0.14) || (fx > 0.4 && Math.abs(fy) < (0.6 - fx) * 1.1))) k = 0.88;
+    else if (kind === 6 && ((Math.abs(fx) < 0.36 && Math.abs(fy) < 0.07) || Math.hypot(Math.abs(fx) - 0.38, Math.abs(fy) - 0.07) < 0.08)) k = 1.04;
+    else if (kind === 7 && Math.abs(fy) < 0.09 && Math.abs(fx) < 0.5) k = ((fx * 8) % 1 + 1) % 1 < 0.2 ? 0.8 : 1.02;
+    if (k) { const c = FOSC[Math.floor(hash(cx3, cy3, Sd + 75) * FOSC.length)]; out[0] = c[0] * k; out[1] = c[1] * k; out[2] = c[2] * k; return true; }
+  } else if (dd > 4 && hc > 0.9 && hc <= 0.955) { // stones: 1–4 per cluster, 8 kinds, any shape
+    const n = 1 + Math.floor(hash(cx3, cy3, Sd + 76) * 4);
+    for (let i = 0; i < n; i++) {
+      const sx = (hash(cx3, cy3, Sd + 100 + i) - 0.5) * 1.6, sy = (hash(cx3, cy3, Sd + 110 + i) - 0.5) * 1.2, rx = 0.12 + hash(cx3, cy3, Sd + 120 + i) * 0.3, ry = rx * (0.5 + hash(cx3, cy3, Sd + 130 + i) * 0.5), a = hash(cx3, cy3, Sd + 140 + i) * 3;
+      const ex = lx - sx, ey = ly - sy, ux = ex * Math.cos(a) + ey * Math.sin(a), uy = -ex * Math.sin(a) + ey * Math.cos(a);
+      if ((ux * ux) / (rx * rx) + (uy * uy) / (ry * ry) < 1) { const c = STONEC[Math.floor(hash(cx3, cy3, Sd + 150 + i) * STONEC.length)], k = uy < -ry * 0.3 ? 1.15 : uy > ry * 0.5 ? 0.82 : 1; out[0] = c[0] * k; out[1] = c[1] * k; out[2] = c[2] * k; return true; }
+    }
+  }
+  return false;
+}
+
+// close up, soil resolves into grains: each little cell holds a rounded crumb lit from the upper left, with darker
+// gaps between crumbs (sand is finer, clay smoother and tighter)
+function grainK(X, Y, cells, Sd) {
+  const gx = X * cells, gy = Y * cells, cx = Math.floor(gx), cy = Math.floor(gy);
+  let best = 9, bdx = 0, bdy = 0, br = 0.4, bcx = cx, bcy = cy;
+  const sxn = gx - cx < 0.5 ? -1 : 1, syn = gy - cy < 0.5 ? -1 : 1;
+  for (let oy = 0; oy <= 1; oy++) for (let ox = 0; ox <= 1; ox++) {
+    const nx = cx + ox * sxn, ny = cy + oy * syn, jx = nx + 0.2 + hash(nx, ny, Sd + 311) * 0.6, jy = ny + 0.2 + hash(nx, ny, Sd + 312) * 0.6, r = 0.36 + hash(nx, ny, Sd + 313) * 0.24;
+    const dx = gx - jx, dy = gy - jy, d = Math.sqrt(dx * dx + dy * dy) / r;
+    if (d < best) { best = d; bdx = dx / r; bdy = dy / r; br = r; bcx = nx; bcy = ny; }
+  }
+  GR.cx = bcx; GR.cy = bcy;
+  GR.k = best < 1 ? 1.04 + (-bdx - bdy) * 0.09 - best * best * 0.08  // a crumb: brighter toward the light, rounding off at its edge
+    : 0.8 + Math.min(0.14, (best - 1) * 0.25);                        // the shadowy gap between crumbs
+  return GR.k;
+}
+const GR = { cx: 0, cy: 0, k: 1 };
+// A sharper version of a chunk is built a few tile rows at a time, a few milliseconds per frame, into fresh canvases,
+// while the current picture stays on screen; it swaps in when finished. Close-up detail costs ~1 µs a pixel, so doing
+// it in one go froze the game for seconds when zooming in.
+function chunkUpgrade(c, P, budgetMs) {
+  const t0 = performance.now(), sz = CH * P;
+  if (!c.job || c.job.P !== P) {
+    // start from the current picture stretched to the new size (instant), then redraw it sharply tile by tile,
+    // the tiles nearest the middle of the screen first
+    const cv = document.createElement('canvas'), cvB = document.createElement('canvas'); cv.width = cv.height = cvB.width = cvB.height = sz;
+    if (c.cv) { const g1 = cv.getContext('2d'), g2 = cvB.getContext('2d'); g1.imageSmoothingQuality = g2.imageSmoothingQuality = 'high'; g1.drawImage(c.cv, 0, 0, sz, sz); g2.drawImage(c.cvB, 0, 0, sz, sz); pxBudget -= 2 * c.cv.width * c.cv.width; } else rendered.push(c);
+    c.cv = cv; c.cvB = cvB; pxBudget += 2 * sz * sz; c.P = P; c.job = { P, done: new Uint8Array(CH * CH), left: CH * CH, scan: 0 };
+    if (c.dirty) { c.dirty = false; c.full = false; c.dt = null; }
+  }
+  const j = c.job, x0 = c.cx * CH, y0 = c.cy * CH, mx = cam.x - x0, my = cam.y - y0, hw = CW / 2 / cam.z + 1, hh = CHh / 2 / cam.z + 1, tgt = { cv: c.cv, cvB: c.cvB };
+  const vis = []; for (let ty = Math.max(0, Math.floor(my - hh)); ty <= Math.min(CH - 1, Math.ceil(my + hh)); ty++) for (let tx = Math.max(0, Math.floor(mx - hw)); tx <= Math.min(CH - 1, Math.ceil(mx + hw)); tx++) if (!j.done[ty * CH + tx]) vis.push([tx, ty, (tx - mx) ** 2 + (ty - my) ** 2]);
+  vis.sort((a, b) => a[2] - b[2]);
+  const one = (tx, ty) => { renderChunk(c, P, [tx, ty, tx, ty], tgt); j.done[ty * CH + tx] = 1; j.left--; };
+  for (const [tx, ty] of vis) { if (performance.now() - t0 >= budgetMs) return false; one(tx, ty); }
+  while (j.left > 0 && performance.now() - t0 < budgetMs * 0.5) { while (j.done[j.scan]) j.scan++; one(j.scan % CH, Math.floor(j.scan / CH)); } // then the rest, more slowly
+  if (j.left <= 0) { c.job = null; c.used = performance.now(); return true; }
+  return false;
+}
+function renderChunk(c, P, rect, tgt) {
+  P = P || wantPX();
+  const sz = CH * P;
+  if (!tgt && rect && (!c.cv || c.cv.width !== sz)) rect = null;
+  if (!tgt) {
+  if (!c.cv || c.cv.width !== sz) { if (!c.cv) rendered.push(c); else pxBudget -= 2 * c.cv.width * c.cv.width; c.cv = document.createElement('canvas'); c.cv.width = c.cv.height = sz; c.cvB = document.createElement('canvas'); c.cvB.width = c.cvB.height = sz; pxBudget += 2 * sz * sz; }
+  c.P = P;
+  }
+  const g = (tgt ? tgt.cv : c.cv).getContext('2d');
+  const px0 = rect ? rect[0] * P : 0, py0 = rect ? rect[1] * P : 0, px1 = rect ? (rect[2] + 1) * P : sz, py1 = rect ? (rect[3] + 1) * P : sz, rw = px1 - px0;
+  const img = g.createImageData(rw, py1 - py0), d = new Uint32Array(img.data.buffer);
+  const gB = (tgt ? tgt.cvB : c.cvB).getContext('2d'), imgB = gB.createImageData(rw, py1 - py0), dB = new Uint32Array(imgB.data.buffer);
+  const x0 = c.cx * CH, y0 = c.cy * CH, N = CH + 2, Sd = W.seed;
+  // tile data with a 1-tile border
+  const sol = new Float32Array(N * N), wat = new Float32Array(N * N), vis = new Float32Array(N * N), mat = new Uint8Array(N * N), rm = new Array(N * N), rmv = new Float32Array(N * N), wt = new Float32Array(N * N); let anyWet = false;
+  const f = W.fog.get(ckey(c.cx, c.cy));
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = x0 + i - 1, y = y0 + j - 1, inside = i > 0 && j > 0 && i <= CH && j <= CH;
+    const t = inside ? c.t[(j - 1) * CH + (i - 1)] : getT(x, y), q = j * N + i;
+    sol[q] = FIELD_SOLID[t]; wat[q] = t === T.WATER ? 1 : 0; mat[q] = t;
+    vis[q] = (y < Math.max(surf(x - 1), surf(x), surf(x + 1)) + 2 || (inside ? (f && f[(j - 1) * CH + i - 1]) : seen(x, y))) ? 1 : 0;
+    rm[q] = S ? S.rooms.get(K(x, y)) : undefined; rmv[q] = rm[q] ? 1 : 0;
+    if (S && S.wet) { const w = S.wet.get(K(x, y)); if (w) { wt[q] = Math.round(w * WETQ) / WETQ; anyWet = true; } }
+  }
+  const RS = rootShapesIn(x0 - 1, y0 - 1, x0 + CH + 1, y0 + CH + 1), anyRoot = RS.c.length + RS.l.length > 0;
+  const sIx = new Float32Array(CH + 2); for (let i = 0; i < CH + 2; i++) sIx[i] = surf(x0 + i - 1);
+  const col = [0, 0, 0], col2 = [0, 0, 0];
+  const bil = (a, i0, j0, tx, ty) => { const q = j0 * N + i0; return (a[q] * (1 - tx) + a[q + 1] * tx) * (1 - ty) + (a[q + N] * (1 - tx) + a[q + N + 1] * tx) * ty; };
+  for (let py = py0; py < py1; py++) {
+    const Y = y0 + (py + 0.5) / P, fy = Y - y0 + 0.5, j0 = Math.floor(fy), ty = fy - j0, wy = Math.floor(Y * 16);
+    for (let px = px0; px < px1; px++) {
+      const X = x0 + (px + 0.5) / P, fx = X - x0 + 0.5, i0 = Math.floor(fx), tx = fx - i0, wx = Math.floor(X * 16);
+      let base = bil(sol, i0, j0, tx, ty);
+      let per = 0;
+      if (base > 0.08 && base < 0.92) per = (vn2(X * 1.4, Y * 1.4, Sd + 21) - 0.5) * 0.36 + (P >= 32 ? (vn2(X * 9, Y * 9, Sd + 22) - 0.5) * 0.16 : (hash(wx, wy, Sd + 5) - 0.5) * 0.1); // close up, a crumbly edge instead of square steps
+      const field = base + per;
+      // smooth surface line for the back wall
+      const sx = X - x0 + 0.5, si = Math.floor(sx), st = sx - si, sl = sIx[si] * (1 - st) + sIx[si + 1] * st;
+      const own = sIx[Math.floor(X - x0) + 1], under = Y >= Math.max(sl, own) + 0.2 || (LOGBOX && X >= LOGBOX[0] && X < LOGBOX[2] && Y >= LOGBOX[1] && Y < LOGBOX[3] && LOGIN.has(K(Math.floor(X), Math.floor(Y)))), depth = Math.max(0, Y - sl), shade = 1 - Math.min(0.4, depth / 260);
+      let r, gg, b, a = 255;
+      if (field > 0.5) {
+        // pick a material among the solid corners, dithered so borders blend like loose grains
+        const w0 = (1 - tx) * (1 - ty) * sol[j0 * N + i0], w1 = tx * (1 - ty) * sol[j0 * N + i0 + 1], w2 = (1 - tx) * ty * sol[(j0 + 1) * N + i0], w3 = tx * ty * sol[(j0 + 1) * N + i0 + 1];
+        let rr = (P >= 32 ? hash(Math.floor(X * 48), Math.floor(Y * 48), 77) : hash(wx, wy, 77)) * (w0 + w1 + w2 + w3), q; // finer mixing at the border when zoomed in
+        if ((rr -= w0) < 0) q = j0 * N + i0; else if ((rr -= w1) < 0) q = j0 * N + i0 + 1; else if ((rr -= w2) < 0) q = (j0 + 1) * N + i0; else q = (j0 + 1) * N + i0 + 1;
+        let m = mat[q]; if (m === T.GRASS) m = T.DIRT;
+        if (m === T.TROOT) m = T.DIRT;
+        const grainy = P >= 32 && (m === T.DIRT || m === T.CLAY || m === T.SAND || m === T.MOUND || m === T.ROOT || m === T.ROCK || m === T.BED), gc = m === T.SAND ? 22 : m === T.CLAY ? 12 : m === T.ROCK || m === T.BED ? 9 : 16;
+        if (grainy) { grainK(X, Y, gc, Sd); texColor(m, Math.floor(GR.cx * 16 / gc), Math.floor(GR.cy * 16 / gc), col); } else texColor(m, wx, wy, col); // close up, each grain gets one color
+        r = col[0]; gg = col[1]; b = col[2];
+        if (grainy && (m === T.ROCK || m === T.BED)) { const kk = 0.5 + GR.k * 0.5; r *= kk; gg *= kk; b *= kk; } // rock: tight crystals
+        // relief: soft clods and crumbs lit from the upper left, so soil reads as a lumpy surface, not flat paint
+        if (P >= 12 && (m === T.DIRT || m === T.CLAY || m === T.SAND || m === T.MOUND || m === T.ROOT || m === T.WALL)) {
+          const h1 = vn2(X * 2.4, Y * 2.4, Sd + 301), h2 = vn2(X * 2.4 + 0.1, Y * 2.4 + 0.05, Sd + 301); let lit = 1 + (h1 - h2) * 2.4;
+          if (P >= 24) { const h3 = vn2(X * 7, Y * 7, Sd + 302), h4 = vn2(X * 7 + 0.07, Y * 7 + 0.07, Sd + 302); lit += (h3 - h4) * 1.8; }
+          if (grainy) lit *= GR.k;
+          r *= lit; gg *= lit; b *= lit;
+        }
+        if (under && (m === T.DIRT || m === T.ROOT)) {
+          // soil layers: dark topsoil, brown, then ocher, then gray-brown far down; wavy, not ruler-straight
+          const dd = depth + (vn1(X * 0.07, Sd + 44) - 0.5) * 6;
+          const hum = Math.max(0, 1 - dd / 3.8) * 0.55, och = sstep(13, 32, dd) * 0.42, gry = sstep(48, 85, dd) * 0.5;
+          if (hum) { r += (70 - r) * hum; gg += (42 - gg) * hum; b += (24 - b) * hum; }
+          if (och) { r += (158 - r) * och; gg += (104 - gg) * och; b += (60 - b) * och; }
+          if (gry) { r += (112 - r) * gry; gg += (98 - gg) * gry; b += (90 - b) * gry; }
+          const band = 1 + 0.045 * Math.sin(dd * 0.85 + vn1(X * 0.05, Sd + 45) * 5); r *= band; gg *= band; b *= band;
+          if (buriedDetail(X, Y, dd, Sd, BD)) { r = BD[0]; gg = BD[1]; b = BD[2]; }
+        }
+        if (anyRoot && under) { // tree roots: cut ends show bark and growth rings, side roots show long bark
+          let hit = false;
+          const rot = mat[q] === T.RWOOD;
+          for (const rc of RS.c) {
+            const dx = X - rc.x, dy = Y - rc.y, dd = Math.sqrt(dx * dx + dy * dy); if (dd > rc.r + 0.5) continue;
+            // an irregular outline, a bark rim of varying thickness, pale wood with faint rings around an off-center heart
+            const an = Math.atan2(dy, dx), sd = rc.sd || 0.5, edge = rc.r * (1 + 0.07 * Math.sin(an * 3 + sd * 20) + 0.04 * Math.sin(an * 7 + sd * 41));
+            if (dd < edge) {
+              hit = true; const n = hash(wx, wy, 61), bark = 0.22 + 0.12 * (0.5 + 0.5 * Math.sin(an * 5 + sd * 13)) + rc.r * 0.04;
+              if (rot) { const k = (0.55 + n * 0.3) * (vn2(wx / 6, wy / 6, 64) > 0.55 ? 0.75 : 1); r = 120 * k; gg = 88 * k; b = 58 * k; } // rotting: dark, crumbly
+              else if (dd > edge - bark) { const k = (0.62 + n * 0.28) * (hash(Math.floor(wx / 3), Math.floor(an * 9), 65) > 0.7 ? 1.25 : 1); r = 88 * k; gg = 58 * k; b = 36 * k; }
+              else {
+                const hx = rc.x + Math.cos(sd * 6.28) * rc.r * 0.18, hy = rc.y + Math.sin(sd * 6.28) * rc.r * 0.18, hd = Math.hypot(X - hx, Y - hy);
+                const ring = Math.sin(hd * 9 + Math.sin(an * 4 + sd * 9) * 0.6), sap = 1 - Math.min(1, (edge - bark - dd) / 0.35) * 0.12;
+                const k = (1 + ring * 0.035) * (0.95 + n * 0.07) * (1.04 - dd / edge * 0.16) * sap;
+                r = 214 * k; gg = 172 * k; b = 118 * k;
+                if (hd < 0.12 + rc.r * 0.03) { r = 150; gg = 104; b = 62; }
+              }
+              break;
+            } else if (dy > 0 && dd < edge + 0.25) { const k = 0.86 + (dd - edge) / 0.25 * 0.14; r *= k; gg *= k; b *= k; } // a soft shadow under the root only
+          }
+          if (!hit) for (const l of RS.l) {
+            const dd = segDist(X, Y, l.x0, l.y0, l.x1, l.y1);
+            if (dd < l.th) { const n = hash(Math.floor(wx / 6), wy, 62), k = (0.75 + n * 0.3) * (1 - dd / l.th * 0.25); r = 112 * k; gg = 74 * k; b = 44 * k; if (dd > l.th - 0.15) { r *= 0.7; gg *= 0.7; b *= 0.7; } break; }
+          }
+        }
+        let wv = 0; if (anyWet) { wv = bil(wt, i0, j0, tx, ty); if (wv > 0.01) { const kk = 1 - 0.36 * wv; r *= kk; gg *= kk; b *= kk + 0.05 * wv; } }
+        // edge lighting: is there open space a little above / below?
+        const fyU = Y - 0.22 - y0 + 0.5, jU = Math.floor(fyU), aboveF = bil(sol, i0, jU, tx, fyU - jU) + per;
+        if (aboveF < 0.5) {
+          if (!under || Y - 0.22 < sl + 0.2) { // open sky above: grass or a sandy top
+            if (mat[q] === T.RWOOD) { const mc = C_.moss, mk = 0.85 + hash(wx, wy, 63) * 0.3; r = mc[0] * mk; gg = mc[1] * mk; b = mc[2] * mk; }
+            else if (mat[q] === T.GRASS || mat[q] === T.DIRT || mat[q] === T.ROOT) { const gc = (P >= 32 ? vn2(X * 26, Y * 5, Sd + 321) > 0.5 : hash(wx, wy, 9) > 0.5) ? C_.grass : C_.grass2, gk = (1 - 0.22 * wv) * (P >= 32 ? 0.86 + vn2(X * 40, Y * 8, Sd + 322) * 0.26 : 1); r = gc[0] * gk; gg = gc[1] * gk; b = gc[2] * gk; } // close up: a turf of short vertical blades, not square pixels
+            else { r *= 1.12; gg *= 1.12; b *= 1.12; }
+          } else { r *= 1.1; gg *= 1.1; b *= 1.1; }
+        } else if (field < 0.6) { r *= 0.8; gg *= 0.8; b *= 0.8; }
+        if (under && aboveF >= 0.5) { const fyD = Y + 0.24 - y0 + 0.5, jD = Math.floor(fyD), belowF = bil(sol, i0, jD, tx, fyD - jD) + per; if (belowF < 0.5) { r *= 0.74; gg *= 0.72; b *= 0.72; } } // the underside of a ceiling is in shadow
+        if (under) { r *= shade; gg *= shade; b *= shade; }
+      } else if (under) {
+        // tunnel back wall: darker soil, shadowed near the walls
+        const fineW = P >= 32; if (fineW) grainK(X, Y, 10, Sd + 9);
+        const n = fineW ? hash(GR.cx, GR.cy, 11) : hash(wx, wy, 11), occ = 1 - Math.min(1, Math.max(0, base)) * 0.55;
+        let k = (0.78 + n * 0.22) * occ * shade * (fineW ? 0.72 + GR.k * 0.32 : 1) * (1 + (vn2(X * 2.4, Y * 2.4, Sd + 305) - vn2(X * 2.4 + 0.1, Y * 2.4 + 0.05, Sd + 305)) * 2); // packed crumbs, gently lumpy
+        const fyF = Y + 0.35 - y0 + 0.5, jF = Math.floor(fyF), floorS = bil(sol, i0, jF, tx, fyF - jF), fyC = Y - 0.35 - y0 + 0.5, jC = Math.floor(fyC), ceilS = bil(sol, i0, jC, tx, fyC - jC);
+        if (floorS > 0.5 && ceilS < 0.5) k *= 1.16; else if (ceilS > 0.5 && floorS < 0.5) k *= 0.82;
+        const pc = fineW ? hash(GR.cx, GR.cy, 15) : hash(Math.floor(wx / 3), Math.floor(wy / 3), 15); if (pc > 0.9) k *= 1.18; else if (pc < 0.05) k *= 0.78; // pellets pressed into the walls
+        r = C_.back[0] * k; gg = C_.back[1] * k; b = C_.back[2] * k;
+        const rv = bil(rmv, i0, j0, tx, ty);
+        if (rv > 0.05) {
+          const q0 = j0 * N + i0, ro = rm[(fy | 0) * N + (fx | 0)] || rm[q0] || rm[q0 + 1] || rm[q0 + N] || rm[q0 + N + 1];
+          if (ro) { const rc = ROOMRGB[ro], k2 = 0.42 * sstep(0.2, 0.75, rv); r = r * (1 - k2) + rc[0] * k2 * occ; gg = gg * (1 - k2) + rc[1] * k2 * occ; b = b * (1 - k2) + rc[2] * k2 * occ; }
+        }
+      } else a = 0;
+      let front = field > 0.5;
+      // fog of war: soft, dark soil
+      const vv = bil(vis, i0, j0, tx, ty);
+      if (vv < 1 && (a || field > 0.5) && (under || field > 0.5)) {
+        const k = sstep(0.2, 0.8, vv + (hash(wx, wy, 13) - 0.5) * 0.2);
+        if (P >= 32) grainK(X, Y, 14, Sd + 7);
+        const n = P >= 32 ? hash(GR.cx, GR.cy, 14) : hash(wx, wy, 14), dk = (P >= 32 ? 0.62 + GR.k * 0.4 : 1) * (0.28 + n * 0.08) * (1 + 0.06 * Math.sin(depth * 0.7 + vn1(X * 0.05, Sd + 46) * 4)) * (hash(Math.floor(wx / 5), Math.floor(wy / 5), 16) > 0.93 ? 1.35 : 1)
+          * (1 + (vn2(X * 2.4, Y * 2.4, Sd + 301) - vn2(X * 2.4 + 0.1, Y * 2.4 + 0.1, Sd + 301)) * 2.6) * (P >= 24 ? 1 + (vn2(X * 6, Y * 6, Sd + 304) - 0.5) * 0.16 : 1); // the tunnel's back wall is lumpy too
+        r = C_.dirt[0] * dk * (1 - k) + (a ? r : 0) * k; gg = C_.dirt[1] * dk * (1 - k) + (a ? gg : 0) * k; b = C_.dirt[2] * dk * (1 - k) + (a ? b : 0) * k; a = 255;
+        if (k < 0.98) front = true;
+      }
+      const pv = (a << 24) | (clamp(b | 0, 0, 255) << 16) | (clamp(gg | 0, 0, 255) << 8) | clamp(r | 0, 0, 255), pi = (py - py0) * rw + (px - px0);
+      if (front) { d[pi] = pv; dB[pi] = 0; } else { dB[pi] = pv; d[pi] = 0; }
+    }
+  }
+  g.putImageData(img, px0, py0); gB.putImageData(imgB, px0, py0);
+  if (tgt) return;
+  c.dirty = false; c.full = false; c.dt = null; c.used = performance.now();
+  // keep texture memory in check
+  while (pxBudget > (P >= 32 ? 48e6 : 26e6) && rendered.length > (P >= 32 ? 4 : 12)) {
+    rendered.sort((a, b) => a.used - b.used);
+    const o = rendered.shift(); if (o.cv) { pxBudget -= 2 * o.cv.width * o.cv.width; o.cv = null; o.cvB = null; }
+  }
+}
+
+// ---------- dig crumbs ----------
+function emitCrumbs(x, y, n, col) {
+  if (!S || S.demo && R() < 0.5) return;
+  for (let i = 0; i < n; i++) S.parts.push({ x: x + 0.5 + (R() - 0.5) * 0.6, y: y + 0.5 + (R() - 0.5) * 0.6, vx: (R() - 0.5) * 3, vy: -R() * 3 - 0.5, t: 0.6 + R() * 0.5, c: col || pick(['#8b5a34', '#a87b52', '#6c4527', '#b8906a']), r: 0.05 + R() * 0.07 });
+  if (S.parts.length > 400) S.parts.splice(0, S.parts.length - 400);
+}
+function stepParts(dt) {
+  for (const p of S.parts) {
+    p.vy += 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt;
+    if (solid(Math.floor(p.x), Math.floor(p.y))) { p.vy *= -0.25; p.vx *= 0.5; p.y -= 0.05; }
+  }
+  S.parts = S.parts.filter(p => p.t > 0);
+}
+function drawParts() {
+  const z = cam.z;
+  for (let i = 0; i < S.parts.length; i++) { const p = S.parts[i]; ctx.globalAlpha = Math.min(1, p.t * 2);
+    const r = Math.max(1, p.r * z), x = wsx(p.x), y = wsy(p.y);
+    if (r < 1.6) { ctx.fillStyle = p.c; ctx.fillRect(x - r, y - r, r * 2, r * 2); continue; }
+    ctx.save(); ctx.translate(x, y); ctx.rotate((p.rot = (p.rot || hash(i, 3, 7) * 6) + p.vx * 0.02)); soilClump(0, 0, r, i * 13 + 7, p.c); ctx.restore(); }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- trees (drawn as art; their tiles still exist for climbing) ----------
+// giant trees, each drawn once into a cached picture at a resolution that suits the zoom
+const treeSpr = new Map();
+function treePX() { const t = cam.z * DPR * 0.8; return t <= 5 ? 4 : t <= 7 ? 6 : t <= 10 ? 8 : t <= 22 || TOUCH ? 12 : 16; } // sharper trees when you zoom right in
+const treeLast = new Map();
+function treeSprite(t, sea, P) {
+  const st = t.isNext ? null : treeSt(t.g), stg = st ? st.stage : 'alive', shed = stg === 'snag' || stg === 'falling' ? Math.min(3, Math.floor((S.day - st.t0) / 5)) : 0;
+  const ak = Math.round(autK() * 6), sk = Math.round(snowK() * 4), young = (t.grow ?? 1) < 0.999, f = Math.round(leafF(t) * 8) / 8, LC = lightCode(), key = t.g + '|' + sea + ak + sk + '|' + P + '|' + f + '|' + stg + shed + '|' + (t.gen || 0) + '.' + t.tx + '.' + (t.grow ?? 1) + '|' + LC;
+  let sp = treeSpr.get(key);
+  if (sp) { sp.used = performance.now(); treeLast.set(t.g, sp); return sp; }
+  { const lp = treeLast.get(t.g); if (lp && lp.P !== P && performance.now() - (window.zoomT || 0) < 400) return lp; } // mid-zoom: reuse the last picture, redraw when the zoom settles
+  let x0 = Math.floor(t.cx - t.rx * 1.5 - 7), x1 = Math.ceil(t.cx + t.rx * 1.5 + 7), y0 = Math.floor(t.cy - t.ry * 1.7), y1 = t.s + 7;
+  for (const s of t.skel) { x0 = Math.min(x0, Math.floor(Math.min(s.x0, s.x1) - 3)); x1 = Math.max(x1, Math.ceil(Math.max(s.x0, s.x1) + 3)); y0 = Math.min(y0, Math.floor(Math.min(s.y0, s.y1) - 3)); } // branches can reach past a young crown
+  const cv = document.createElement('canvas'); cv.width = (x1 - x0) * P; cv.height = (y1 - y0) * P;
+  const g = cv.getContext('2d'), X = x => (x - x0) * P, Y = y => (y - y0) * P, rnd = k => hash(t.g, k, 501);
+  const sx = 0, cx = t.cx;
+  // trunk with root flare
+  const top = t.s - t.fork - 0.4;
+  const bark = g.createLinearGradient(X(cx - t.w - 4), 0, X(cx + t.w + 4), 0);
+  const BK = t.vr === 'beech' ? ['#5a5246', '#857c6c', '#978e7d', '#4e473c'] : t.vr === 'aspen' ? ['#9ea490', '#d3d9c6', '#e4e9d8', '#959a87'] : t.sp === 'birch' ? ['#bdb5a8', '#ece7dd', '#faf7f0', '#b8afa2'] : t.sp === 'pine' ? ['#4a2614', '#8a4a2a', '#a05e36', '#44210f'] : ['#3e2410', '#7a4a28', '#8d5a33', '#3a210e'];
+  bark.addColorStop(0, BK[0]); bark.addColorStop(0.35, BK[1]); bark.addColorStop(0.55, BK[2]); bark.addColorStop(1, BK[3]);
+  g.fillStyle = bark; g.beginPath();
+  const steps = 40;
+  const below = 6; // keep going under the ground line: the soil drawn over it hides the rest, so dips in the ground never show a gap
+  g.moveTo(X(cx - trunkHalf(t, 0.01) - 1), Y(t.s + below));
+  for (let i = 0; i <= steps; i++) { const up = (t.s - top) * i / steps, y = t.s - up; g.lineTo(X(cx - trunkHalf(t, Math.max(0.01, up))), Y(y)); }
+  for (let i = steps; i >= 0; i--) { const up = (t.s - top) * i / steps, y = t.s - up; g.lineTo(X(cx + trunkHalf(t, Math.max(0.01, up))), Y(y)); }
+  g.lineTo(X(cx + trunkHalf(t, 0.01) + 1), Y(t.s + below));
+  g.closePath(); g.fill();
+  if (t.sp === 'birch') { // birch: black dashes and patches on white bark
+    for (let k = 0; k < Math.round(t.H * 1.6); k++) { const up = rnd(600 + k) * (t.s - top), hw = trunkHalf(t, Math.max(0.01, up)), w0 = hw * (0.2 + rnd(620 + k) * 0.7), xx = cx + (rnd(640 + k) - 0.5) * hw * 1.4;
+      g.fillStyle = rnd(660 + k) < 0.75 ? 'rgba(40,34,30,.75)' : 'rgba(60,50,44,.45)'; g.fillRect(X(xx - w0 / 2), Y(t.s - up), w0 * P, Math.max(1, P * (0.12 + rnd(680 + k) * 0.25))); }
+  }
+  // bark furrows
+  g.strokeStyle = t.sp === 'birch' ? 'rgba(0,0,0,0)' : t.vr === 'beech' ? 'rgba(40,36,30,.14)' : 'rgba(30,15,5,.45)'; g.lineWidth = Math.max(1, P * 0.18);
+  const nf = Math.round(t.w * 1.6);
+  for (let f = 0; f < nf; f++) {
+    const u = (f + 0.5) / nf * 2 - 1; g.beginPath();
+    for (let i = -6; i <= 30; i++) { const up = (t.s - top) * i / 30, hw = trunkHalf(t, Math.max(0.01, up)) * 0.92; g.lineTo(X(cx + u * hw + Math.sin(i * 0.9 + f * 2.1) * 0.25), Y(t.s - up)); }
+    g.stroke();
+  }
+  g.strokeStyle = 'rgba(255,220,170,.12)';
+  for (let f = 0; f < nf; f += 2) { const u = (f + 1) / nf * 2 - 1; g.beginPath(); for (let i = 0; i <= 30; i++) { const up = (t.s - top) * i / 30, hw = trunkHalf(t, Math.max(0.01, up)) * 0.92; g.lineTo(X(cx + u * hw + 0.3 + Math.sin(i * 0.9 + f * 2.1) * 0.25), Y(t.s - up)); } g.stroke(); }
+  if (t.vr === 'beech') {
+    for (let k = 0; k < Math.round(t.H * 2.2); k++) { const up = rnd(800 + k) * (t.s - top), hw = trunkHalf(t, Math.max(0.01, up)), xx = cx + (rnd(820 + k) - 0.5) * hw * 1.7, r0 = 0.4 + rnd(840 + k) * 1.4, c = rnd(860 + k);
+      g.fillStyle = c < 0.4 ? 'rgba(60,52,40,.22)' : c < 0.75 ? 'rgba(190,182,160,.2)' : 'rgba(120,150,90,.22)'; g.beginPath(); g.ellipse(X(xx), Y(t.s - up), r0 * P, r0 * (0.5 + rnd(880 + k) * 0.6) * P, rnd(900 + k) * 3, 0, 7); g.fill(); }
+    for (let k = 0; k < Math.round(t.H * 0.25); k++) { const up = 4 + rnd(920 + k) * (t.s - top - 6), hw = trunkHalf(t, up), xx = cx + (rnd(940 + k) - 0.5) * hw * 1.2, w0 = 0.5 + rnd(960 + k) * 0.7; // branch-scar 'eyes'
+      g.strokeStyle = 'rgba(45,38,30,.55)'; g.lineWidth = Math.max(1, P * 0.12); g.beginPath(); g.moveTo(X(xx - w0), Y(t.s - up)); g.quadraticCurveTo(X(xx), Y(t.s - up - w0 * 0.55), X(xx + w0), Y(t.s - up)); g.quadraticCurveTo(X(xx), Y(t.s - up + w0 * 0.3), X(xx - w0), Y(t.s - up)); g.stroke(); }
+  }
+  // moss near the base
+  g.fillStyle = sk >= 2 ? 'rgba(240,248,255,.85)' : 'rgba(96,150,62,.45)';
+  for (let k = 0; k < 10; k++) { const up = rnd(200 + k) * 7, side = rnd(220 + k) < 0.5 ? -1 : 1, hw = trunkHalf(t, Math.max(0.01, up)); g.beginPath(); g.ellipse(X(cx + side * hw * (0.55 + rnd(240 + k) * 0.4)), Y(t.s - up), P * (0.35 + rnd(260 + k) * 0.6), P * 0.22, 0, 0, 7); g.fill(); }
+  // a knot hole
+  { const up = t.H * (0.3 + rnd(6) * 0.3), hw = trunkHalf(t, up); // sized to the trunk where it sits, so a thin tree gets a small hole or none
+    if (hw > 0.45) { const rx = Math.min(0.9, hw * 0.4), ry = rx * 1.5, hx = cx + (rnd(5) - 0.5) * 2 * Math.max(0, hw - rx) * 0.55, hy = t.s - up;
+      g.fillStyle = 'rgba(120,80,45,.55)'; g.beginPath(); g.ellipse(X(hx), Y(hy), (rx + 0.14) * P, (ry + 0.16) * P, 0, 0, 7); g.fill(); // a lip of healed bark
+      g.fillStyle = '#24130a'; g.beginPath(); g.ellipse(X(hx), Y(hy), rx * P, ry * P, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(X(hx), Y(hy - ry * 0.25), rx * 0.8 * P, ry * 0.6 * P, 0, 0, 7); g.fill(); } }
+  const dead = stg === 'snag' || stg === 'falling';
+  trunkVolume(g, X(cx), trunkHalf(t, 0.01) * P, Y(top), Y(t.s + below), LC, !dead && f > 0.3 && t.sp !== 'pine');
+  drawSkel(g, t, X, Y, P, sea, f < 0.9 || dead || (t.grow ?? 1) < 0.85 || t.sp === 'pine', dead ? 5 - shed : 9);
+  if (dead) {
+    // gray, weathered wood with bark peeling off in patches, and shelf fungus on the trunk
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(150,146,138,.5)'; g.fillRect(0, 0, cv.width, cv.height); g.restore();
+    g.fillStyle = 'rgba(214,200,172,.55)';
+    for (let k = 0; k < 14 + shed * 6; k++) { const up = rnd(300 + k) * t.fork * 0.95, hw = trunkHalf(t, Math.max(0.01, up)); g.beginPath(); g.ellipse(X(cx + (rnd(320 + k) - 0.5) * 1.6 * hw * 0.8), Y(t.s - up), P * (0.5 + rnd(340 + k) * 1.2), P * (1.2 + rnd(360 + k) * 2.5), 0, 0, 7); g.fill(); }
+    for (let k = 0; k < 4 + shed * 2; k++) { const up = 2 + rnd(400 + k) * t.fork * 0.6, side = rnd(420 + k) < 0.5 ? -1 : 1, hw = trunkHalf(t, up), bx = X(cx + side * hw * 0.98), by = Y(t.s - up), w = P * (1.2 + rnd(440 + k) * 1.4);
+      g.fillStyle = '#b07a3e'; g.beginPath(); g.ellipse(bx, by, w, w * 0.42, 0, side > 0 ? -Math.PI / 2 : Math.PI / 2, side > 0 ? Math.PI / 2 : Math.PI * 1.5); g.fill();
+      g.fillStyle = '#e8cf9a'; g.beginPath(); g.ellipse(bx, by - w * 0.1, w * 0.85, w * 0.16, 0, 0, 7); g.fill(); }
+  }
+  if (t.sp === 'palm') { if (!dead) { drawPalm(g, t, X, Y, P); crownVolume(g, [[X(t.cx), Y(t.cy), t.rx * P, t.ry * 1.6 * P]], LC, 0.8); } }
+  else if (t.sp === 'pine') { if (!dead) { drawPine(g, t, X, Y, P, sea, stg); crownVolume(g, t.blobs.map(b => [X(t.cx), Y(b.y - b.ry * 0.3), b.rx * P, b.ry * 1.3 * P]), LC, 0.9); } }
+  else if ((sea === 3 && !(TREE_SP[t.sp] && TREE_SP[t.sp].ever)) || f <= 0) {
+    // no leaves in winter: the bare crown, with snow resting on the branches
+  } else {
+    // canopy: dense layered clusters over every leaf tile, dark underneath and sunlit on top
+    const AUT = t.vr === 'beech' ? ['#5a2410', '#8a4218', '#b8682a', '#d8964a'] : t.vr === 'aspen' || t.vr === 'willow' ? ['#8a6a10', '#c09a1a', '#ecc736', '#fae27a'] : t.sp === 'maple' ? ['#6e1410', '#a8241a', '#d8402c', '#f2783e'] : t.sp === 'birch' ? ['#7a5a10', '#b88e1a', '#e2bc36', '#f6dc78'] : ['#7a3212', '#b5531c', '#e08a2e', '#f6c04a'];
+    const SUM = t.vr === 'beech' ? ['#2a6a2e', '#3f8f3a', '#5fb04a', '#9fd876'] : t.vr === 'aspen' ? ['#3a7a2c', '#58a03e', '#7ec458', '#bfe68a'] : t.vr === 'willow' ? ['#3e6e2a', '#5e9440', '#86b85a', '#c0dc8a'] : TREE_SP[t.sp] && TREE_SP[t.sp].jungle ? (t.sp === 'kapok' ? ['#123f1e', '#1f5f2a', '#2f7d34', '#5aa548'] : ['#0e3a1c', '#185a2a', '#257838', '#4e9e44']) : t.sp === 'birch' ? ['#33702a', '#4f9c3a', '#74c456', '#b0e486'] : sea === 0 && f < 1 ? ['#3d8a2c', '#5bb33c', '#86d65e', '#c2ef84'] : ['#1d5e2a', '#2f8f3d', '#45b04a', '#86d65e'];
+    const akE = TREE_SP[t.sp] && TREE_SP[t.sp].ever ? 0 : ak;
+    const pal = stg === 'sick' && akE < 3 ? ['#5f6a24', '#8a9431', '#b3b94a', '#d9d987'] : mixPal(SUM, AUT, akE / 6); // green slides into autumn colors a little at a time
+    const leaves = [];
+    for (let y = y0; y < t.s; y++) for (let x = x0; x < x1; x++) if (treeTile(t, x, y) === T.LEAF) leaves.push([x + 0.5 + (hash(x, y, 9) - 0.5) * 0.7, y + 0.5 + (hash(x, y, 8) - 0.5) * 0.7, 0.9 + hash(x, y, 7) * 0.7]);
+    // spring: leaves start as buds on the twigs and the foliage grows outward from the branches
+    const spring = (sea === 0 && f < 1) || young;
+    let grow = 99;
+    if (spring) {
+      if (!t.leafDist || t.leafDist.length !== leaves.length) {
+        const tw = t.skel.filter(b => b.d >= 1);
+        t.leafDist = leaves.map(([lx, ly]) => { let m = 99; for (const b of tw) { const d = segDist(lx, ly, b.x0, b.y0, b.x1, b.y1); if (d < m) m = d; } return m; });
+        t.leafMax = Math.max(1, ...t.leafDist);
+      }
+      grow = young ? (t.leafMax + 0.6) * clamp(((t.grow ?? 1) - 0.3) / 0.7, 0, 1) * Math.min(1, f * 1.4) : sstep(0.18, 1, f) * (t.leafMax + 0.6);
+    }
+    // solid dark mass behind the clusters so the canopy reads as thick
+    g.fillStyle = pal[0]; g.globalAlpha = spring ? clamp((f - 0.78) * 4.5, 0, 1) : clamp((f - 0.45) * 2, 0, 1);
+    for (const b of t.blobs) { g.beginPath(); g.ellipse(X(b.x), Y(b.y + 0.4), b.rx * 0.88 * P, b.ry * 0.85 * P, 0, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+    for (let L = 0; L < 4; L++) {
+      g.fillStyle = pal[L]; g.beginPath();
+      for (let li = 0; li < leaves.length; li++) { const [lx, ly, r0] = leaves[li]; let r = r0;
+        if (spring) { const dd = t.leafDist[li]; if (dd > grow) continue; r *= clamp((grow - dd) / 1.4, 0.35, 1); } // nearest the branches first, small at the growing edge
+        else if (f < 1 && hash(Math.floor(lx * 7), Math.floor(ly * 7), 12) > f) continue; // dropping leaves
+        if (L === 3 && hash(Math.floor(lx * 3), Math.floor(ly * 3), 4) > 0.4) continue;
+        if (L === 2 && hash(Math.floor(lx * 2), Math.floor(ly * 2), 5) > 0.75) continue;
+        const off = [0.45, 0.15, -0.15, -0.4][L], rr = r * [1.05, 0.95, 0.75, 0.5][L];
+        if (L === 0) { g.moveTo(X(lx - off * 0.3) + rr * P, Y(ly + off)); g.arc(X(lx - off * 0.3), Y(ly + off), rr * P, 0, 7); } // the shady mass underneath
+        else leafClump(g, X(lx - off * 0.3), Y(ly + off), rr * P * 1.05, Math.floor(lx * 31 + ly * 17 + L * 7), L === 3 ? 5 : 4);
+      }
+      g.fill();
+    }
+    // buds and the first little leaves sitting on the twigs
+    if (spring) {
+      const bk = young ? Math.min(1, f * 2) : clamp(f / 0.35, 0, 1), fade = young ? 1 - sstep(0.7, 1, t.grow) : 1 - sstep(0.7, 1, f);
+      for (const b of t.skel) { if (b.d < 2) continue; const L = Math.hypot(b.x1 - b.x0, b.y1 - b.y0), n = Math.max(1, Math.round(L / 0.9));
+        for (let i = 1; i <= n; i++) { const u = i / n, bx = b.x0 + (b.x1 - b.x0) * u, by = b.y0 + (b.y1 - b.y0) * u, h = hash(Math.floor(bx * 5), Math.floor(by * 5), 31);
+          if (h > 0.35 + bk * 0.65) continue;
+          const rr = (0.14 + 0.42 * bk) * (0.7 + h * 0.6) * (b.d >= 4 ? 1.1 : 0.85);
+          g.globalAlpha = 0.4 + 0.6 * fade; g.fillStyle = bk < 0.4 ? '#9fcf5a' : h < 0.5 ? '#5bb33c' : '#86d65e';
+          g.beginPath(); g.ellipse(X(bx + (h - 0.5) * 0.3), Y(by - rr * 0.4), rr * P, rr * 0.7 * P, h * 3, 0, 7); g.fill();
+          if (bk > 0.4 && h < 0.3) { g.fillStyle = '#c2ef84'; g.beginPath(); g.ellipse(X(bx + 0.2), Y(by - rr * 0.8), rr * 0.5 * P, rr * 0.3 * P, -0.5, 0, 7); g.fill(); } } }
+      g.globalAlpha = 1;
+    }
+    if (TREE_SP[t.sp] && TREE_SP[t.sp].jungle) drawLianas(g, t, X, Y, P);
+    if (t.vr === 'willow') drawWillow(g, t, X, Y, P, pal, f);
+    // round, sun-lit volume over the whole crown and each clump
+    crownVolume(g, t.blobs.map(b => [X(b.x), Y(b.y), b.rx * P, b.ry * P]), LC);
+    // little leaf shapes on the sunny edge
+    g.fillStyle = mixHex('#a8e07a', '#ffd56a', ak / 6);
+    const sunX = isNightCode(LC) ? 0 : LC * 0.35;
+    for (const [lx, ly] of leaves) if (!isNightCode(LC) && hash(Math.floor(lx * 5), Math.floor(ly * 5), 6) > 0.86) { g.beginPath(); g.ellipse(X(lx + sunX), Y(ly - 0.5), P * 0.35, P * 0.16, hash(lx, ly, 3) * 3, 0, 7); g.fill(); }
+  }
+  nightTint(g, cv.width, cv.height, LC);
+  sp = { cv, x0, y0, x1, y1, P, used: performance.now() };
+  treeSpr.set(key, sp); treeLast.set(t.g, sp); if (treeLast.size > 400) treeLast.clear();
+  if (treeSpr.size > (P > 12 ? 8 : 22)) { let old = null; for (const [k, v] of treeSpr) if (!old || v.used < treeSpr.get(old).used) old = k; treeSpr.delete(old); }
+  return sp;
+}
+// a pine: tiers of needles, darker underneath, snow on top in winter
+function drawPine(g, t, X, Y, P, sea, stg) {
+  const col = stg === 'sick' ? ['#4d4a1c', '#6e6a28', '#8f8a3a'] : t.vr === 'fir' ? ['#0e2e22', '#174431', '#285f43'] : ['#173f26', '#245a33', '#3a7a46'], rnd = k => hash(Math.floor(t.g * 2), k, 777);
+  const tiers = [...t.blobs].sort((a, b) => b.y - a.y), yLo = tiers.length ? tiers[0].y : 0, yHi = tiers.length ? tiers[tiers.length - 1].y : 0;
+  for (const b of tiers) {
+    // a full conifer silhouette: broad skirts at the bottom tapering to a narrow spire (the old tiers were barely wider than the trunk)
+    const low = yLo === yHi ? 1 : (b.y - yHi) / (yLo - yHi), base = b.y + b.ry * 0.6, top = b.y - b.ry * 1.5, w = b.rx * (t.vr === 'fir' ? 1.35 + low * 0.75 : 1.5 + low * 0.9), n = Math.max(5, Math.round(w * 1.6));
+    const shape = () => { g.beginPath(); g.moveTo(X(t.cx), Y(top)); g.quadraticCurveTo(X(t.cx + w * 0.55), Y(b.y - b.ry * 0.2), X(t.cx + w), Y(base));
+      for (let i = n; i >= 0; i--) { const xx = t.cx - w + (2 * w) * i / n, dip = i % 2 ? 0.35 : 0; g.lineTo(X(xx), Y(base - dip * b.ry)); }
+      g.quadraticCurveTo(X(t.cx - w * 0.55), Y(b.y - b.ry * 0.2), X(t.cx), Y(top)); g.closePath(); };
+    g.fillStyle = col[0]; shape(); g.fill();
+    g.save(); shape(); g.clip();
+    g.fillStyle = col[1]; g.beginPath(); g.ellipse(X(t.cx - w * 0.25), Y(b.y - b.ry * 0.3), w * 0.7 * P, b.ry * 0.9 * P, -0.2, 0, 7); g.fill();
+    g.strokeStyle = col[2]; g.lineWidth = Math.max(1, P * 0.08);
+    for (let i = 0; i < n * 3; i++) { const xx = t.cx + (rnd(i + b.tier * 50) - 0.5) * 2 * w, yy = top + (base - top) * (0.3 + rnd(i + b.tier * 50 + 20) * 0.7); g.beginPath(); g.moveTo(X(xx), Y(yy)); g.lineTo(X(xx + (xx > t.cx ? 0.5 : -0.5)), Y(yy + 0.35)); g.stroke(); }
+    if (snowK() > 0.05) { g.fillStyle = `rgba(246,249,255,${(0.95 * snowK()).toFixed(2)})`; g.beginPath(); g.ellipse(X(t.cx), Y(b.y - b.ry * 0.55), w * 0.75 * P, b.ry * 0.45 * P, 0, Math.PI, 0); g.fill(); }
+    g.restore();
+  }
+}
+// a clump of pointed leaves around a point, added to the current path (filled later in one go)
+function leafClump(g, cx, cy, r, seed, n = 4) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + hash(seed, i, 51) * 1.2, len = r * (0.85 + hash(seed, i, 52) * 0.4), w = len * 0.42, ca = Math.cos(a), sa = Math.sin(a);
+    const bx = cx + ca * r * 0.15, by = cy + sa * r * 0.15, tx = bx + ca * len, ty = by + sa * len, nx = -sa * w, ny = ca * w;
+    g.moveTo(bx, by); g.quadraticCurveTo(bx + ca * len * 0.5 + nx, by + sa * len * 0.5 + ny, tx, ty); g.quadraticCurveTo(bx + ca * len * 0.5 - nx, by + sa * len * 0.5 - ny, bx, by);
+  }
+  g.moveTo(cx + r * 0.45, cy); g.arc(cx, cy, r * 0.45, 0, TAU);
+}
+// bark texture shared by limbs: streaky browns that match the trunk
+let barkPat = null;
+function barkPattern(g) {
+  if (barkPat) return barkPat;
+  const c = document.createElement('canvas'); c.width = 48; c.height = 48; const b = c.getContext('2d');
+  b.fillStyle = '#74492a'; b.fillRect(0, 0, 48, 48);
+  for (let i = 0; i < 140; i++) { const x = hash(i, 1, 91) * 48, y = hash(i, 2, 91) * 48, l = 4 + hash(i, 3, 91) * 12, k = hash(i, 4, 91);
+    b.strokeStyle = k < 0.5 ? 'rgba(40,20,8,.35)' : 'rgba(170,120,75,.25)'; b.lineWidth = 1 + hash(i, 5, 91) * 1.5; b.beginPath(); b.moveTo(x, y); b.lineTo(x + (hash(i, 6, 91) - 0.5) * 2, y + l); b.stroke(); }
+  barkPat = g.createPattern(c, 'repeat'); return barkPat;
+}
+// tapering, curving branches with bark like the trunk; snow lying along the tops in winter
+function drawSkel(g, t, X, Y, P, sea, bare, maxD = 9) {
+  const segs = t.skel.filter(b => (bare || b.d <= 1) && b.d <= maxD);
+  const quad = (p, b, w0, w1, off0 = 0, off1 = 0) => {
+    const dx = b.x1 - b.x0, dy = b.y1 - b.y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    p.moveTo(X(b.x0 + nx * (w0 + off0)), Y(b.y0 + ny * (w0 + off0))); p.lineTo(X(b.x1 + nx * (w1 + off1)), Y(b.y1 + ny * (w1 + off1)));
+    p.lineTo(X(b.x1 - nx * (w1 - off1)), Y(b.y1 - ny * (w1 - off1))); p.lineTo(X(b.x0 - nx * (w0 - off0)), Y(b.y0 - ny * (w0 - off0))); p.closePath();
+  };
+  // body: one shape with round joints, filled with bark
+  const body = new Path2D(), joints = new Path2D();
+  for (const b of segs) { const w0 = Math.max(b.w0, 0.45 / P), w1 = Math.max(b.w1, 0.45 / P); quad(body, b, w0, w1); joints.moveTo(X(b.x1) + w1 * P, Y(b.y1)); joints.arc(X(b.x1), Y(b.y1), w1 * P, 0, TAU); joints.moveTo(X(b.x0) + w0 * P, Y(b.y0)); joints.arc(X(b.x0), Y(b.y0), w0 * P, 0, TAU); }
+  g.fillStyle = t.vr === 'beech' ? '#7d7464' : t.vr === 'aspen' ? '#c9cebb' : t.sp === 'birch' ? '#e6e0d4' : t.sp === 'pine' ? '#6b3a20' : '#6e4627'; g.fill(body); g.fill(joints);
+  if (t.sp !== 'birch' && t.vr !== 'beech') { g.save(); g.globalAlpha = 0.85; g.fillStyle = barkPattern(g); g.fill(body); g.fill(joints); g.restore(); }
+  else if (t.vr === 'beech') { g.save(); g.globalAlpha = 0.18; g.fillStyle = barkPattern(g); g.fill(body); g.fill(joints); g.restore(); }
+  // shading: sunlit on the upper-left side, shadow underneath, like the trunk's gradient
+  const lit = new Path2D(), shade = new Path2D();
+  for (const b of segs) {
+    if (b.w0 < 0.12) continue;
+    const dx = b.x1 - b.x0, dy = b.y1 - b.y0, l = Math.hypot(dx, dy) || 1; let nx = -dy / l, ny = dx / l;
+    const up = (nx * -0.6 + ny * -0.8) > 0 ? 1 : -1;      // which side faces the light
+    quad(lit, b, b.w0 * 0.35, b.w1 * 0.35, up * b.w0 * 0.45, up * b.w1 * 0.45);
+    quad(shade, b, b.w0 * 0.3, b.w1 * 0.3, -up * b.w0 * 0.62, -up * b.w1 * 0.62);
+  }
+  g.fillStyle = 'rgba(190,140,95,.22)'; g.fill(lit);
+  g.fillStyle = 'rgba(25,12,4,.28)'; g.fill(shade);
+  // bark furrows running along the thick limbs, continuing the trunk's
+  g.strokeStyle = 'rgba(30,15,5,.35)'; g.lineWidth = Math.max(1, P * 0.14); g.lineCap = 'round';
+  const fur = new Path2D();
+  for (const b of segs) { if (b.w0 < 0.45) continue; const dx = b.x1 - b.x0, dy = b.y1 - b.y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    for (const u of [-0.5, 0, 0.5]) { fur.moveTo(X(b.x0 + nx * b.w0 * u), Y(b.y0 + ny * b.w0 * u)); fur.lineTo(X(b.x1 + nx * b.w1 * u), Y(b.y1 + ny * b.w1 * u)); } }
+  g.stroke(fur);
+  const snowA = snowK(); if (snowA < 0.05) return;
+  // snow: one soft, continuous ridge along the top of each branch (round ends merge into a smooth line)
+  const ridge = (alpha, grow, col) => {
+    g.strokeStyle = col; g.lineCap = 'round'; g.globalAlpha = alpha;
+    for (const b of segs) {
+      if (b.w0 < 0.08) continue;
+      const dx = b.x1 - b.x0, dy = b.y1 - b.y0, l = Math.hypot(dx, dy) || 1, steep = Math.abs(dy / l);
+      if (steep > 0.9) continue;
+      let nx = -dy / l, ny = dx / l; if (ny > 0) { nx = -nx; ny = -ny; }
+      const th = (Math.min(0.5, b.w0 * 0.9 + 0.08) * (1 - steep * 0.8) + grow);
+      g.lineWidth = Math.max(1, th * P);
+      const o0 = b.w0 * 0.75, o1 = b.w1 * 0.75;
+      g.beginPath(); g.moveTo(X(b.x0 + nx * o0), Y(b.y0 + ny * o0)); g.lineTo(X(b.x1 + nx * o1), Y(b.y1 + ny * o1)); g.stroke();
+    }
+    g.globalAlpha = 1;
+  };
+  ridge(0.5 * snowA, 0.08, '#b9c6dc');      // soft blue edge
+  ridge(snowA, 0, '#f6f9ff');           // the snow itself
+}
+function drawTrees(tx0, tx1) {
+  const z = cam.z, sea = season(), P = treePX();
+  // the smaller in-between trees are drawn first, so the big ones stand in front
+  const slots = treeSlots(tx0 + 10, tx1 - 10).sort((a, b) => (b % 1) - (a % 1));
+  for (const g of slots) {
+    const t = treeInfo(g); if (!t) continue;
+    const stg = treeStage(t);
+    if (stg === 'log' || stg === 'gone') { const nt = nextTree(g, treeSt(g)); if (nt) { const sp = treeSprite(nt, sea, P); ctx.drawImage(sp.cv, wsx(sp.x0), wsy(sp.y0), (sp.x1 - sp.x0) * z, (sp.y1 - sp.y0) * z); } continue; }
+    const sp = treeSprite(t, sea, P);
+    if (stg === 'falling' && S.fall && S.fall.g === t.g) { drawFall(t, sp, z); continue; }
+    if (wsx(sp.x1) < 0 || wsx(sp.x0) > CW) continue;
+    ctx.drawImage(sp.cv, wsx(sp.x0), wsy(sp.y0), (sp.x1 - sp.x0) * z, (sp.y1 - sp.y0) * z);
+    if (sea === 2) { const f = leafF(t); if (f > 0 && f < 1) drawFallingLeaves(t, z); }
+  }
+}
+const LITTER_COL = ['#b5531c', '#d9782a', '#8a5a2b', '#a8471c', '#c99a3a', '#6d4a2a'];
+function drawFallingLeaves(t, z) {
+  for (let i = 0; i < 26; i++) {
+    const p = (S.t * (0.05 + hash(t.g, i, 3) * 0.04) + hash(t.g, i, 4)) % 1;
+    const x = t.cx + (hash(t.g, i, 5) - 0.5) * t.rx * 2 + Math.sin(S.t * 1.3 + i) * 1.4, y = t.cy + p * (t.s - t.cy);
+    const sx = wsx(x), sy = wsy(y); if (sx < -20 || sx > CW + 20) continue;
+    { const wt = waterTopAt(Math.floor(x)); if (wt !== null && y > wt) continue; }
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(S.t * 2 + i); ctx.fillStyle = LITTER_COL[i % 6];
+    ctx.beginPath(); ctx.ellipse(0, 0, z * 0.45, z * 0.2, 0, 0, TAU); ctx.fill(); ctx.restore();
+  }
+}
+function drawLitter(tx0, tx1) {
+  if (!S.litter || !S.litter.size) return;
+  const z = cam.z;
+  for (const [x, a] of S.litter) {
+    if (x < tx0 - 1 || x > tx1 + 1 || a < 0.04) continue;
+    let y = surf(x) - 20; while (y < surf(x) + 4 && !SOLID[getT(x, y)]) y++;
+    if (getT(x, y - 1) !== T.AIR) continue;
+    const n = Math.min(10, Math.ceil(a * 7)), brown = clamp(1 - a, 0, 1);
+    for (let i = 0; i < n; i++) {
+      const lx = wsx(x + hash(x, i, 21) * 1.1), ly = wsy(y) + z * 0.08 - (i / n) * a * z * 0.35, c = hash(x, i, 22) < brown * 0.6 ? '#6d4a2a' : LITTER_COL[Math.floor(hash(x, i, 23) * 6)];
+      ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(lx, ly, z * 0.34, z * 0.13, (hash(x, i, 24) - 0.5) * 0.9, 0, TAU); ctx.fill(); if (z > 10) { ctx.strokeStyle = 'rgba(60,30,10,.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx - z * 0.28, ly); ctx.lineTo(lx + z * 0.28, ly); ctx.stroke(); }
+    }
+  }
+}
+// ---------- ant hills: one grainy heap per entrance, following the ground ----------
+let soilPat = null;
+function soilPattern() {
+  if (soilPat) return soilPat;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), img = g.createImageData(128, 128), d = new Uint32Array(img.data.buffer), col = [0, 0, 0];
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+    texColor(T.DIRT, x, y, col);
+    const k = 1.14; // sun-dried soil is a little lighter
+    d[y * 128 + x] = (255 << 24) | (clamp(col[2] * k | 0, 0, 255) << 16) | (clamp(col[1] * k | 0, 0, 255) << 8) | clamp(col[0] * k | 0, 0, 255);
+  }
+  g.putImageData(img, 0, 0);
+  soilPat = ctx.createPattern(c, 'repeat');
+  return soilPat;
+}
+function moundClusters() {
+  const xs = Object.keys(S.mounds).map(Number).sort((a, b) => a - b), out = [];
+  for (const x of xs) {
+    const n = S.mounds[x], last = out[out.length - 1];
+    if (last && x - last.x1 <= 5) { last.n += n; last.sx += x * n; last.x1 = x; }
+    else out.push({ n, sx: x * n, x0: x, x1: x });
+  }
+  for (const m of out) {
+    m.cx = m.sx / m.n;
+    m.ex = null;
+    for (let d = 0; d <= 7 && m.ex === null; d++) for (const x of [Math.round(m.cx) + d, Math.round(m.cx) - d]) {
+      const t = getT(x, surf(x)); if (t === T.AIR || t === T.WATER) { m.ex = x; break; }
+    }
+  }
+  return out;
+}
+function drawMounds(tx0, tx1) {
+  const z = cam.z, pat = soilPattern();
+  pat.setTransform(new DOMMatrix([z / 16, 0, 0, z / 16, wsx(0), wsy(0)]));
+  const surfAt = X => { const i = Math.floor(X - 0.5), t = X - 0.5 - i; return surf(i) * (1 - t) + surf(i + 1) * t; };
+  for (const m of moundClusters()) {
+    const h = Math.min(3.4, 0.5 + Math.sqrt(m.n) * 0.3), w = h * 2.6 + 1.2;
+    if (m.cx + w < tx0 - 2 || m.cx - w > tx1 + 2) continue;
+    const ex = m.ex !== null ? m.ex + 0.5 : null;
+    const heap = X => {
+      const u = (X - m.cx) / w; let hh = Math.abs(u) < 1 ? h * (0.5 + 0.5 * Math.cos(Math.PI * u)) : 0;
+      if (ex !== null) { const c = Math.abs(X - ex); if (c < 1.8) hh *= 0.05 + 0.95 * sstep(0.35, 1.8, c); }
+      return hh;
+    };
+    const step = 0.2, top = [];
+    for (let X = m.cx - w; X <= m.cx + w + 1e-6; X += step) top.push([X, surfAt(X) - heap(X)]);
+    ctx.beginPath();
+    top.forEach(([X, Y], i) => i ? ctx.lineTo(wsx(X), wsy(Y)) : ctx.moveTo(wsx(X), wsy(Y)));
+    for (let i = top.length - 1; i >= 0; i--) ctx.lineTo(wsx(top[i][0]), wsy(surfAt(top[i][0]) + 0.35));
+    ctx.closePath();
+    ctx.fillStyle = pat; ctx.fill();
+    // soft light from above, shade at the base
+    const lg = ctx.createLinearGradient(0, wsy(surfAt(m.cx) - h), 0, wsy(surfAt(m.cx) + 0.3));
+    lg.addColorStop(0, 'rgba(255,230,190,.18)'); lg.addColorStop(1, 'rgba(40,20,5,.22)');
+    ctx.fillStyle = lg; ctx.fill();
+    // a few loose grains rolling down the sides
+    if (z > 9) for (let i = 0; i < Math.min(40, m.n); i++) {
+      const X = m.cx + (hash(m.x0, i, 5) * 2 - 1) * w * 0.95, Y = surfAt(X) - heap(X) - 0.04;
+      ctx.fillStyle = ['#7d4f2a', '#c08a58', '#a87b52'][i % 3]; ctx.beginPath(); ctx.arc(wsx(X), wsy(Y), z * (0.05 + hash(m.x0, i, 7) * 0.05), 0, 7); ctx.fill();
+    }
+    // the entrance hole at the bottom of the crater
+    if (ex !== null) {
+      const Y = surfAt(ex) - heap(ex);
+      ctx.fillStyle = '#2a1a0e'; ctx.beginPath(); ctx.ellipse(wsx(ex), wsy(Y + 0.05), z * 0.5, z * 0.2, 0, 0, 7); ctx.fill();
+    }
+  }
+}
+
+// a palm: a ringed trunk and a fan of arching fronds
+function drawPalm(g, t, X, Y, P) {
+  const rnd = k => hash(Math.floor(t.g * 4), k, 881), top = t.s - t.fork, cx = t.cx;
+  g.strokeStyle = 'rgba(40,24,10,.45)'; g.lineWidth = Math.max(1, P * 0.12); // leaf scars ringing the trunk
+  for (let up = 1; up < t.fork - 0.5; up += 0.9) { const hw = trunkHalf(t, up); g.beginPath(); g.moveTo(X(cx - hw), Y(t.s - up)); g.quadraticCurveTo(X(cx), Y(t.s - up + 0.25), X(cx + hw), Y(t.s - up)); g.stroke(); }
+  for (let k = 0; k < 3; k++) { g.fillStyle = k % 2 ? '#5a3a1a' : '#6e4a22'; g.beginPath(); g.arc(X(cx + (k - 1) * 0.45), Y(top + 0.6), P * 0.42, 0, TAU); g.fill(); } // coconuts
+  const n = 9 + Math.floor(rnd(1) * 4);
+  for (let i = 0; i < n; i++) { // fronds: a stem arching out and down, leaflets along both sides
+    const a = -Math.PI / 2 + (i / (n - 1) - 0.5) * 3.4 + (rnd(10 + i) - 0.5) * 0.25, len = t.rx * (0.75 + rnd(30 + i) * 0.35), droop = 0.45 + Math.abs(Math.cos(a)) * 0.55;
+    const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push([cx + Math.cos(a) * len * u, top + Math.sin(a) * len * u + droop * len * u * u * 0.6]); }
+    g.strokeStyle = '#4a6a24'; g.lineWidth = Math.max(1, P * 0.14); g.beginPath(); pts.forEach(([x, y], k) => k ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke();
+    g.fillStyle = i % 3 === 0 ? '#1f6a2c' : i % 3 === 1 ? '#2e8a38' : '#3f9e44';
+    for (let k = 1; k < 10; k++) { const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, ll = (1 - k / 11) * 1.6 + 0.4;
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(x0), Y(y0)); g.quadraticCurveTo(X(x0 + nx * s * ll * 0.5 + dx * 0.3), Y(y0 + ny * s * ll * 0.5 + dy * 0.3 + 0.2), X(x0 + nx * s * ll * 0.35 + dx * 0.9), Y(y0 + ny * s * ll * 0.35 + 0.7)); g.lineTo(X(x0 + dx * 0.4), Y(y0 + dy * 0.4)); g.closePath(); g.fill(); } }
+  }
+}
+// lianas and vines hanging from a jungle crown
+function drawLianas(g, t, X, Y, P) {
+  const rnd = k => hash(Math.floor(t.g * 4), k, 883), n = 5 + Math.floor(rnd(1) * 5);
+  for (let i = 0; i < n; i++) {
+    const x0 = t.cx + (rnd(10 + i) - 0.5) * t.rx * 1.6, y0 = t.cy + t.ry * (0.4 + rnd(20 + i) * 0.5), len = t.H * (0.18 + rnd(30 + i) * 0.35), sw = (rnd(40 + i) - 0.5) * 3;
+    g.strokeStyle = rnd(50 + i) < 0.5 ? '#3f5a22' : '#58702c'; g.lineWidth = Math.max(1, P * (0.1 + rnd(60 + i) * 0.1));
+    g.beginPath(); g.moveTo(X(x0), Y(y0)); g.bezierCurveTo(X(x0 + sw), Y(y0 + len * 0.4), X(x0 - sw * 0.6), Y(y0 + len * 0.75), X(x0 + sw * 0.3), Y(y0 + len)); g.stroke();
+    g.fillStyle = '#3f8a34';
+    for (let k = 1; k < 8; k++) { const u = k / 8, xx = x0 + sw * (3 * u * (1 - u) * (1 - u) - 1.8 * u * u * (1 - u) + 0.3 * u * u * u), yy = y0 + len * u; if (rnd(70 + i * 9 + k) < 0.4) continue;
+      g.beginPath(); g.ellipse(X(xx + (k % 2 ? 0.3 : -0.3)), Y(yy), P * 0.35, P * 0.18, k % 2 ? 0.6 : -0.6, 0, TAU); g.fill(); }
+  }
+}
+
+// a willow: long, thin leafy strands hanging from the crown in a soft curtain
+function drawWillow(g, t, X, Y, P, pal, f) {
+  const rnd = k => hash(Math.floor(t.g * 4), k, 885), n = Math.round(26 * f);
+  for (let i = 0; i < n; i++) {
+    const x0 = t.cx + (rnd(10 + i) - 0.5) * t.rx * 1.9, y0 = t.cy + t.ry * (0.1 + rnd(20 + i) * 0.6), len = t.H * (0.25 + rnd(30 + i) * 0.3), sw = (rnd(40 + i) - 0.5) * 1.2;
+    g.strokeStyle = pal[1 + (i % 3)]; g.lineWidth = Math.max(1, P * 0.12);
+    g.beginPath(); g.moveTo(X(x0), Y(y0)); g.quadraticCurveTo(X(x0 + sw), Y(y0 + len * 0.6), X(x0 + sw * 0.4), Y(y0 + len)); g.stroke();
+    g.fillStyle = pal[2 + (i % 2)];
+    for (let k = 1; k < 9; k++) { const u = k / 9, xx = x0 + sw * 2 * u * (1 - u) + sw * 0.4 * u * u, yy = y0 + len * u;
+      g.beginPath(); g.ellipse(X(xx + (k % 2 ? 0.22 : -0.22)), Y(yy), P * 0.3, P * 0.12, k % 2 ? 1.2 : -1.2, 0, TAU); g.fill(); }
+  }
+}
