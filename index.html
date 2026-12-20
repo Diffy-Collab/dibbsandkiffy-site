@@ -79,6 +79,13 @@ nav ul a:hover{color:var(--gold)}
 .contact dd{margin:0}
 footer{background:var(--deep);padding:26px max(5vw,16px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--soft);font-size:15px}
 footer a{color:var(--soft)}
+.lab-shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:clamp(28px,4vw,48px)}
+.lab-shots figure{margin:0;border-radius:16px;overflow:hidden;border:3px solid #3b2560;box-shadow:0 20px 40px -24px #000;background:#0c0618}
+.lab-shots figure:first-child{grid-column:1/-1}
+.lab-shots img{width:100%;height:auto;display:block}
+.lab-shots figcaption{padding:8px 14px 10px;font-size:14px;color:var(--soft);background:#1a0f2e}
+.lab .btns{margin-top:22px}
+@media (max-width:760px){.lab-shots{grid-template-columns:minmax(0,1fr)}}
 .uf{background:linear-gradient(180deg,#24123f 0%,#2a1a14 18%,#1c120c 100%);position:relative}
 .uf-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end;margin-bottom:28px}
 .uf-head p{margin:0;color:#e9d9c4}
@@ -154,7 +161,15 @@ footer a{color:var(--soft)}
     <li><b>No ads, ever</b>And no accounts or logins.</li>
     <li><b>Nothing collected</b>Progress stays on your device. <a href="privacy.html">Privacy policy</a></li>
    </ul>
+   <div class="btns"><a class="btn p" href="diffy-lab-trial/">Try the free preview</a></div>
   </div>
+ </div>
+ <div class="wrap lab-shots">
+  <figure><img src="img/diffy-lab-light.webp" width="1400" height="788" alt="The Light lab: two lasers shine through a lens and a prism, splitting white light into a rainbow" loading="lazy"><figcaption>Light: aim lasers through lenses and prisms and split white light into a rainbow.</figcaption></figure>
+  <figure><img src="img/diffy-lab-molecules.webp" width="900" height="506" alt="The Molecules lab: hydrogen and oxygen atoms joined into a water molecule, with the element tray below" loading="lazy"><figcaption>Molecules: snap atoms together into real molecules.</figcaption></figure>
+  <figure><img src="img/diffy-lab-sound.webp" width="900" height="506" alt="The Sound lab: orange and blue sound waves spread across a room from a speaker, with a wave graph" loading="lazy"><figcaption>Sound: watch sound waves spread and bounce.</figcaption></figure>
+  <figure><img src="img/diffy-lab-gravity.webp" width="900" height="506" alt="The Gravity lab: a ramp, a pendulum and balls ready to drop on Earth" loading="lazy"><figcaption>Gravity: drop, roll and launch things on different worlds.</figcaption></figure>
+  <figure><img src="img/diffy-lab-electricity.webp" width="900" height="506" alt="The Electricity lab: a battery, resistor and LED wired in a working circuit" loading="lazy"><figcaption>Electricity: wire circuits that really work.</figcaption></figure>
  </div>
 </section>
 
