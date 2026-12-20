@@ -558,6 +558,8 @@ function queenBrain(a) {
     let best = null; for (const k of area) { const y = KY(k), x = KX(k); if (Math.abs(x - S.home.x) <= 14 && y >= surf(x) + 1 && (!best || y > KY(best))) best = k; } // only near home, never a rival's nest
     if (best && best !== K(a.x, a.y) && goTo(a, (x, y, k) => k === best, null, 3000)) { a.goal = 'Seeking a safe spot underground'; return; }
   }
+  // she rests on a floor, never clinging to a ceiling or wall: in the royal chamber, on its floor near the middle
+  if (S.site !== 'pick' && S.site !== 'scout' && a.y >= surf(a.x)) { if (queenSettle(a, qroom)) return; }
   // lay eggs
   a.goal = 'Laying eggs';
   if (a.layT0 === undefined) a.layT0 = S.t;
@@ -580,6 +582,21 @@ function queenBrain(a) {
     }
   }
   a.act = { t: 1.5 };
+}
+function queenSettle(a, qroom) {
+  const onFloor = SOLID[getT(a.x, a.y + 1)], inRoom = qroom && roomOf(K(a.x, a.y)) === 'queen';
+  if (onFloor && (!qroom || inRoom) && (a.qSpot === K(a.x, a.y) || !qroom)) return false;
+  if (a.qNext && S.t < a.qNext) return false; a.qNext = S.t + 4;
+  const area = bfsArea(a.x, a.y, 900, false); let cx = 0, n = 0;
+  if (qroom) for (const k of area) if (roomOf(k) === 'queen') { cx += KX(k); n++; }
+  cx = n ? cx / n : a.x;
+  let best = null, bs = 1e9;
+  for (const k of area) { const x = KX(k), y = KY(k); if (!SOLID[getT(x, y + 1)] || getT(x, y) !== T.AIR) continue; if (qroom ? roomOf(k) !== 'queen' : (Math.abs(x - a.x) > 6 || Math.abs(y - a.y) > 4)) continue;
+    const s = Math.abs(x - cx) * (qroom ? 1 : 0.5) + Math.abs(y - a.y) * (qroom ? 0.05 : 1) + (S.brood.some(b => b.x === x && b.y === y) ? 0.3 : 0); if (s < bs) { bs = s; best = k; } }
+  if (!best) return false;
+  a.qSpot = best; if (best === K(a.x, a.y)) return false;
+  if (goTo(a, (x, y, k) => k === best, null, 3000)) { a.goal = qroom ? 'Settling in the royal chamber' : 'Finding solid ground'; return true; }
+  return false;
 }
 function alateBrain(a) {
   if (a.flying) return;
