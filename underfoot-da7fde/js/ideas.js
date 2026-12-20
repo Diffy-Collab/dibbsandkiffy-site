@@ -282,7 +282,8 @@ function drawDayDial() {
   let cv2 = $('cardArt'); if (!cv2) { cv2 = document.createElement('canvas'); cv2.id = 'cardArt'; ck.prepend(cv2); const dd = $('dayDial'); if (dd) dd.style.display = 'none'; }
   const dpr = Math.min(2, window.devicePixelRatio || 1), W = ck.clientWidth, H = ck.clientHeight; if (!W || !H) return;
   if (cv2.width !== Math.round(W * dpr) || cv2.height !== Math.round(H * dpr)) { cv2.width = Math.round(W * dpr); cv2.height = Math.round(H * dpr); }
-  const g = cv2.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (!CARD.base) CARD.base = document.createElement('canvas'); if (CARD.base.width !== cv2.width || CARD.base.height !== cv2.height) { CARD.base.width = cv2.width; CARD.base.height = cv2.height; }
+  const g = CARD.base.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   const t = tod(), nk = nightK(), dk = duskK(), se = season(), hz = H * 0.58;
   const key = se + '|' + W + '|' + H + '|' + dpr; if (CARD.key !== key) { CARD.key = key; CARD.land = cardLand(se, W, H, dpr); CARD.tint = document.createElement('canvas'); CARD.tint.width = CARD.land.width; CARD.tint.height = CARD.land.height; }
   // sky
@@ -303,27 +304,38 @@ function drawDayDial() {
     g.save(); g.beginPath(); g.arc(bx + br * (0.75 + ph * 0.9) * (ph < 0.5 ? 1 : -1), by - br * 0.1, br * 0.86, 0, 7); g.clip(); g.fillStyle = sky; g.fillRect(bx - br * 2, by - br * 2, br * 4, br * 4); g.fillStyle = gl2; g.fillRect(bx - br * 2, by - br * 2, br * 4, br * 4); g.restore(); }
   // clouds drift
   g.fillStyle = `rgba(255,255,255,${(0.8 - nk * 0.6).toFixed(2)})`; for (let i = 0; i < 4; i++) { const cx = ((hash(i, 4, 61) * W + S.t * (1.5 + i)) % (W + 80)) - 40, cy = hz * (0.15 + hash(i, 5, 61) * 0.35), s = H * (0.045 + hash(i, 6, 61) * 0.035); for (const [ox, oy, r] of [[0, 0, 1], [1.1, 0.25, 0.8], [-1.1, 0.3, 0.75], [0.4, -0.45, 0.7], [-0.4, -0.3, 0.6]]) { g.beginPath(); g.arc(cx + ox * s, cy + oy * s, r * s, 0, 7); g.fill(); } }
-  // birds by day in spring and summer
-  if (day && se < 2 && !S.rain) { g.strokeStyle = 'rgba(40,40,60,.7)'; g.lineWidth = 0.9; for (let i = 0; i < 3; i++) { const x = ((S.t * (6 + i) + i * 70) % (W + 40)) - 20, y = hz * (0.3 + i * 0.12) + Math.sin(S.t * 2 + i) * 2, w = 2.6, fl = Math.sin(S.t * 9 + i) * 1.2; g.beginPath(); g.moveTo(x - w, y - fl); g.quadraticCurveTo(x - w / 2, y - 1.5, x, y); g.quadraticCurveTo(x + w / 2, y - 1.5, x + w, y - fl); g.stroke(); } }
   // the land, tinted for the time of day
   const tg = CARD.tint.getContext('2d'); tg.globalCompositeOperation = 'copy'; tg.drawImage(CARD.land, 0, 0); tg.globalCompositeOperation = 'source-atop';
   if (nk > 0.01) { tg.fillStyle = `rgba(14,20,48,${(nk * 0.62).toFixed(3)})`; tg.fillRect(0, 0, CARD.tint.width, CARD.tint.height); }
   if (dk > 0.01) { tg.fillStyle = `rgba(255,140,70,${(dk * 0.16).toFixed(3)})`; tg.fillRect(0, 0, CARD.tint.width, CARD.tint.height); }
   g.drawImage(CARD.tint, 0, 0, W, H);
-  // little life: ants walking to the hill, butterflies, fireflies, falling leaves, snow and rain
-  const nearY = x => hz + H * 0.17 - Math.sin(x / W * 2.6 + 0.7) * H * 0.05;
-  if (!S.rain || !S.rain.snow) { g.fillStyle = nk > 0.6 ? 'rgba(30,20,12,.7)' : '#2a160a'; for (let i = 0; i < 5; i++) { const u = ((S.t * 0.025 + i * 0.2) % 1), x = W * (0.5 + 0.08 + u * 0.26), y = nearY(x) + 4 + Math.sin(u * 9) * 1; g.beginPath(); g.ellipse(x, y, 1.6, 0.9, 0, 0, 7); g.fill(); g.beginPath(); g.arc(x - 1.6, y - 0.2, 0.7, 0, 7); g.fill(); } }
-  if (se === 0 && day && !S.rain) for (let i = 0; i < 2; i++) { const x = W * (0.45 + i * 0.2) + Math.sin(S.t * 0.7 + i * 3) * W * 0.08, y = hz + Math.cos(S.t * 1.1 + i) * H * 0.06, fl = Math.abs(Math.sin(S.t * 12 + i)); g.fillStyle = i ? '#ffd23f' : '#ff8fb8'; g.beginPath(); g.ellipse(x - 1.2, y, 1.6 * fl + 0.3, 1.4, 0, 0, 7); g.ellipse(x + 1.2, y, 1.6 * fl + 0.3, 1.4, 0, 0, 7); g.fill(); }
-  if (se === 1 && nk > 0.4) for (let i = 0; i < 9; i++) { const x = W * (0.35 + hash(i, 60, 61) * 0.6) + Math.sin(S.t * 0.8 + i) * 6, y = hz + H * (0.05 + hash(i, 61, 61) * 0.25) + Math.cos(S.t + i * 2) * 3, a = 0.5 + 0.5 * Math.sin(S.t * 4 + i * 1.7); const fg = g.createRadialGradient(x, y, 0, x, y, 4); fg.addColorStop(0, `rgba(230,255,140,${a.toFixed(2)})`); fg.addColorStop(1, 'rgba(230,255,140,0)'); g.fillStyle = fg; g.fillRect(x - 4, y - 4, 8, 8); }
-  if (S.rain) { if (S.rain.snow || se === 3) { g.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 50; i++) { const x = (hash(i, 50, 61) * W + Math.sin(S.t + i) * 4) % W, y = (hash(i, 51, 61) * H + S.t * (8 + i % 5)) % H; g.beginPath(); g.arc(x, y, 0.6 + (i % 3) * 0.4, 0, 7); g.fill(); } }
-    else { g.strokeStyle = 'rgba(200,220,255,.45)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 50; i++) { const x = (hash(i, 52, 61) * W + S.t * 20) % W, y = (hash(i, 53, 61) * H + S.t * 90) % H; g.moveTo(x, y); g.lineTo(x - 2, y + 6); } g.stroke(); } }
-  else if (se === 2) { for (let i = 0; i < 7; i++) { g.fillStyle = ['#e8862a', '#c9462a', '#e6b23a'][i % 3]; const x = (hash(i, 54, 61) * W + S.t * 6) % W, y = (hash(i, 55, 61) * H * 0.6 + S.t * 5 + i * 9) % (H * 0.9); g.beginPath(); g.ellipse(x, y, 2, 1, S.t + i, 0, 7); g.fill(); } }
-  else if (se === 3) { g.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 18; i++) { const x = (hash(i, 56, 61) * W + Math.sin(S.t * 0.8 + i) * 3) % W, y = (hash(i, 57, 61) * H + S.t * (3 + i % 3)) % H; g.beginPath(); g.arc(x, y, 0.7, 0, 7); g.fill(); } }
-  // shade behind the words so they stay easy to read
-  const sh = g.createLinearGradient(0, 0, W * 0.72, 0); sh.addColorStop(0, 'rgba(20,12,6,.72)'); sh.addColorStop(0.55, 'rgba(20,12,6,.38)'); sh.addColorStop(1, 'rgba(20,12,6,0)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  CARD.p = { W, H, dpr, hz, nk, se, day, rain: S.rain ? (S.rain.snow ? 'snow' : 'rain') : '' }; cardFrame(true);
   const left = t < 0.55 ? (0.55 - t) : t < 0.78 ? 0 : 1 - t, secs = Math.round(left * DAY / Math.max(1, S.speed || 1));
   cv2.title = dayPhase(t) + (t < 0.55 ? ' · dusk in ' : t < 0.78 ? ' · night is falling' : ' · dawn in ') + (t >= 0.55 && t < 0.78 ? '' : secs >= 60 ? Math.floor(secs / 60) + 'm ' + (secs % 60) + 's' : secs + 's');
 }
+
+// the moving parts of the season card run smoothly (about 30 frames a second) over the painted scene
+let cardLast = 0;
+function cardFrame(force) {
+  const cv2 = $('cardArt'), P0 = CARD.p; if (!cv2 || !P0 || !CARD.base) return;
+  const now = performance.now(); if (!force && now - cardLast < 33) return; cardLast = now;
+  const { W, H, dpr, hz, nk, se, day, rain } = P0, T = now / 1000, g = cv2.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv2.width, cv2.height); g.drawImage(CARD.base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // birds by day in spring and summer
+  if (day && se < 2 && !rain) { g.strokeStyle = 'rgba(40,40,60,.7)'; g.lineWidth = 0.9; for (let i = 0; i < 3; i++) { const x = ((T * (6 + i) + i * 70) % (W + 40)) - 20, y = hz * (0.3 + i * 0.12) + Math.sin(T * 2 + i) * 2, w = 2.6, fl = Math.sin(T * 9 + i) * 1.2; g.beginPath(); g.moveTo(x - w, y - fl); g.quadraticCurveTo(x - w / 2, y - 1.5, x, y); g.quadraticCurveTo(x + w / 2, y - 1.5, x + w, y - fl); g.stroke(); } }
+  // little life: ants walking to the hill, butterflies, fireflies, falling leaves, snow and rain
+  const nearY = x => hz + H * 0.17 - Math.sin(x / W * 2.6 + 0.7) * H * 0.05;
+  if (!rain || !rain === 'snow') { g.fillStyle = nk > 0.6 ? 'rgba(30,20,12,.7)' : '#2a160a'; for (let i = 0; i < 5; i++) { const u = ((T * 0.025 + i * 0.2) % 1), x = W * (0.5 + 0.08 + u * 0.26), y = nearY(x) + 4 + Math.sin(u * 9) * 1; g.beginPath(); g.ellipse(x, y, 1.6, 0.9, 0, 0, 7); g.fill(); g.beginPath(); g.arc(x - 1.6, y - 0.2, 0.7, 0, 7); g.fill(); } }
+  if (se === 0 && day && !rain) for (let i = 0; i < 2; i++) { const x = W * (0.45 + i * 0.2) + Math.sin(T * 0.7 + i * 3) * W * 0.08, y = hz + Math.cos(T * 1.1 + i) * H * 0.06, fl = Math.abs(Math.sin(T * 12 + i)); g.fillStyle = i ? '#ffd23f' : '#ff8fb8'; g.beginPath(); g.ellipse(x - 1.2, y, 1.6 * fl + 0.3, 1.4, 0, 0, 7); g.ellipse(x + 1.2, y, 1.6 * fl + 0.3, 1.4, 0, 0, 7); g.fill(); }
+  if (se === 1 && nk > 0.4) for (let i = 0; i < 9; i++) { const x = W * (0.35 + hash(i, 60, 61) * 0.6) + Math.sin(T * 0.8 + i) * 6, y = hz + H * (0.05 + hash(i, 61, 61) * 0.25) + Math.cos(T + i * 2) * 3, a = 0.5 + 0.5 * Math.sin(T * 4 + i * 1.7); const fg = g.createRadialGradient(x, y, 0, x, y, 4); fg.addColorStop(0, `rgba(230,255,140,${a.toFixed(2)})`); fg.addColorStop(1, 'rgba(230,255,140,0)'); g.fillStyle = fg; g.fillRect(x - 4, y - 4, 8, 8); }
+  if (rain) { if (rain === 'snow' || se === 3) { g.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 50; i++) { const x = (hash(i, 50, 61) * W + Math.sin(T + i) * 4) % W, y = (hash(i, 51, 61) * H + T * (8 + i % 5)) % H; g.beginPath(); g.arc(x, y, 0.6 + (i % 3) * 0.4, 0, 7); g.fill(); } }
+    else { g.strokeStyle = 'rgba(200,220,255,.45)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 50; i++) { const x = (hash(i, 52, 61) * W + T * 20) % W, y = (hash(i, 53, 61) * H + T * 90) % H; g.moveTo(x, y); g.lineTo(x - 2, y + 6); } g.stroke(); } }
+  else if (se === 2) { for (let i = 0; i < 7; i++) { g.fillStyle = ['#e8862a', '#c9462a', '#e6b23a'][i % 3]; const x = (hash(i, 54, 61) * W + T * 6) % W, y = (hash(i, 55, 61) * H * 0.6 + T * 5 + i * 9) % (H * 0.9); g.beginPath(); g.ellipse(x, y, 2, 1, T + i, 0, 7); g.fill(); } }
+  else if (se === 3) { g.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 18; i++) { const x = (hash(i, 56, 61) * W + Math.sin(T * 0.8 + i) * 3) % W, y = (hash(i, 57, 61) * H + T * (3 + i % 3)) % H; g.beginPath(); g.arc(x, y, 0.7, 0, 7); g.fill(); } }
+  // shade behind the words so they stay easy to read
+  const sh = g.createLinearGradient(0, 0, W * 0.72, 0); sh.addColorStop(0, 'rgba(20,12,6,.72)'); sh.addColorStop(0.55, 'rgba(20,12,6,.38)'); sh.addColorStop(1, 'rgba(20,12,6,0)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+}
+(function cardLoop() { try { if (S && !S.demo && document.visibilityState !== 'hidden' && !$('hud').classList.contains('hidden')) cardFrame(); } catch (e) {} requestAnimationFrame(cardLoop); })();
 // ---------- overall colony score ----------
 function colonyScore() {
   const live = S.ants.filter(a => !a.dead && a.caste !== 'queen'), q = queen(), st = S.stats, food = (S.tot && S.tot.food) || 0;
