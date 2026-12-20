@@ -27,7 +27,58 @@ const GTEX = {};
       for (let y = -4; y <= h + 4; y += 6) { const x = x0 + Math.sin(y / h * 6.28 * 2 + wav) * 4; y < 0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); }
     const id = g.getImageData(0, 0, w, h), d = id.data; for (let p = 0; p < d.length; p += 4) { const n = (Math.random() - 0.5) * 14; d[p] += n; d[p + 1] += n; d[p + 2] += n; } g.putImageData(id, 0, 0);
   });
-  const r = document.documentElement.style; r.setProperty('--tex-wood', `url(${GTEX.wood})`); r.setProperty('--tex-paper', `url(${GTEX.paper})`); r.setProperty('--tex-bark', `url(${GTEX.bark})`);
+  // burnt, worn edges for parchment pages: a scorched fringe of uneven width, a charred rim, a few specks and scorch marks
+  GTEX.burn = (() => { const w = 600, h = 800, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), id = g.createImageData(w, h), d = id.data;
+    const nz = (x, y) => vn2(x / 38, y / 38, 717) * 0.65 + vn2(x / 11, y / 11, 718) * 0.35;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const e = Math.min(x, y, w - 1 - x, h - 1 - y), n = nz(x, y), reach = 10 + n * 34, i = (y * w + x) * 4;
+      if (e > reach + 46) continue;
+      let a = 0, r = 0, gg = 0, b = 0;
+      if (e < reach) { const k = 1 - e / reach; r = 40 - k * 25; gg = 20 - k * 12; b = 6; a = Math.min(1, 0.25 + k * k * 1.1); } // scorched: dark brown to charcoal at the very edge
+      else { const k = 1 - (e - reach) / 46; r = 120; gg = 70; b = 25; a = k * k * 0.32; } // a toasted stain fading inward
+      d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = Math.round(a * 255); }
+    g.putImageData(id, 0, 0);
+    // ember glow just inside the charred rim, in a few places
+    for (let i = 0; i < 6; i++) { const side = i % 4, u = hash(i, 1, 719); const x = side === 0 ? u * w : side === 1 ? w - 18 : side === 2 ? u * w : 18, y = side === 0 ? 18 : side === 1 ? u * h : side === 2 ? h - 18 : u * h;
+      const eg = g.createRadialGradient(x, y, 1, x, y, 26); eg.addColorStop(0, 'rgba(190,90,20,.22)'); eg.addColorStop(1, 'rgba(190,90,20,0)'); g.fillStyle = eg; g.fillRect(x - 26, y - 26, 52, 52); }
+    // a couple of scorch marks and a ring stain
+    for (let i = 0; i < 3; i++) { const x = 60 + hash(i, 2, 719) * (w - 120), y = 80 + hash(i, 3, 719) * (h - 160), r0 = 8 + hash(i, 4, 719) * 16; const sg = g.createRadialGradient(x, y, 1, x, y, r0); sg.addColorStop(0, 'rgba(70,35,10,.28)'); sg.addColorStop(0.6, 'rgba(110,60,20,.14)'); sg.addColorStop(1, 'rgba(110,60,20,0)'); g.fillStyle = sg; g.beginPath(); g.arc(x, y, r0, 0, 7); g.fill(); }
+    g.strokeStyle = 'rgba(120,75,30,.16)'; g.lineWidth = 3; g.beginPath(); g.arc(w * 0.82, h * 0.86, 34, 0.3, 5.9); g.stroke();
+    // ash specks near the edges
+    for (let i = 0; i < 160; i++) { const side = i % 4, u = hash(i, 5, 719), v = hash(i, 6, 719) * 60; const x = side === 0 ? u * w : side === 1 ? w - v : side === 2 ? u * w : v, y = side === 0 ? v : side === 1 ? u * h : side === 2 ? h - v : u * h;
+      g.fillStyle = `rgba(30,15,5,${(0.15 + hash(i, 7, 719) * 0.35).toFixed(2)})`; g.beginPath(); g.arc(x, y, 0.6 + hash(i, 8, 719) * 1.6, 0, 7); g.fill(); }
+    return c.toDataURL(); })();
+  // a see-through grain for interface panels: fine fibers, specks, a few scratches and scuffs; it sits over any panel color
+  GTEX.grain = (() => { const w = 300, h = 300, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), id = g.createImageData(w, h), d = id.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, v = vn2(x / 9, y / 9, 731) - 0.5, s = Math.random(); // soft mottling and specks, no streaks
+      if (v > 0) { d[i] = 255; d[i + 1] = 236; d[i + 2] = 200; d[i + 3] = Math.round(v * 16 + (s > 0.988 ? 26 : 0)); } else { d[i + 3] = Math.round(-v * 30 + (s < 0.01 ? 34 : 0)); } }
+    g.putImageData(id, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
+    const wrap = (f) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { g.save(); g.translate(ox, oy); f(); g.restore(); } };
+    // little ant colonies carved into the panel, like an ant-farm cross-section: a mound, a winding shaft, side tunnels to roomy chambers, eggs, ants on the move
+    const H = (a, b) => hash(a, b, 741);
+    const spots = [[0.2, 0.12], [0.7, 0.42], [0.25, 0.68]];
+    spots.forEach(([fx, fy], k) => { const cx = fx * w, top = fy * h, segs = [], rooms = [], shaft = [[cx, top]];
+      let x = cx, y = top; for (let s = 0; s < 4; s++) { const nx = x + (H(k, s) - 0.5) * 16, ny = y + 18 + H(k, 10 + s) * 6; segs.push([x, y, (x + nx) / 2 + (s % 2 ? 5 : -5), (y + ny) / 2, nx, ny]); x = nx; y = ny; shaft.push([x, y]); }
+      for (let s = 1; s < shaft.length; s++) { const [sx, sy] = shaft[s], side = (s + k) % 2 ? 1 : -1, l = 20 + H(k, 20 + s) * 14, ex = sx + side * l, ey = sy + 3 + H(k, 30 + s) * 5;
+        segs.push([sx, sy, (sx + ex) / 2, sy - 3 + H(k, 40 + s) * 4, ex, ey]); const rx = 10 + H(k, 50 + s) * 5; rooms.push([ex + side * (rx - 3), ey, rx, 5 + H(k, 60 + s) * 2, H(k, 70 + s), side]);
+        if (s === 2) { const dx = ex - side * 4, dy = ey + 16; segs.push([ex - side * 2, ey, ex - side * 6, ey + 9, dx, dy]); rooms.push([dx - side * 7, dy + 1, 8, 4.5, 0.2, -side]); } }
+      rooms.push([x, y + 5, 12, 6, 0.9, 1]); // the royal chamber at the bottom
+      const carve = (ox, oy, st, lw, pad) => { g.strokeStyle = st; g.lineWidth = lw; for (const q of segs) { g.beginPath(); g.moveTo(q[0] + ox, q[1] + oy); g.quadraticCurveTo(q[2] + ox, q[3] + oy, q[4] + ox, q[5] + oy); g.stroke(); }
+        g.fillStyle = st; for (const r of rooms) { g.beginPath(); g.ellipse(r[0] + ox, r[1] + oy, r[2] + pad, r[3] + pad, 0, 0, 7); g.fill(); } };
+      wrap(() => {
+        g.fillStyle = 'rgba(0,0,0,.30)'; g.beginPath(); g.ellipse(cx, top + 1, 12, 5, 0, Math.PI, 0); g.fill(); g.fillStyle = 'rgba(255,236,200,.10)'; g.beginPath(); g.ellipse(cx, top, 12, 5, 0, Math.PI * 1.1, Math.PI * 1.6); g.lineWidth = 1; g.strokeStyle = 'rgba(255,236,200,.14)'; g.stroke(); // the mound
+        carve(0, 1.4, 'rgba(255,236,200,.13)', 5, 0.6); carve(0, 0, 'rgba(0,0,0,.50)', 4.4, 0); // the light lower lip makes it read as carved in
+        for (const r of rooms) if (r[4] < 0.5) for (let e = 0; e < 4; e++) { g.fillStyle = 'rgba(255,244,220,.32)'; g.beginPath(); g.ellipse(r[0] - 4.5 + e * 3, r[1] + r[3] * 0.45, 1.3, 0.9, 0, 0, 7); g.fill(); } // eggs
+          else if (r[4] > 0.8) { g.fillStyle = 'rgba(255,226,180,.36)'; g.beginPath(); g.ellipse(r[0], r[1] + 1, 3.4, 1.8, 0, 0, 7); g.fill(); g.beginPath(); g.arc(r[0] + 3.6, r[1] + 0.6, 1.3, 0, 7); g.fill(); } // the queen
+          else { g.fillStyle = 'rgba(255,214,120,.20)'; for (let e = 0; e < 3; e++) { g.beginPath(); g.arc(r[0] - 3 + e * 3, r[1] + r[3] * 0.5, 1.4, Math.PI, 0); g.fill(); } } // a little food pile
+        for (let a = 0; a < 4; a++) { const q = segs[Math.floor(H(k, 100 + a) * segs.length)], u = 0.3 + H(k, 110 + a) * 0.4, px = (1 - u) * (1 - u) * q[0] + 2 * u * (1 - u) * q[2] + u * u * q[4], py = (1 - u) * (1 - u) * q[1] + 2 * u * (1 - u) * q[3] + u * u * q[5];
+          g.save(); g.translate(px, py); g.rotate(Math.atan2(q[5] - q[1], q[4] - q[0]) + (a % 2 ? Math.PI : 0)); g.fillStyle = 'rgba(255,226,180,.38)'; for (const [bx, br] of [[-2.2, 1.1], [0, 0.7], [1.7, 0.9]]) { g.beginPath(); g.arc(bx, 0, br, 0, 7); g.fill(); } g.restore(); } }); }); // a tiny ant
+    for (let i = 0; i < 9; i++) { const x = hash(i, 1, 733) * w, y = hash(i, 2, 733) * h, a = hash(i, 3, 733) * Math.PI, l = 12 + hash(i, 4, 733) * 40, lit = i % 3 === 0; // scratches
+      wrap(() => { g.strokeStyle = lit ? 'rgba(255,236,200,.09)' : 'rgba(0,0,0,.17)'; g.lineWidth = 0.6 + hash(i, 5, 733) * 0.8; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + 3, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }); }
+    for (let i = 0; i < 5; i++) { const x = hash(i, 6, 733) * w, y = hash(i, 7, 733) * h, r = 10 + hash(i, 8, 733) * 22; // scuffs and smudges
+      wrap(() => { const sg = g.createRadialGradient(x, y, 1, x, y, r); sg.addColorStop(0, `rgba(${i % 2 ? '0,0,0' : '255,236,200'},${i % 2 ? 0.14 : 0.05})`); sg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); }
+    return c.toDataURL(); })();
+  const r = document.documentElement.style; r.setProperty('--tex-wood', `url(${GTEX.wood})`); r.setProperty('--tex-paper', `url(${GTEX.paper})`); r.setProperty('--tex-bark', `url(${GTEX.bark})`); r.setProperty('--tex-burn', `url(${GTEX.burn})`); r.setProperty('--tex-grain', `url(${GTEX.grain})`);
 })();
 
 // ---------- hand-drawn icons ----------

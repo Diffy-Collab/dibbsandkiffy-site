@@ -134,7 +134,7 @@ function nestTap(x, y) {
 function drawNest(tx0, tx1, ty0, ty1) {
   const z = cam.z, vis = (x, y) => x >= tx0 - 3 && x <= tx1 + 3 && y >= ty0 - 6 && y <= ty1 + 3;
   // kept aphids in barns
-  if (z >= 8 && (S.facts.has('aphid') || S.facts.has('rootaphid'))) for (const [k, r] of S.rooms) { if (r !== 'barn') continue; const x = KX(k), y = KY(k); if (!vis(x, y) || !roomOf(k) || !solid(x, y + 1)) continue; artAphid(wsx(x + 0.3), wsy(y + 0.85), z * 1.1, 1); artAphid(wsx(x + 0.72), wsy(y + 0.88), z * 1.1, -1); }
+  if (z >= 8 && (S.facts.has('aphid') || S.facts.has('rootaphid'))) for (const [k, r] of S.rooms) { if (r !== 'barn') continue; const x = KX(k), y = KY(k); if (!vis(x, y) || !roomOf(k) || !solid(x, y + 1)) continue; const top = S._crest && S._crest.get(k), yy = top !== undefined ? top - 0.08 : y + 0.85; artAphid(wsx(x + 0.3), wsy(yy), z * 1.1, 1); artAphid(wsx(x + 0.72), wsy(yy + 0.03), z * 1.1, -1); }
   // pebble barricades
   for (const k of S.pebbles) { const x = KX(k), y = KY(k); if (!vis(x, y)) continue;
     for (let i = 0; i < 5; i++) { const px = x + 0.18 + hash(x, y + i, 51) * 0.64, py = y + 0.85 - (i > 2 ? 0.32 : 0) - hash(x, i, 52) * 0.15, r = 0.15 + hash(y, i, 53) * 0.1;

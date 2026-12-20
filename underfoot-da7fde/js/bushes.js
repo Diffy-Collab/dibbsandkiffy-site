@@ -144,7 +144,7 @@ function bushSprite(b, sea, P, stage) {
   }
   // stems fanning up from the base
   const n = b.sp === 'hazel' ? 6 : 5, tips = [];
-  for (let i = 0; i < n; i++) { const u = n === 1 ? 0.5 : i / (n - 1), tx = cx + (u - 0.5) * b.hw * 1.7, ty = top + 0.3 + Math.abs(u - 0.5) * b.hh * 0.5; tips.push([tx, ty]);
+  for (let i = 0; i < n; i++) { const u = n === 1 ? 0.5 : i / (n - 1), tx = cx + (u - 0.5) * b.hw * (bare ? 1.7 : 1.2), ty = bare ? top + 0.3 + Math.abs(u - 0.5) * b.hh * 0.5 : base - b.hh * (0.55 - Math.abs(u - 0.5) * 0.3); tips.push([tx, ty]);
     g.strokeStyle = stem; g.lineWidth = Math.max(1, P * (b.sp === 'hazel' ? 0.16 : 0.12)); g.beginPath(); g.moveTo(X(cx + (u - 0.5) * 0.6), Y(base)); g.quadraticCurveTo(X(cx + (u - 0.5) * b.hw * 0.5), Y(base - b.hh * 0.6), X(tx), Y(ty)); g.stroke();
     if (b.sp === 'thorn') { g.lineWidth = Math.max(1, P * 0.06); for (let k = 1; k < 5; k++) { const v = k / 5, px = cx + (tx - cx) * v, py = base + (ty - base) * v; g.beginPath(); g.moveTo(X(px), Y(py)); g.lineTo(X(px + (k % 2 ? 0.3 : -0.3)), Y(py - 0.2)); g.stroke(); } } }
   if (bare) { if (sK > 0.3 && !dead) { g.strokeStyle = 'rgba(246,249,255,.9)'; g.lineWidth = Math.max(1, P * 0.1); for (const [tx, ty] of tips) { g.beginPath(); g.moveTo(X(tx - 0.3), Y(ty)); g.lineTo(X(tx + 0.3), Y(ty)); g.stroke(); } } return { cv, x0, y0, x1, y1 }; }
@@ -153,24 +153,77 @@ function bushSprite(b, sea, P, stage) {
   const pal = sick ? ['#6e6a2a', '#8f8a3a', '#b0a84e'] : mixPal(SU, AU, aK);
   const thin = bK; // leaves thin out as autumn ends and fill in again in spring
   const cy = b.s - b.hh * 0.55, nb = Math.round(14 + b.hw * b.hh * 1.6);
-  // one solid, irregular leafy mass first, so the clumps read as a single bush
-  if (thin < 0.6) { g.globalAlpha = 1 - thin / 0.6; } else g.globalAlpha = 0;
-  g.fillStyle = shadeCol(pal[0], 0.78); g.beginPath();
-  for (let i = 0; i < 9; i++) { const a2 = i / 9 * TAU + r(700 + i), px = cx + Math.cos(a2) * b.hw * 0.55, py = cy + Math.sin(a2) * b.hh * 0.22, rr2 = (0.42 + r(720 + i) * 0.2) * Math.min(b.hw, b.hh * 0.9); g.moveTo(X(px) + rr2 * P, Y(py)); g.ellipse(X(px), Y(py), rr2 * P, rr2 * 0.8 * P, 0, 0, TAU); }
-  g.moveTo(X(cx) + b.hw * 0.7 * P, Y(cy)); g.ellipse(X(cx), Y(cy + b.hh * 0.05), b.hw * 0.75 * P, b.hh * 0.42 * P, 0, 0, TAU); g.fill();
-  g.globalAlpha = 1;
-  for (let L = 0; L < 3; L++) { g.fillStyle = pal[L]; g.beginPath(); for (let i = 0; i < nb; i++) { const a = r(100 + i) * TAU, rr = Math.sqrt(r(200 + i)), px = cx + Math.cos(a) * rr * b.hw * 0.85, py = cy + Math.sin(a) * rr * b.hh * 0.45 - L * 0.12, s2 = (0.6 + r(300 + i) * 0.6) * (b.sp === 'thorn' ? 0.6 : 0.9) * (1 - L * 0.2);
-    if (L > 0 && r(400 + i + L * 50) > 0.6 - L * 0.1) continue; if (r(450 + i) < thin) continue; leafClump(g, X(px - L * 0.1), Y(py - L * 0.08), s2 * P, b.j * 97 + i * 7 + L, b.sp === 'thorn' ? 5 : 4); } g.fill(); }
-  crownVolume(g, [[X(cx), Y(cy), b.hw * 0.95 * P, b.hh * 0.55 * P]], lightCode());
-  // blossoms in spring, fruit when ripe
-  const fruit = (n2, col, rr, shine) => { for (let i = 0; i < n2; i++) { const a = r(500 + i) * TAU, rd = Math.sqrt(r(600 + i)), px = cx + Math.cos(a) * rd * b.hw * 0.8, py = cy + Math.sin(a) * rd * b.hh * 0.4; g.fillStyle = col; g.beginPath(); g.arc(X(px), Y(py), rr * P, 0, 7); g.fill(); if (shine) { g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.arc(X(px - rr * 0.3), Y(py - rr * 0.3), rr * 0.3 * P, 0, 7); g.fill(); } } };
-  if (sea === 0 && b.grow > 0.6 && b.sp !== 'hazel') fruit(Math.round(b.hw * 6), '#fbf6ee', 0.22, false);
-  if (b.grow > 0.6 && !sick) {
-    if (b.sp === 'berry' && sea === 1) fruit(Math.round(b.hw * 7), '#c8323a', 0.24, true); else if (b.sp === 'berry' && sea === 2) fruit(Math.round(b.hw * 7), '#4a1830', 0.26, true);
-    if (b.sp === 'hazel' && sea === 2) fruit(Math.round(b.hw * 4), '#a8743a', 0.32, true); if (b.sp === 'hazel' && sea === 0) fruit(Math.round(b.hw * 4), '#d8c06a', 0.18, false);
-    if (b.sp === 'thorn' && sea === 2) fruit(Math.round(b.hw * 6), '#b8201c', 0.2, true);
-  }
+  bushLeafy(g, b, X, Y, P, pal, thin, sea, sick, sK, r);
   return { cv, x0, y0, x1, y1 };
+}
+
+// ---------- a bush, painted leaf by leaf ----------
+// overlapping leafy domes that sit on the ground, back to front; each dome shaded from its sunny top to its dark underside,
+// covered in hundreds of single leaves whose edges poke out of the outline, with dark gaps where the stems show through
+function bushLeafy(g, b, X, Y, P, pal, thin, sea, sick, sK, r) {
+  const cx = b.cx, base = b.s + 0.1, hw = b.hw, hh = b.hh, sp = b.sp, R = k => r(1000 + k);
+  const lk = sp === 'hazel' ? { s: 0.27, w: 0.62, n: 26 } : sp === 'thorn' ? { s: 0.15, w: 0.4, n: 46 } : { s: 0.21, w: 0.5, n: 34 }; // leaf size, width and density by kind
+  const dark = shadeCol(pal[0], 0.55), deep = shadeCol(pal[0], 0.38), lite = mixPal([pal[2]], ['#f4f0a0'], 0.25)[0];
+  const vis = thin < 0.6 ? 1 - thin / 0.6 : 0;
+  // contact shadow on the ground
+  g.fillStyle = 'rgba(20,14,6,.28)'; g.beginPath(); g.ellipse(X(cx), Y(base), hw * 1.05 * P, 0.32 * P, 0, 0, TAU); g.fill();
+  // the domes: a wide low row in front, a taller crown behind
+  const nL = 4 + Math.round(hw * 1.3), lobes = [], S0 = Math.min(hh * 1.05, hw * 0.9);
+  for (let i = 0; i < nL; i++) { const u = (i + (R(i) - 0.5) * 0.6) / (nL - 1), m = 1 - Math.min(1, Math.abs(u - 0.5) * 2), rr = (0.2 + m * 0.16 + R(10 + i) * 0.14) * S0; // an uneven front row
+    lobes.push([cx + (u - 0.5) * hw * 1.55, base - rr * (0.7 + R(15 + i) * 0.25) - m * hh * 0.1, rr, 1]); }
+  const nB = 2 + Math.round(hw * 0.6 + R(30) * 1.5);
+  for (let i = 0; i < nB; i++) { const u = (i + 0.2 + R(40 + i) * 0.6) / nB, m = 1 - Math.abs(u - 0.5) * 2, rr = (0.26 + R(45 + i) * 0.16) * S0; // a lumpy crown behind
+    lobes.push([cx + (u - 0.5) * hw * 1.1, base - hh * (0.45 + m * 0.3) - rr * 0.35 + R(60 + i) * 0.3, rr, 0]); }
+  lobes.push([cx, base - hh * 0.42, Math.min(hh * 0.5, hw * 0.62), -1], [cx - hw * 0.35, base - hh * 0.32, Math.min(hh * 0.42, hw * 0.5), -1], [cx + hw * 0.35, base - hh * 0.32, Math.min(hh * 0.42, hw * 0.5), -1]); // a solid core joins crown and front row
+  lobes.sort((a, c) => a[3] - c[3] || a[1] - c[1]); // back crown first, then the front row
+  const lobePath = (L, k) => { g.beginPath(); g.ellipse(X(L[0]), Y(L[1]), L[2] * 1.15 * k * P, L[2] * k * P, 0, 0, TAU); };
+  if (vis > 0) {
+    g.globalAlpha = vis;
+    // the whole mass in deep shade first, so gaps between domes read as depth
+    g.fillStyle = deep; for (const L of lobes) { lobePath(L, 0.84); g.fill(); }
+    for (const L of lobes) { const [lx, ly, lr] = L;
+      const gr = g.createLinearGradient(0, Y(ly - lr), 0, Y(ly + lr)); gr.addColorStop(0, pal[1]); gr.addColorStop(0.55, pal[0]); gr.addColorStop(1, dark);
+      g.fillStyle = gr; lobePath(L, 0.8); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(X(lx), Y(ly + lr * 0.62), lr * 0.95 * P, lr * 0.34 * P, 0, 0, TAU); g.fill(); } // shade under each dome
+    // dark hollows with twigs showing through
+    g.strokeStyle = shadeCol(pal[0], 0.3); g.lineWidth = Math.max(1, P * 0.05);
+    for (let i = 0; i < 3 + hw; i++) { const L = lobes[Math.floor(R(80 + i) * lobes.length)], hx = L[0] + (R(90 + i) - 0.5) * L[2], hy = L[1] + R(100 + i) * L[2] * 0.4, hr = (0.07 + R(110 + i) * 0.08) * P;
+      g.fillStyle = deep; g.beginPath(); g.ellipse(X(hx), Y(hy), hr * 1.3, hr, 0, 0, TAU); g.fill(); g.beginPath(); g.moveTo(X(hx) - hr, Y(hy) + hr * 0.6); g.lineTo(X(hx) + hr * 0.8, Y(hy) - hr * 0.5); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+  // single leaves, dome by dome; light comes from above, so upper leaves are paler
+  const det = Math.min(1, P / 14), leaf = (x, y, s, a, col) => { const ca = Math.cos(a), sa = Math.sin(a), l = s * P, w = l * lk.w * 0.5, bx = X(x), by = Y(y), tx = bx + ca * l, ty = by + sa * l;
+    g.fillStyle = col; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + ca * l * 0.5 - sa * w, by + sa * l * 0.5 + ca * w, tx, ty); g.quadraticCurveTo(bx + ca * l * 0.5 + sa * w, by + sa * l * 0.5 - ca * w, bx, by); g.fill();
+    if (P >= 20 && l > 5) { g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + ca * l * 0.85, by + sa * l * 0.85); g.stroke(); } };
+  let k = 0;
+  for (const L of lobes) { const [lx, ly, lr] = L, n = Math.round(lk.n * lr * lr * 4 * det) + 8;
+    for (let i = 0; i < n; i++, k++) { if (R(3000 + k) < thin) continue;
+      const a = R(4000 + k) * TAU, rd = Math.pow(R(5000 + k), 0.42) * 1.1, px = lx + Math.cos(a) * rd * lr * 1.15, py = ly + Math.sin(a) * rd * lr, hv = (ly - py) / lr; // -1 bottom … 1 top
+      if (py > base - 0.05) continue;
+      const tone = hv + (R(6000 + k) - 0.5) * 0.9, col = sick ? pal[tone > 0.2 ? 2 : tone > -0.4 ? 1 : 0] : tone > 0.55 ? lite : tone > 0.05 ? pal[2] : tone > -0.45 ? pal[1] : pal[0];
+      const out = Math.atan2(py - ly, (px - lx) / 1.15), ang = out + (R(7000 + k) - 0.5) * 1.6 - (rd < 0.6 ? Math.PI * 0.5 : 0), s = lk.s * (0.75 + R(8000 + k) * 0.5);
+      leaf(px - Math.cos(ang) * s * 0.4, py - Math.sin(ang) * s * 0.4, s, ang, col); } }
+  crownVolume(g, lobes.map(L => [X(L[0]), Y(L[1]), L[2] * 1.15 * P, L[2] * P]), lightCode(), 0.7);
+  // snow resting on the top of each dome
+  if (sK > 0.3 && vis > 0) { g.fillStyle = 'rgba(246,249,255,.92)'; for (const L of lobes) { g.beginPath(); g.ellipse(X(L[0]), Y(L[1] - L[2] * 0.72), L[2] * 0.85 * P, L[2] * 0.26 * sK * P, 0, Math.PI, 0); g.fill(); } }
+  if (b.grow <= 0.6) return;
+  // spots on the outer, sunnier part of the bush
+  const spot = (n2, f) => { for (let i = 0; i < n2; i++) { const L = lobes[Math.floor(R(9000 + i) * lobes.length)], a = -Math.PI * (0.1 + R(9100 + i) * 0.8) + (R(9150 + i) < 0.3 ? Math.PI * 0.9 : 0), rd = 0.35 + R(9200 + i) * 0.55;
+    f(L[0] + Math.cos(a) * rd * L[2] * 1.1, L[1] + Math.sin(a) * rd * L[2], i); } };
+  const flower = (x, y, i, pet, mid) => { const s = 0.11 * P * (0.8 + R(9300 + i) * 0.4), rot = R(9400 + i) * TAU;
+    for (let q = 0; q < 5; q++) { const a = rot + q * TAU / 5; g.fillStyle = q % 2 ? pet[0] : pet[1]; g.beginPath(); g.ellipse(X(x) + Math.cos(a) * s * 0.75, Y(y) + Math.sin(a) * s * 0.75, s * 0.62, s * 0.42, a, 0, TAU); g.fill(); }
+    g.fillStyle = mid; g.beginPath(); g.arc(X(x), Y(y), s * 0.34, 0, TAU); g.fill(); };
+  const berries = (x, y, i, col, rr, cnt) => { const bx = X(x), by = Y(y); g.strokeStyle = shadeCol(pal[0], 0.45); g.lineWidth = Math.max(1, P * 0.035);
+    for (let q = 0; q < cnt; q++) { const ox = (R(9500 + i * 7 + q) - 0.5) * rr * 3.2 * P, oy = R(9600 + i * 7 + q) * rr * 2 * P; g.beginPath(); g.moveTo(bx, by - rr * P); g.lineTo(bx + ox, by + oy); g.stroke();
+      g.fillStyle = shadeCol(col, 0.7); g.beginPath(); g.arc(bx + ox, by + oy, rr * P, 0, TAU); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(bx + ox - rr * 0.15 * P, by + oy - rr * 0.15 * P, rr * 0.8 * P, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(bx + ox - rr * 0.38 * P, by + oy - rr * 0.38 * P, rr * 0.25 * P, 0, TAU); g.fill(); } };
+  if (sea === 0 && sp !== 'hazel') spot(Math.round(hw * 5), (x, y, i) => flower(x, y, i, sp === 'thorn' ? ['#fbf8f2', '#f2e6ea'] : ['#fff6f8', '#f6d8e2'], sp === 'thorn' ? '#c9a2b8' : '#f2c640'));
+  if (sea === 0 && sp === 'hazel') spot(Math.round(hw * 4), (x, y, i) => { g.strokeStyle = '#d8c06a'; g.lineWidth = Math.max(1, P * 0.07); g.beginPath(); g.moveTo(X(x), Y(y)); g.quadraticCurveTo(X(x + 0.05), Y(y + 0.2), X(x - 0.04), Y(y + 0.42)); g.stroke(); }); // catkins
+  if (sick) return;
+  if (sp === 'berry' && sea === 1) spot(Math.round(hw * 3), (x, y, i) => berries(x, y, i, '#d0303a', 0.11, 3 + (i % 3)));
+  if (sp === 'berry' && sea === 2) spot(Math.round(hw * 3), (x, y, i) => berries(x, y, i, '#4a1c3a', 0.12, 3 + (i % 3)));
+  if (sp === 'hazel' && sea === 2) spot(Math.round(hw * 3), (x, y, i) => { const s = 0.17 * P; g.fillStyle = '#9a6a34'; g.beginPath(); g.ellipse(X(x), Y(y), s * 0.8, s, 0, 0, TAU); g.fill(); g.fillStyle = '#7aa04a'; g.beginPath(); g.ellipse(X(x), Y(y) - s * 0.7, s, s * 0.45, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,240,200,.4)'; g.beginPath(); g.arc(X(x) - s * 0.3, Y(y) - s * 0.1, s * 0.25, 0, TAU); g.fill(); });
+  if (sp === 'thorn' && sea === 2) spot(Math.round(hw * 4), (x, y, i) => berries(x, y, i, '#c01e1a', 0.09, 2 + (i % 2)));
 }
 
 // ---------- tapping a bush ----------

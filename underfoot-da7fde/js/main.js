@@ -160,6 +160,7 @@ function initInput() {
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || !S || S.demo) return;
     const k = e.key.toLowerCase(); keys.add(k);
+    if (e.target.tagName === 'BUTTON' && (k === ' ' || k === 'enter') && e.target.closest('#dock, .pop, #speed, #dockpop')) { e.preventDefault(); e.target.blur(); } // a shortcut never re-presses a menu button
     if (!$('modal').classList.contains('hidden')) { if (k === 'escape' && !S.over) closeModal(); return; }
     if (k === ' ') { S.paused = !S.paused; updateHud(true); e.preventDefault(); }
     else if (k === '1' || k === '2' || k === '3') { S.paused = false; S.speed = [1, 2, 4][+k - 1]; updateHud(true); }

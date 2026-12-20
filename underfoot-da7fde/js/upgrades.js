@@ -257,7 +257,7 @@ function upgScreen() {
     const st = S.upg[u.id] || 0, pairOn = u.pair && UPGS.find(o => o.pair === u.pair && o.id !== u.id && upgOn(o.id));
     const btn = st === 0 ? `<button class="btn" ${S.research >= u.cost ? '' : 'disabled'} onclick="buyUpg('${u.id}')">Unlock · ${u.cost} research</button>`
       : `<button class="upg-sw ${st === 2 ? 'on' : ''}" role="switch" aria-checked="${st === 2}" onclick="setUpg('${u.id}', ${st !== 2})"><i></i><span>${st === 2 ? 'On' : 'Off'}</span></button>`;
-    return `<div class="upg ${st === 2 ? 'is-on' : ''}"><img src="${upgIcon(u.id)}" alt=""><div class="ut"><b>${u.name}</b>${u.pair ? `<span class="upair">Choose one: ${UPGS.filter(o => o.pair === u.pair).map(o => o.name).join(' or ')}</span>` : ''}
+    return `<div class="upg ${st === 2 ? 'is-on' : ''}" data-u="${u.id}"><img src="${upgIcon(u.id)}" alt=""><div class="ut"><b>${u.name}</b>${u.pair ? `<span class="upair">Choose one: ${UPGS.filter(o => o.pair === u.pair).map(o => o.name).join(' or ')}</span>` : ''}
       <div class="uperk">✚ ${esc(u.perk)}</div><div class="ucatch">▲ ${esc(u.catch)}</div><div class="ureal">${esc(u.real)}</div>${pairOn && st >= 1 && st !== 2 ? `<div class="unote">Switching this on turns off ${pairOn.name}.</div>` : ''}</div><div class="ub">${btn}</div></div>`;
   };
   modal(`<div class="card upgcard"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Colony upgrades</div><h2>Upgrades</h2>
@@ -275,7 +275,12 @@ function setUpg(id, on) {
   if (on && id === 'major') { S.colony.caste ||= {}; if (!S.colony.caste.major) S.colony.caste.major = 8; toast('Set how many supermajors to raise in the Jobs screen.', 'fact'); }
   if (on && u.fact) unlock(u.fact, 1);
   toast(u.name + (on ? ' switched on.' : ' switched off.'), on ? 'good' : '');
-  upgTick(); updateHud(true); upgScreen();
+  upgTick(); updateHud(true);
+  // redraw the screen without losing your place in the list
+  const card = document.querySelector('#modal .upgcard'), m = $('modal'), st = card ? card.scrollTop : 0, mt = m ? m.scrollTop : 0;
+  upgScreen();
+  const card2 = document.querySelector('#modal .upgcard'); if (card2) card2.scrollTop = st; if (m) m.scrollTop = mt;
+  const row = document.querySelector(`#modal .upg[data-u="${id}"]`); if (row) { row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 700); }
 }
 // the dock button and the once-a-second tick
 (() => {

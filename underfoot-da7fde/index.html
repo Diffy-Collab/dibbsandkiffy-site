@@ -367,7 +367,7 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
 @media (max-width:640px){.pcard>span{padding:4px 6px 5px;font-size:11.5px}}
 
 /* city-builder top bar: framed panels with a brass inner line and corner studs; icon wells, big numbers, small labels */
-#clock,#chips,#speed,#goals,#dock,#minimap,#inspect{background:radial-gradient(circle at 7px 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at 7px calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),linear-gradient(180deg,rgba(255,236,200,.07),rgba(0,0,0,.12)),var(--glass2);
+#chips,#speed,#goals,#dock,#minimap,#inspect{background:var(--tex-grain) 0 0/300px,radial-gradient(circle at 7px 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at 7px calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),linear-gradient(180deg,rgba(255,236,200,.07),rgba(0,0,0,.12)),var(--glass2);
   border:1px solid rgba(0,0,0,.65);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(232,186,110,.42),inset 0 0 0 3px rgba(0,0,0,.28),inset 0 1px 0 3px rgba(255,236,200,.05),0 6px 18px rgba(0,0,0,.45);-webkit-font-smoothing:antialiased}
 #top{align-items:flex-start!important}
 #chips{gap:0;padding:6px 8px 7px;flex:0 0 auto!important;flex-direction:column;align-items:stretch}
@@ -469,7 +469,7 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
 @media (max-width:640px),(max-height:560px){#title .big{gap:6px!important;max-width:360px!important}#title .big button{min-height:48px!important;font-size:19px!important;gap:10px;padding:4px 16px 4px 10px!important}#title .big button .pic{width:34px;height:34px}#title .big button.main{min-height:58px!important;font-size:22px!important}#title .big button.main .pic{width:40px;height:40px}#title .big button small{font-size:11.5px!important}#title .t-ribbon{font-size:13px;margin:6px auto 12px;padding:6px 18px}}
 
 /* ----- Year in Review: a page from the colony journal ----- */
-.card.journal{width:min(620px,100%);color:#3b220f;background:radial-gradient(ellipse at 50% 0%,rgba(255,250,230,.55),rgba(0,0,0,0) 60%),radial-gradient(ellipse at 50% 120%,rgba(150,100,40,.35),rgba(0,0,0,0) 60%),var(--tex-paper) center/256px;
+.card.journal{width:min(620px,100%);color:#3b220f;background:var(--tex-burn) center/100% 100% no-repeat,radial-gradient(ellipse at 50% 0%,rgba(255,250,230,.55),rgba(0,0,0,0) 60%),radial-gradient(ellipse at 50% 120%,rgba(150,100,40,.35),rgba(0,0,0,0) 60%),var(--tex-paper) center/256px;
   border:0;border-radius:6px;padding:30px 34px 26px;box-shadow:0 0 0 1px rgba(90,60,20,.4),inset 0 0 60px rgba(140,90,30,.35),inset 0 0 8px rgba(120,80,30,.4),0 30px 70px rgba(0,0,0,.65);
   clip-path:polygon(0 1%,4% 0,9% .8%,15% .2%,22% 1%,30% .3%,38% .9%,46% .1%,55% .8%,63% .2%,71% 1%,79% .3%,87% .9%,94% .2%,100% 1%,99.6% 20%,100% 45%,99.5% 70%,100% 99%,94% 100%,86% 99.3%,77% 100%,68% 99.2%,58% 100%,49% 99.4%,40% 100%,31% 99.2%,22% 100%,13% 99.4%,5% 100%,0 99%,.5% 75%,0 50%,.4% 25%)}
 .card.journal h2{color:#3b220f;text-shadow:0 1px 0 rgba(255,255,255,.5);font-size:36px;margin:8px 0 2px;text-align:center}
@@ -524,6 +524,25 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
 #dock .tool.on,#dock .sbtn.on,#dockpop .tool.on{background:radial-gradient(ellipse at 50% 120%,rgba(255,190,90,.28),rgba(0,0,0,0) 70%),linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.25))!important;color:#ffd27a!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.65),inset 0 0 0 1px rgba(232,186,110,.75),0 1px 0 rgba(255,236,200,.08)!important;text-shadow:0 0 8px rgba(255,190,90,.45)}
 #dock .tool.on svg,#dock .sbtn.on svg{filter:drop-shadow(0 0 4px rgba(255,190,90,.55))}
 #speed button.on{background:radial-gradient(ellipse at 50% 120%,rgba(255,190,90,.3),rgba(0,0,0,0) 70%),linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.25))!important;color:#ffd27a!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.65),inset 0 0 0 1px rgba(232,186,110,.75)!important;text-shadow:0 0 8px rgba(255,190,90,.45)}
+.upg.flash{animation:upgflash .7s ease-out}@keyframes upgflash{0%{box-shadow:inset 0 0 0 2px #ffd27a,0 0 22px rgba(255,200,100,.5)}}
+
+/* a worn texture layer over every menu: grain, scratches and scuffs on top of what's there */
+#clock{background:radial-gradient(circle at 7px 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at 7px calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),var(--glass2)}
+#clock::after{content:'';position:absolute;inset:0;border-radius:inherit;background:var(--tex-grain) 0 0/300px;opacity:.55;pointer-events:none;z-index:1;mix-blend-mode:overlay}
+.pop{background:var(--tex-grain) 0 0/300px,linear-gradient(180deg,rgba(255,236,200,.05),rgba(0,0,0,.15)),var(--glass2)!important;border:1px solid rgba(0,0,0,.65)!important;box-shadow:inset 0 0 0 1px rgba(232,186,110,.4),inset 0 0 0 3px rgba(0,0,0,.28),0 12px 30px rgba(0,0,0,.5)!important}
+.pop button.pcard{background:var(--tex-grain) 0 0/300px,linear-gradient(180deg,rgba(255,240,210,.07),rgba(0,0,0,.25)),rgba(30,20,12,.85)!important}
+.pcard>span{background:var(--tex-wood) 0 0/512px;background-blend-mode:normal;box-shadow:inset 0 1px 0 rgba(255,225,170,.25),inset 0 -2px 0 rgba(0,0,0,.25);text-shadow:0 1px 1px #000;color:#fff4dc}
+.pop button.pcard:nth-child(3n) > span{background-position:-160px -20px}.pop button.pcard:nth-child(3n+1) > span{background-position:-330px -50px}
+.pcard .part{box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
+.pop .ptabs button{background:var(--tex-wood) 0 0/512px!important;color:#fff4dc!important;border:2px solid #24120a!important;box-shadow:0 3px 0 #1a0d04,inset 0 1px 0 rgba(255,225,170,.25)!important;text-shadow:0 1px 1px #000;font-family:Gluten,Fredoka,sans-serif!important}
+.pop .ptabs button.on{background:linear-gradient(180deg,#ffd08a,#e8901a)!important;color:#2a1406!important;text-shadow:none}
+#cardTip,#qmenu,.toast,#hoverTip{background-image:var(--tex-grain)!important;background-size:300px!important}
+#cardTip,#qmenu{box-shadow:inset 0 0 0 1px rgba(232,186,110,.42),0 10px 28px rgba(0,0,0,.5)!important;border:1px solid rgba(0,0,0,.65)!important}
+.card:not(.journal){background-image:var(--tex-grain),radial-gradient(circle at 12px 12px,#f2cf86 0 2.2px,#6a4a1c 3px,transparent 3.8px),radial-gradient(circle at calc(100% - 12px) 12px,#f2cf86 0 2.2px,#6a4a1c 3px,transparent 3.8px),radial-gradient(circle at 12px calc(100% - 12px),#f2cf86 0 2.2px,#6a4a1c 3px,transparent 3.8px),radial-gradient(circle at calc(100% - 12px) calc(100% - 12px),#f2cf86 0 2.2px,#6a4a1c 3px,transparent 3.8px),linear-gradient(180deg,rgba(58,38,22,.55),rgba(18,10,5,.72)),var(--tex-bark);background-size:300px,auto,auto,auto,auto,auto,256px}
+.stat{background-image:var(--tex-grain),linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,.14))!important;background-size:300px,auto!important}
+.stat .well{background-image:var(--tex-grain),radial-gradient(circle at 40% 35%,rgba(255,236,200,.16),rgba(0,0,0,.35))!important;background-size:160px,auto!important}
+#dock .tool,#dock .sbtn{background-image:none}
+.upg{background-image:var(--tex-grain),linear-gradient(180deg,rgba(255,240,210,.06),rgba(0,0,0,.18))!important;background-size:300px,auto!important}
 </style>
 
 

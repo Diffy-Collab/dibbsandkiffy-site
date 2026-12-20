@@ -39,15 +39,17 @@ function buildTools() {
   fillBuildPick();
   if (!roomOK(roomType)) roomType = 'nursery';
   const nextLock = lockedRooms.slice().sort((p, q) => ROOM_TIER[p[0]] - ROOM_TIER[q[0]])[0];
-  $('roompick').innerHTML = rooms.filter(([k]) => roomOK(k)).map(([k, r]) => `<button class="pcard" data-r="${k}">${artImg('r:' + k)}<span><i style="background:${r.col}"></i>${r.name}</span></button>`).join('') + (lockedRooms.length ? `<div class="lockline">🔒 ${lockedRooms.length} more room${lockedRooms.length > 1 ? 's' : ''} unlock as your colony grows. Next: ${ROOMS[nextLock[0]].name} at ${TIERS[ROOM_TIER[nextLock[0]]].n}.</div>` : '') + '<div class="tip" id="roomTip"></div>';
+  const rpHTML = rooms.filter(([k]) => roomOK(k)).map(([k, r]) => `<button class="pcard" data-r="${k}">${artImg('r:' + k)}<span><i style="background:${r.col}"></i>${r.name}</span></button>`).join('') + (lockedRooms.length ? `<div class="lockline">🔒 ${lockedRooms.length} more room${lockedRooms.length > 1 ? 's' : ''} unlock as your colony grows. Next: ${ROOMS[nextLock[0]].name} at ${TIERS[ROOM_TIER[nextLock[0]]].n}.</div>` : '') + '<div class="tip" id="roomTip"></div>';
+  if ($('roompick')._h !== rpHTML) { $('roompick')._h = rpHTML; $('roompick').innerHTML = rpHTML; } // unchanged menus are left alone, so a click never lands on a card being replaced
   $('roompick').querySelectorAll('button[data-r]').forEach(b => b.onclick = () => { roomType = b.dataset.r; refreshTools(); });
   const sp = [['flower', 'Flower'], ['carcass', 'Dead beetle'], ['seeds', 'Seeds'], ['aphids', 'Aphids'], ['caterpillar', 'Caterpillar'], ['spider', 'Spider'], ['ladybug', 'Ladybug'], ['butterfly', 'Butterfly'], ['centipede', 'Centipede'], ['antlion', 'Antlion'], ['raider', 'Red raiders'], ['anteater', 'Anteater'], ['water', 'Water'], ['rock', 'Rock']];
-  $('spawnpick').innerHTML = sp.map(([k, n]) => `<button class="pcard" data-p="${k}">${artImg('s:' + k)}<span>${n}</span></button>`).join('');
+  const spHTML = sp.map(([k, n]) => `<button class="pcard" data-p="${k}">${artImg('s:' + k)}<span>${n}</span></button>`).join('');
+  if ($('spawnpick')._h !== spHTML) { $('spawnpick')._h = spHTML; $('spawnpick').innerHTML = spHTML; }
   $('spawnpick').querySelectorAll('button').forEach(b => b.onclick = () => { spawnType = b.dataset.p; refreshTools(); });
   refreshTools();
 }
 function fillBuildPick() {
-  $('buildpick').innerHTML = buildPickHTML();
+  const bpHTML = buildPickHTML(); if ($('buildpick')._h !== bpHTML) { $('buildpick')._h = bpHTML; $('buildpick').innerHTML = bpHTML; }
   $('buildpick').querySelectorAll('button').forEach(b => b.onclick = () => {
     if (b.dataset.tab) { buildTab = b.dataset.tab; buildType = buildTab === 'decor' ? 'decor:mushroom' : (Object.keys(BUILDS).find(k => k !== 'rm' && (!BUILDS[k][1] || hasTech(BUILDS[k][1])) && buildOK(k)) || 'rm'); fillBuildPick(); refreshTools(); return; }
     if (b.dataset.d) buildType = 'decor:' + b.dataset.d; else if (b.dataset.b) buildType = b.dataset.b; refreshTools();

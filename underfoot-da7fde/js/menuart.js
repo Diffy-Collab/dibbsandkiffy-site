@@ -140,3 +140,6 @@ function hideCardTip() { const el = $('cardTip'); if (el) el.classList.add('hidd
 addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('.pop .pcard'); if (b && e.pointerType === 'mouse') showCardTip(b); });
 addEventListener('pointerout', e => { const b = e.target.closest && e.target.closest('.pop .pcard'); if (b && e.pointerType === 'mouse' && !(e.relatedTarget && b.contains(e.relatedTarget))) hideCardTip(); });
 addEventListener('click', e => { const b = e.target.closest && e.target.closest('.pop .pcard'); if (b) requestAnimationFrame(() => { if (!b.isConnected) { const fresh = document.querySelector(`.pop .pcard[data-${Object.keys(b.dataset)[0]}="${Object.values(b.dataset)[0]}"]`); if (fresh) showCardTip(fresh, 4500); } else showCardTip(b, 4500); }); else if (!(e.target.closest && e.target.closest('#cardTip'))) hideCardTip(); }, true);
+
+// menu and dock buttons let go of keyboard focus after a click, so Space or Enter can't press them again by accident
+addEventListener('click', e => { const b = e.target.closest && e.target.closest('#dock button, .pop button, #speed button, #dockpop button'); if (b) requestAnimationFrame(() => { if (document.activeElement === b) b.blur(); }); }, true);

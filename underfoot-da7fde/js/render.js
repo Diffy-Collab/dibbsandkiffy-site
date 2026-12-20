@@ -269,7 +269,7 @@ function draw() {
   }
   drawTrees(tx0, tx1);
   drawBushes(tx0, tx1);
-  drawMounds(tx0, tx1);
+  drawMounds(tx0, tx1); drawTermiteMounds(tx0, tx1);
   drawThatch(tx0, tx1);
   drawHomeBanner();
   for (const [cx, cy] of list) { const c = getChunk(cx, cy); if (c.cvB) ctx.drawImage(c.cvB, wsx(cx * CH), wsy(cy * CH), CH * z + 0.5, CH * z + 0.5); }
@@ -377,14 +377,15 @@ function drawOverlays(tx0, tx1, ty0, ty1) {
   if (z >= 7) for (const [k, o] of S.items) {
     const x = KX(k), y = KY(k); if (x < tx0 || x > tx1 || y < ty0 || y > ty1 || !seen(x, y)) continue;
     if (o.s && S.rooms.get(k) === 'honey') { drawRepletes(x, y, o.s, z); continue; }
-    if (S.rooms.get(k) === 'midden') continue; // drawn as one heap per room, below
+    if (S.rooms.get(k) === 'midden' || ((PILE_ROOMS[S.rooms.get(k)] || GARDEN_ROOMS[S.rooms.get(k)]) && roomOf(k))) continue; // drawn as one heap per room, below
     let i = 0;
     for (const c in o) for (let n = 0; n < o[c] && i < 8; n++, i++) {
       const ix = x + 0.2 + (i % 4) * 0.2, iy = y + 0.78 - Math.floor(i / 4) * 0.22;
       drawItem(c, wsx(ix), wsy(iy), z * 0.13);
     }
   }
-  if (z >= 5 && S.roomLabels) for (const L of S.roomLabels) if (L.r === 'midden' && L.keys && L.x > tx0 - 40 && L.x < tx1 + 40) drawMiddenRoom(L, z);
+  S._crest = new Map(); // the top of each food heap, so barn aphids can sit on their sugar
+  if (z >= 5 && S.roomLabels) for (const L of S.roomLabels) if (L.keys && L.x > tx0 - 40 && L.x < tx1 + 40) { if (L.r === 'midden') drawMiddenRoom(L, z); else if (PILE_ROOMS[L.r]) drawStoreRoom(L, z); else if (GARDEN_ROOMS[L.r]) drawGardenRoom(L, z); }
   // room labels
   if (z >= 12 && S.roomLabels) {
     ctx.font = '600 ' + Math.round(clamp(z * 0.55, 10, 15)) + 'px Gluten, Nunito, sans-serif'; ctx.textAlign = 'center';
@@ -979,6 +980,101 @@ function drawSelection() {
 }
 // how full a storage room is: everything held in its tiles against what they can hold
 function roomFill(L) { let u = 0; for (const k of L.keys) u += itemTotal(k); const cap = ROOMS[L.r].cap * L.keys.length; return { u, cap, p: cap ? clamp(u / cap, 0, 1) : 0 }; }
+// where the floor of a room opens into a tunnel below, a heap can't sit in mid-air: it slumps away from the hole
+function holeFactor(cols, wx) { let f = 1; for (const [x, c] of cols) { if (SOLID[getT(x, c.b + 1)]) continue; const d = Math.abs(wx - (x + 0.5)); f = Math.min(f, clamp((d - 0.45) / 1.1, 0, 1)); } return f; }
+function drawSpill(cols, z, code, mid) { for (const [x, c] of cols) { if (SOLID[getT(x, c.b + 1)]) continue; const near = cols.has(x - 1) || cols.has(x + 1); if (!near) continue; // a few pieces tumbling down the opening
+  for (let i = 0; i < 3; i++) { const u = (S.t * 0.5 + i / 3 + hash(x, i, 981) * 0.3) % 1, px = wsx(x + 0.3 + hash(x, i, 982) * 0.4 + Math.sin(u * 6 + i) * 0.05), py = wsy(c.b + 0.9 + u * 1.6); ctx.globalAlpha = Math.sin(u * Math.PI) * 0.9; if (mid) { ctx.fillStyle = i % 2 ? '#b8a27a' : '#3e3328'; ctx.beginPath(); ctx.ellipse(px, py, z * 0.06, z * 0.04, u * 6, 0, TAU); ctx.fill(); } else drawItem(code, px, py, z * 0.1); } ctx.globalAlpha = 1; } }
+// food rooms are one room too: everything stored settles into sorted heaps across the floor (sugar, meat, seeds...)
+const PILE_ROOMS = { store: 1, granary: 1, barn: 1, queen: 1 };
+// gardens are grown, not piled: a fungus garden is one spongy fungus comb with leaf bits worked in; a glow garden is a bed of glowing mushrooms
+const GARDEN_ROOMS = { garden: 1, glow: 1 };
+function drawGardenRoom(L, z) {
+  const f = roomFill(L), glow = L.r === 'glow', p = glow ? 0.1 + f.p * 0.12 : Math.max(0.12, f.p * 0.9), hs = heapShape(L, p, glow ? 0.25 : 1.6); if (!hs) return;
+  const pts = hs.pts, H = (a, b) => hash(L.x * 31 + a, b, 931), t = S.t;
+  const path = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][2]); for (const q of pts) ctx.lineTo(q[0], q[1]); for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][2]); ctx.closePath(); };
+  ctx.save(); path();
+  if (!glow) {
+    const gr = ctx.createLinearGradient(0, hs.yTop, 0, hs.yBot); gr.addColorStop(0, '#f6efdc'); gr.addColorStop(0.55, '#ddcfae'); gr.addColorStop(1, '#a8946a'); ctx.fillStyle = gr; ctx.fill(); ctx.clip();
+    const area = (hs.span) * (hs.yBot - hs.yTop) / z, n = Math.min(500, Math.round(area * (z > 20 ? 60 : 24)));
+    for (let i = 0; i < n; i++) { const q = pts[Math.floor(H(i, 1) * pts.length)], y = q[1] + H(i, 2) * (q[2] - q[1]), x = q[0] + (H(i, 3) - 0.5) * z * 0.25, rr = z * (0.03 + H(i, 4) * 0.05); // the sponge: cells and holes
+      ctx.fillStyle = 'rgba(255,252,240,.55)'; ctx.beginPath(); ctx.arc(x - rr * 0.3, y - rr * 0.3, rr * 1.15, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(110,88,52,.42)'; ctx.beginPath(); ctx.ellipse(x, y, rr, rr * 0.75, 0, 0, 7); ctx.fill(); }
+    for (let i = 0; i < Math.round(hs.span * 6); i++) { const q = pts[Math.floor(H(i, 5) * pts.length)], y = q[1] + H(i, 6) * (q[2] - q[1]) * 0.9, x = q[0], s = z * (0.08 + H(i, 7) * 0.08); // chewed leaf bits the ants mulched in
+      ctx.fillStyle = ['#6f8a34', '#8aa040', '#a89a3a', '#5a7428'][i % 4]; ctx.save(); ctx.translate(x, y); ctx.rotate(H(i, 8) * 6); ctx.beginPath(); ctx.moveTo(-s, 0); ctx.quadraticCurveTo(0, -s * 0.8, s, 0); ctx.quadraticCurveTo(0, s * 0.5, -s, 0); ctx.fill(); ctx.restore(); }
+    ctx.restore();
+    // the crop: clusters of tiny white swollen tips on top, and fuzzy threads
+    for (let i = 0; i < pts.length; i += 2) { const q = pts[i]; if (q[2] - q[1] < z * 0.12) continue;
+      if (z >= 10) { ctx.strokeStyle = 'rgba(255,255,250,.55)'; ctx.lineWidth = 1; for (let k = 0; k < 2; k++) { const a = -Math.PI / 2 + (H(i, 20 + k) - 0.5) * 1.6, l = z * (0.06 + H(i, 22 + k) * 0.08); ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + Math.cos(a) * l, q[1] + Math.sin(a) * l); ctx.stroke(); } }
+      if (H(i, 30) < 0.45) for (let k = 0; k < 3; k++) { const x = q[0] + (k - 1) * z * 0.05, y = q[1] - z * (0.03 + (k % 2) * 0.03); ctx.fillStyle = '#fffdf4'; ctx.beginPath(); ctx.arc(x, y, z * 0.035, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(180,160,120,.5)'; ctx.beginPath(); ctx.arc(x + z * 0.012, y + z * 0.012, z * 0.014, 0, 7); ctx.fill(); } }
+    path(); ctx.strokeStyle = 'rgba(120,100,64,.5)'; ctx.lineWidth = Math.max(1, z * 0.025); ctx.stroke();
+    return;
+  }
+  // glow garden: a dark bed of rotting wood and mycelium, mushrooms rising from it
+  const gb = ctx.createLinearGradient(0, hs.yTop, 0, hs.yBot); gb.addColorStop(0, '#3a2e22'); gb.addColorStop(1, '#1e160e'); ctx.fillStyle = gb; ctx.fill(); ctx.clip();
+  ctx.strokeStyle = 'rgba(170,255,225,.35)'; ctx.lineWidth = 1; for (let i = 0; i < Math.round(hs.span * 5); i++) { const q = pts[Math.floor(H(i, 40) * pts.length)], y = q[1] + (q[2] - q[1]) * H(i, 41), l = z * (0.2 + H(i, 42) * 0.4); ctx.beginPath(); ctx.moveTo(q[0] - l, y); ctx.quadraticCurveTo(q[0], y - z * 0.06, q[0] + l, y + z * 0.03); ctx.stroke(); } // mycelium threads
+  ctx.restore();
+  const grow = 0.55 + f.p * 0.6, shrooms = [];
+  for (let i = 0; i < pts.length; i += 3) { const q = pts[i]; if (q[2] - q[1] < z * 0.04 && H(i, 50) < 0.5) continue; const n = 1 + Math.floor(H(i, 51) * 3);
+    for (let k = 0; k < n; k++) { const h = z * (0.32 + H(i, 52 + k) * 0.6) * grow * (k ? 0.65 : 1), cr = z * (0.13 + H(i, 56 + k) * 0.14) * (0.7 + grow * 0.4) * (k ? 0.75 : 1); shrooms.push([q[0] + (k - (n - 1) / 2) * z * 0.12 + (H(i, 60 + k) - 0.5) * z * 0.06, q[1] + z * 0.02, h, cr, (H(i, 64 + k) - 0.5) * 0.5, i * 7 + k]); } }
+  shrooms.sort((a, b) => b[2] - a[2]); // tall ones behind
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const [x, y, h, cr, lean, id] of shrooms) if (cr > z * 0.1) { const pul = 0.75 + 0.25 * Math.sin(t * 1.6 + id), hx = x + lean * h, hy = y - h, g = ctx.createRadialGradient(hx, hy, 0, hx, hy, cr * 4.5); g.addColorStop(0, `rgba(80,255,200,${(0.16 * pul).toFixed(3)})`); g.addColorStop(1, 'rgba(80,255,200,0)'); ctx.fillStyle = g; ctx.fillRect(hx - cr * 4.5, hy - cr * 4.5, cr * 9, cr * 9); }
+  ctx.restore();
+  for (const [x, y, h, cr, lean, id] of shrooms) { const hx = x + lean * h, hy = y - h, pul = 0.8 + 0.2 * Math.sin(t * 1.6 + id);
+    ctx.strokeStyle = '#cfeee0'; ctx.lineWidth = Math.max(1, cr * 0.32); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x, y - h * 0.5, hx, hy); ctx.stroke(); // stem
+    ctx.fillStyle = 'rgba(40,110,90,.85)'; ctx.beginPath(); ctx.ellipse(hx, hy + cr * 0.08, cr * 0.95, cr * 0.26, lean * 0.4, 0, Math.PI); ctx.fill(); // gills underneath
+    const cg = ctx.createRadialGradient(hx - cr * 0.25, hy - cr * 0.35, cr * 0.05, hx, hy - cr * 0.1, cr); cg.addColorStop(0, '#f2fff8'); cg.addColorStop(0.45, `rgba(130,255,210,${pul.toFixed(2)})`); cg.addColorStop(1, '#1e9a78');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(hx, hy, cr, cr * 0.72, lean * 0.4, Math.PI, 0); ctx.quadraticCurveTo(hx, hy + cr * 0.18, hx - cr, hy); ctx.fill();
+    if (cr > z * 0.1) { ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(hx + (H(id, 70 + k) - 0.5) * cr * 1.2, hy - cr * (0.2 + H(id, 74 + k) * 0.35), cr * 0.08, 0, 7); ctx.fill(); } } } // pale spots
+  if (z >= 10) { ctx.fillStyle = 'rgba(190,255,230,.8)'; for (let i = 0; i < Math.round(hs.span * 2); i++) { const u = (t * 0.06 + H(i, 80)) % 1, x = pts[0][0] + H(i, 81) * (pts[pts.length - 1][0] - pts[0][0]) + Math.sin(t + i) * z * 0.1, y = hs.yBot - u * z * 2.2; ctx.globalAlpha = Math.sin(u * Math.PI) * 0.8; ctx.beginPath(); ctx.arc(x, y, z * 0.025, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } // drifting spores
+}
+function heapShape(L, p, peak) {
+  const cols = new Map(); let nAir = 0; for (const k of L.keys) { const x = KX(k), y = KY(k); if (getT(x, y) !== T.AIR) continue; nAir++; const c = cols.get(x); if (!c) cols.set(x, { b: y, t: y }); else { if (y > c.b) c.b = y; if (y < c.t) c.t = y; } }
+  const xs = [...cols.keys()].sort((a, b) => a - b); if (!xs.length) return null;
+  const x0 = xs[0], x1 = xs[xs.length - 1], span = x1 - x0 + 1, vol = p * nAir;
+  const depthAt = (x, lv) => { const c = cols.get(x); return c ? clamp(c.b + 1 - lv, 0, c.b - c.t + 1) : 0; };
+  let lo = Math.min(...xs.map(x => cols.get(x).t)), hi = Math.max(...xs.map(x => cols.get(x).b)) + 1;
+  for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; let v = 0; for (const x of xs) v += depthAt(x, m); if (v > vol) lo = m; else hi = m; }
+  const lv = (lo + hi) / 2, pts = [];
+  for (let i = 0; i <= span * 4; i++) { const wx = x0 + i / 4, cx = Math.min(x1, Math.floor(wx)), c = cols.get(cx); if (!c) continue;
+    const u = (wx - x0) / span, mound = Math.pow(Math.sin(Math.PI * u), 0.7) * Math.min(peak, p * 2 + 0.15), lump = (hash(Math.floor(wx * 3), L.x, 921) - 0.5) * 0.12;
+    const top = clamp(lv - mound + lump, c.t, c.b + 1), edge = sstep(0, 1, Math.min(u * span / 1.6, (1 - u) * span / 1.6));
+    pts.push([wsx(wx), wsy(c.b + 1 - (c.b + 1 - top) * edge), wsy(c.b + 1), wx]); }
+  if (pts.length < 2) return null;
+  return { pts, x0, x1, span, yTop: Math.min(...pts.map(q => q[1])), yBot: Math.max(...pts.map(q => q[2])) };
+}
+function drawStoreRoom(L, z) {
+  const f = roomFill(L); if (f.u <= 0) return;
+  const cnt = {}; for (const k of L.keys) { const o = S.items.get(k); if (o) for (const c in o) if (o[c] > 0 && c !== 'c' && c !== 'w') cnt[c] = (cnt[c] || 0) + o[c]; }
+  const order = ['s', 'p', 'e', 'f', 'l', 'd'].filter(c => cnt[c]).concat(Object.keys(cnt).filter(c => !['s', 'p', 'e', 'f', 'l', 'd'].includes(c)));
+  const tot = order.reduce((a, c) => a + cnt[c], 0); if (!tot) return;
+  // floor and ceiling of each column, and the level the stored food reaches
+  const cols = new Map(); let nAir = 0; for (const k of L.keys) { const x = KX(k), y = KY(k); if (getT(x, y) !== T.AIR) continue; nAir++; const c = cols.get(x); if (!c) cols.set(x, { b: y, t: y }); else { if (y > c.b) c.b = y; if (y < c.t) c.t = y; } }
+  const xs = [...cols.keys()].sort((a, b) => a - b); if (!xs.length) return;
+  const x0 = xs[0], x1 = xs[xs.length - 1], span = x1 - x0 + 1, fillP = Math.max(0.1, f.p);
+  const tint = { s: ['#f0b23a', '#8a5208'], p: ['#e07a7a', '#6a2222'], e: ['#d4b484', '#6a4a26'], f: ['#f2eadb', '#9a8a6a'], l: ['#86c04a', '#33601a'], d: ['#a07858', '#4a3020'] };
+  let acc = 0; const zones = order.map(c => { const a = acc / tot; acc += cnt[c]; return { c, a, b: acc / tot }; });
+  for (const Z of zones) {
+    // each kind of food makes its own rounded heap, as tall as its share of the room allows
+    const za = x0 + Z.a * span - (Z.a > 0 ? 0.25 : 0), zb = x0 + Z.b * span + (Z.b < 1 ? 0.25 : 0), zw = zb - za, share = (cnt[Z.c] / tot) * fillP * nAir, pts = [];
+    const hMax = Math.max(0.35, share / Math.max(0.6, zw) * 1.3);
+    for (let i = 0; i <= Math.ceil(zw * 5); i++) { const wx = za + (i / Math.ceil(zw * 5)) * zw, c = cols.get(clamp(Math.floor(wx), x0, x1)) || cols.get(xs[0]); if (!c) continue;
+      const u = (wx - za) / zw, bump = Math.pow(Math.sin(Math.PI * u), 0.75), lump = (hash(Math.floor(wx * 4), L.x, 971) - 0.5) * 0.14 + Math.sin(wx * 3.1 + L.x) * 0.05;
+      const room = (c.b + 1 - c.t) * 0.8, hf = holeFactor(cols, wx), h = room * Math.tanh(hMax * bump / room) * hf, top = c.b + 1 - Math.max(0, (h + lump * bump) * (hf > 0 ? 1 : 0)); // a soft dome, never a flat slab, slumping away from openings
+      pts.push([wsx(wx), wsy(top), wsy(c.b + 1)]); const ck = K(Math.floor(wx), c.b), prev = S._crest.get(ck); if (prev === undefined || top < prev) S._crest.set(ck, top); }
+    if (pts.length < 2) continue;
+    const yTop = Math.min(...pts.map(q => q[1])), yBot = Math.max(...pts.map(q => q[2])), col = tint[Z.c] || ['#a08060', '#4a3020'];
+    ctx.save(); ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][2]); for (const q of pts) ctx.lineTo(q[0], q[1]); for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][2]); ctx.closePath();
+    const g = ctx.createLinearGradient(0, yTop, 0, yBot); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); ctx.fillStyle = g; ctx.fill(); ctx.clip();
+    const area = (pts[pts.length - 1][0] - pts[0][0]) * (yBot - yTop) / (z * z), n = Math.min(220, Math.max(5, Math.round(Math.min(cnt[Z.c] * 2.5, area * 9) * (z >= 16 ? 1 : 0.6))));
+    for (let i = 0; i < n; i++) { const u = hash(i, L.x + Z.c.charCodeAt(0), 951), v = Math.sqrt(hash(L.y, i + Z.c.charCodeAt(0) * 7, 952)); drawItem(Z.c, pts[0][0] + (pts[pts.length - 1][0] - pts[0][0]) * u, yTop + (yBot - yTop) * v, z * 0.12); }
+    const sh = ctx.createLinearGradient(pts[0][0], 0, pts[pts.length - 1][0], 0); sh.addColorStop(0, 'rgba(255,240,210,.14)'); sh.addColorStop(0.5, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.25)'); ctx.fillStyle = sh; ctx.fillRect(pts[0][0], yTop, pts[pts.length - 1][0] - pts[0][0], yBot - yTop);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(40,24,10,.35)'; ctx.lineWidth = Math.max(1, z * 0.03); ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (const q of pts) ctx.lineTo(q[0], q[1]); ctx.stroke();
+    // whole pieces along the crest so the top looks heaped, not cut off
+    for (let k = 1; k < pts.length - 1; k += Math.max(1, Math.round(3 / Math.max(1, z / 14)))) { const q = pts[k]; if (q[2] - q[1] < z * 0.15) continue; drawItem(Z.c, q[0] + (hash(k, L.x, 961) - 0.5) * z * 0.12, q[1] + z * 0.03, z * 0.12); }
+  }
+  drawSpill(cols, z, order[0], false);
+}
 // a midden is one room: its trash settles into a single heap that rises from the floor as the room fills,
 // higher in the middle like a real spoil pile, instead of a little pile in every square
 function drawMiddenRoom(L, z) {
@@ -996,10 +1092,11 @@ function drawMiddenRoom(L, z) {
   for (let i = 0; i <= span * 4; i++) { const wx = x0 + i / 4, cx = Math.min(x1, Math.floor(wx)), c = cols.get(cx); if (!c) continue;
     const u = (wx - x0) / span, mound = Math.pow(Math.sin(Math.PI * u), 0.7) * Math.min(0.75, f.p * 2 + 0.15), lump = (hash(Math.floor(wx * 3), L.x, 921) - 0.5) * 0.12;
     const top = clamp(lv - mound + lump, c.t, c.b + 1), edge = sstep(0, 1, Math.min(u * span / 1.6, (1 - u) * span / 1.6));
-    pts.push([wsx(wx), wsy(c.b + 1 - (c.b + 1 - top) * edge), wsy(c.b + 1)]); }
+    pts.push([wsx(wx), wsy(c.b + 1 - (c.b + 1 - top) * edge * holeFactor(cols, wx)), wsy(c.b + 1)]); }
   if (pts.length < 2) return;
+  drawSpill(cols, z, 'w', true);
   ctx.save();
-  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][2]); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][2]); ctx.closePath();
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][2]); for (const p of pts) ctx.lineTo(p[0], p[1]); for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][2]); ctx.closePath(); // the bottom follows the real floor
   const yTop = Math.min(...pts.map(p => p[1])), yBot = Math.max(...pts.map(p => p[2]));
   const g = ctx.createLinearGradient(0, yTop, 0, yBot); g.addColorStop(0, '#a89070'); g.addColorStop(1, '#5e4e3a'); ctx.fillStyle = g; ctx.fill();
   ctx.clip();
@@ -1085,16 +1182,10 @@ function drawBuilds(tx0, tx1, ty0, ty1) {
     ctx.restore();
     if (w.spin && z >= 8) { ctx.fillStyle = 'rgba(190,235,255,.7)'; for (let i = 0; i < 3; i++) { const a = S.t * 4 + i * 2; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, z * 0.06, 0, 7); ctx.fill(); } }
   }
-  // glow fungus caps in glow gardens
-  if (z >= 7) for (const [k, r] of S.rooms) { if (r !== 'glow') continue; const x = KX(k), y = KY(k); if (!vis(x, y) || !roomOf(k) || solid(x, y + 1) === false) continue;
-    for (let i = 0; i < 3; i++) { const mx = wsx(x + 0.2 + i * 0.3), my = wsy(y + 1), h = z * (0.18 + hash(x, i, 41) * 0.16);
-      ctx.fillStyle = '#d8fff0'; ctx.fillRect(mx - z * 0.025, my - h, z * 0.05, h);
-      ctx.fillStyle = 'rgba(120,255,205,.95)'; ctx.beginPath(); ctx.ellipse(mx, my - h, z * 0.11, z * 0.07, 0, Math.PI, 0); ctx.fill(); } }
 }
 function drawGlow(tx0, tx1, ty0, ty1) {
   const z = cam.z, pts = [];
   for (const a of S.ants) if (a.caste === 'glow' && a.px >= tx0 && a.px <= tx1 && a.py >= ty0 && a.py <= ty1) pts.push([a.px + 0.5, a.py + 0.5, 3.2]);
-  for (const [k, r] of S.rooms) if (r === 'glow') { const x = KX(k), y = KY(k); if (x >= tx0 && x <= tx1 && y >= ty0 && y <= ty1 && roomOf(k)) pts.push([x + 0.5, y + 0.6, 1.6]); }
   if (!pts.length) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const [x, y, r] of pts) { const g = ctx.createRadialGradient(wsx(x), wsy(y), 0, wsx(x), wsy(y), r * z);

@@ -455,6 +455,10 @@ function hoverLabel(tx, ty) {
   const x = Math.floor(tx), y = Math.floor(ty); if (!seen(x, y)) return null;
   const r = S.rooms.get(K(x, y)), it = S.items.get(K(x, y)), t = getT(x, y);
   const items = it ? Object.entries(it).filter(([, n]) => n > 0).map(([c, n]) => n + ' ' + ITEM[c]).join(', ') : '';
+  if (r && (r === 'midden' || (typeof PILE_ROOMS !== 'undefined' && PILE_ROOMS[r])) && roomOf(K(x, y))) { // one room, one pile: show the whole room's stock
+    const sum = {}; for (const k of roomTiles(x, y, r)) { const o = S.items.get(k); if (o) for (const c in o) if (o[c] > 0) sum[c] = (sum[c] || 0) + o[c]; }
+    const all = Object.entries(sum).map(([c, n]) => n + ' ' + ITEM[c]).join(', '), L = (S.roomLabels || []).find(l => l.r === r && l.keys && l.keys.includes(K(x, y))), fp = L ? roomFill(L) : null;
+    return [ROOMS[r].name, (all || 'Empty') + (fp && fp.cap ? ' · ' + Math.round(fp.p * 100) + '% full' : '')]; }
   if (r) return [ROOMS[r].name, items || (ROOMS[r].holds ? 'Empty' : '')];
   if (items) return ['Dropped here', items];
   if (t === T.AIR || t === T.LEAF || t === T.WOOD) return null;

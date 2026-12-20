@@ -185,7 +185,7 @@ function renderChunk(c, P, rect, tgt) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = x0 + i - 1, y = y0 + j - 1, inside = i > 0 && j > 0 && i <= CH && j <= CH;
     const t = inside ? c.t[(j - 1) * CH + (i - 1)] : getT(x, y), q = j * N + i;
-    sol[q] = FIELD_SOLID[t]; wat[q] = t === T.WATER ? 1 : 0; mat[q] = t;
+    sol[q] = (t === T.MOUND && y < surf(x)) ? 0 : FIELD_SOLID[t]; wat[q] = t === T.WATER ? 1 : 0; mat[q] = t;
     vis[q] = (y < Math.max(surf(x - 1), surf(x), surf(x + 1)) + 2 || (inside ? (f && f[(j - 1) * CH + i - 1]) : seen(x, y))) ? 1 : 0;
     rm[q] = S ? S.rooms.get(K(x, y)) : undefined; rmv[q] = rm[q] ? 1 : 0;
     if (S && S.wet) { const w = S.wet.get(K(x, y)); if (w) { wt[q] = Math.round(w * WETQ) / WETQ; anyWet = true; } }
@@ -654,6 +654,12 @@ function drawMounds(tx0, tx1) {
     const lg = ctx.createLinearGradient(0, wsy(surfAt(m.cx) - h), 0, wsy(surfAt(m.cx) + 0.3));
     lg.addColorStop(0, 'rgba(255,230,190,.18)'); lg.addColorStop(1, 'rgba(40,20,5,.22)');
     ctx.fillStyle = lg; ctx.fill();
+    // the hill is built from soil pellets the workers carried up, one by one
+    if (z > 8) { ctx.save(); ctx.clip(); const np = Math.min(z > 24 ? 520 : 220, Math.round(w * h * (z > 24 ? 70 : 30)));
+      for (let i = 0; i < np; i++) { const X = m.cx + (hash(m.x0, i, 11) * 2 - 1) * w, top2 = surfAt(X) - heap(X), Y = top2 + hash(m.x0, i, 12) * (surfAt(X) + 0.3 - top2), rr = z * (0.06 + hash(m.x0, i, 13) * 0.05), up = 1 - (Y - top2) / Math.max(0.3, surfAt(X) - top2 + 0.3);
+        ctx.fillStyle = ['#8a5a32', '#a87446', '#c4925e', '#6e4426'][i % 4]; ctx.globalAlpha = 0.55 + up * 0.35; ctx.beginPath(); ctx.ellipse(wsx(X), wsy(Y), rr * 1.15, rr, 0, 0, 7); ctx.fill();
+        if (z > 16) { ctx.fillStyle = 'rgba(255,232,196,.35)'; ctx.beginPath(); ctx.arc(wsx(X) - rr * 0.35, wsy(Y) - rr * 0.35, rr * 0.4, 0, 7); ctx.fill(); } }
+      ctx.globalAlpha = 1; ctx.restore(); }
     // a few loose grains rolling down the sides
     if (z > 9) for (let i = 0; i < Math.min(40, m.n); i++) {
       const X = m.cx + (hash(m.x0, i, 5) * 2 - 1) * w * 0.95, Y = surfAt(X) - heap(X) - 0.04;
@@ -662,9 +668,66 @@ function drawMounds(tx0, tx1) {
     // the entrance hole at the bottom of the crater
     if (ex !== null) {
       const Y = surfAt(ex) - heap(ex);
-      ctx.fillStyle = '#2a1a0e'; ctx.beginPath(); ctx.ellipse(wsx(ex), wsy(Y + 0.05), z * 0.5, z * 0.2, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,226,180,.28)'; ctx.beginPath(); ctx.ellipse(wsx(ex), wsy(Y - 0.02), z * 0.72, z * 0.3, 0, Math.PI, 0); ctx.fill(); // the lit crater rim
+      const hg = ctx.createRadialGradient(wsx(ex), wsy(Y + 0.08), 1, wsx(ex), wsy(Y + 0.08), z * 0.5); hg.addColorStop(0, '#0c0704'); hg.addColorStop(0.7, '#24160c'); hg.addColorStop(1, 'rgba(60,36,18,.9)');
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(wsx(ex), wsy(Y + 0.05), z * 0.5, z * 0.2, 0, 0, 7); ctx.fill();
     }
   }
+}
+
+// a termite mound: one tall, fluted clay spire with buttresses, pits and vent holes, built over the mound tiles
+const termSpr = new Map();
+function drawTermiteMounds(tx0, tx1) {
+  if (cam.z < 3) return; const z = cam.z, P = z > 40 ? 32 : z > 22 ? 20 : Math.min(12, Math.max(4, Math.round(z)));
+  for (const n of nestsNear((tx0 + tx1) / 2, (tx1 - tx0) / 2 + 20)) { if (n.type !== 'termite' || n.fx < tx0 - 10 || n.fx > tx1 + 10) continue;
+    const hs = []; let any = 0; for (let c = -7; c <= 7; c++) { const x = n.fx + c, s = surf(x); let h = 0; while (h < 14 && getT(x, s - h - 1) === T.MOUND) h++; hs.push(h); any += h; }
+    if (!any) continue;
+    const L = lightCode(), key = n.r + '|' + hs.join(',') + '|' + P + '|' + L + '|' + Math.round(snowK() * 3); let sp = termSpr.get(key);
+    if (!sp) { sp = termiteSprite(n, hs, P, L); termSpr.set(key, sp); if (termSpr.size > 24) termSpr.delete(termSpr.keys().next().value); }
+    ctx.drawImage(sp.cv, wsx(sp.x0), wsy(sp.y0), (sp.x1 - sp.x0) * z, (sp.y1 - sp.y0) * z); }
+}
+function termiteSprite(n, hs, P, L) {
+  const x0 = n.fx - 8, x1 = n.fx + 9, top = Math.max(...hs), y0 = n.s - top - 2, y1 = n.s + 2;
+  const cv = document.createElement('canvas'); cv.width = (x1 - x0) * P; cv.height = (y1 - y0) * P;
+  const g = cv.getContext('2d'), X = x => (x - x0) * P, Y = y => (y - y0) * P, r = k => hash(n.r, k, 977);
+  const sAt = x => { const i = Math.floor(x - 0.5), u = x - 0.5 - i; return surf(i) * (1 - u) + surf(i + 1) * u; };
+  // height at any x: each column's top with steep, slightly flared sides, plus lumps and a couple of side turrets
+  const H = x => { let h = 0; for (let c = 0; c < hs.length; c++) { if (!hs[c]) continue; const d = Math.abs(x - (n.fx - 7 + c + 0.5)); h = Math.max(h, hs[c] + 0.35 - 1.5 * Math.pow(d, 1.45)); }
+    return h > 0 ? h + (vn1(x * 1.7, n.r * 7 + 3) - 0.5) * 0.5 * Math.min(1, h / 2) : 0; };
+  const pts = []; for (let x = x0 + 0.5; x <= x1 - 0.5; x += 0.12) { const h = H(x); if (h > 0.02) pts.push([x, sAt(x) - h, sAt(x)]); }
+  if (pts.length < 3) return { cv, x0, y0, x1, y1 };
+  const outline = () => { g.beginPath(); g.moveTo(X(pts[0][0] - 0.3), Y(pts[0][2] + 0.25)); for (const q of pts) g.lineTo(X(q[0]), Y(q[1])); g.lineTo(X(pts[pts.length - 1][0] + 0.3), Y(pts[pts.length - 1][2] + 0.25)); for (let i = pts.length - 1; i >= 0; i--) g.lineTo(X(pts[i][0]), Y(pts[i][2] + 0.25)); g.closePath(); };
+  const lx = pts[0][0], rx = pts[pts.length - 1][0], peak = Math.min(...pts.map(q => q[1]));
+  // ground shadow
+  g.fillStyle = 'rgba(20,12,4,.3)'; g.beginPath(); g.ellipse(X((lx + rx) / 2 + 0.4), Y(n.s + 0.1), (rx - lx) * 0.62 * P, 0.38 * P, 0, 0, TAU); g.fill();
+  outline();
+  const gh = g.createLinearGradient(X(lx), 0, X(rx), 0); gh.addColorStop(0, '#d9a16a'); gh.addColorStop(0.45, '#c07a44'); gh.addColorStop(1, '#8a4e26');
+  g.fillStyle = gh; g.fill(); g.save(); g.clip();
+  const gv = g.createLinearGradient(0, Y(peak), 0, Y(n.s + 0.3)); gv.addColorStop(0, 'rgba(255,230,190,.16)'); gv.addColorStop(0.7, 'rgba(0,0,0,0)'); gv.addColorStop(1, 'rgba(50,22,6,.4)'); g.fillStyle = gv; g.fillRect(0, 0, cv.width, cv.height);
+  // mud layers laid down in bands as the termites build up
+  for (let yy = n.s; yy > peak; yy -= 0.38 + r(Math.round(yy * 10)) * 0.25) { g.strokeStyle = 'rgba(90,40,12,.16)'; g.lineWidth = Math.max(1, P * 0.05); g.beginPath(); for (let x = lx; x <= rx; x += 0.25) { const y = yy + (vn1(x * 2.3, Math.round(yy * 13)) - 0.5) * 0.12; x === lx ? g.moveTo(X(x), Y(y)) : g.lineTo(X(x), Y(y)); } g.stroke(); }
+  // vertical flutes and buttress ridges running up the spire
+  const nf = Math.round((rx - lx) * 1.4);
+  for (let i = 0; i <= nf; i++) { const fx = lx + (i + 0.3 + r(10 + i) * 0.4) / (nf + 1) * (rx - lx), ft = sAt(fx) - H(fx); if (H(fx) < 0.6) continue;
+    const path = () => { g.beginPath(); g.moveTo(X(fx), Y(sAt(fx) + 0.2)); g.bezierCurveTo(X(fx + (r(20 + i) - 0.5) * 0.4), Y(sAt(fx) - H(fx) * 0.4), X(fx + (fx - (lx + rx) / 2) * -0.08), Y(ft + H(fx) * 0.25), X(fx + (fx - (lx + rx) / 2) * -0.1), Y(ft + 0.15)); };
+    const fw = 0.4 + r(30 + i) * 0.9; path(); g.strokeStyle = `rgba(70,30,8,${(0.2 + r(35 + i) * 0.3).toFixed(2)})`; g.lineWidth = Math.max(1, P * 0.1 * fw); g.stroke(); g.save(); g.translate(-Math.max(1, P * 0.08), 0); path(); g.strokeStyle = 'rgba(255,225,180,.2)'; g.lineWidth = Math.max(1, P * 0.06); g.stroke(); g.restore(); }
+  // clay pellets, pits and a few vent holes
+  const np = Math.round((rx - lx) * top * (P >= 20 ? 26 : 10));
+  for (let i = 0; i < np; i++) { const x = lx + r(100 + i) * (rx - lx), h = H(x); if (h < 0.2) continue; const y = sAt(x) - r(200 + i) * h, rr = (0.05 + r(300 + i) * 0.06) * P;
+    g.fillStyle = r(400 + i) < 0.5 ? 'rgba(232,184,130,.32)' : 'rgba(90,42,14,.3)'; g.beginPath(); g.ellipse(X(x), Y(y), rr * 1.3, rr, 0, 0, TAU); g.fill(); }
+  for (let i = 0; i < Math.round(top * 2.5); i++) { const x = lx + (0.15 + r(500 + i) * 0.7) * (rx - lx), h = H(x); if (h < 0.8) continue; const y = sAt(x) - (0.15 + r(600 + i) * 0.8) * h, rr = (0.07 + r(700 + i) * 0.08) * P;
+    g.fillStyle = 'rgba(255,220,170,.25)'; g.beginPath(); g.ellipse(X(x), Y(y) + rr * 0.4, rr * 1.2, rr, 0, 0, TAU); g.fill(); g.fillStyle = '#2a1408'; g.beginPath(); g.ellipse(X(x), Y(y), rr, rr * 0.8, 0, 0, TAU); g.fill(); }
+  // sunny left edge, shaded right side
+  const gs = g.createLinearGradient(X(lx), 0, X(rx), 0); gs.addColorStop(0, 'rgba(255,236,200,.22)'); gs.addColorStop(0.2, 'rgba(0,0,0,0)'); gs.addColorStop(0.75, 'rgba(0,0,0,0)'); gs.addColorStop(1, 'rgba(40,16,4,.35)'); g.fillStyle = gs; g.fillRect(0, 0, cv.width, cv.height);
+  g.restore();
+  outline(); g.strokeStyle = 'rgba(70,30,8,.5)'; g.lineWidth = Math.max(1, P * 0.05); g.stroke();
+  // snow caught on top
+  if (snowK() > 0.3) { g.fillStyle = 'rgba(246,249,255,.92)'; g.beginPath(); for (const q of pts) if (q[1] < peak + 0.8) { g.moveTo(X(q[0]) + P * 0.2, Y(q[1])); g.arc(X(q[0]), Y(q[1]), P * 0.2, 0, TAU); } g.fill(); }
+  // crumbs and grass tufts at the foot
+  for (let i = 0; i < 18; i++) { const x = lx - 0.6 + r(800 + i) * (rx - lx + 1.2), y = sAt(x) + 0.12; g.fillStyle = ['#b07040', '#8a5228', '#d09a64'][i % 3]; g.beginPath(); g.ellipse(X(x), Y(y), P * 0.08, P * 0.06, 0, 0, TAU); g.fill(); }
+  g.strokeStyle = '#4f8a34'; g.lineWidth = Math.max(1, P * 0.05); for (let i = 0; i < 10; i++) { const x = (i < 5 ? lx - 0.5 : rx - 0.4) + r(900 + i) * 0.9, y = sAt(x) + 0.15; for (let b = -1; b <= 1; b++) { g.beginPath(); g.moveTo(X(x), Y(y)); g.quadraticCurveTo(X(x + b * 0.1), Y(y - 0.25), X(x + b * 0.22), Y(y - 0.4 - r(950 + i) * 0.2)); g.stroke(); } }
+  nightTint(g, cv.width, cv.height, L);
+  return { cv, x0, y0, x1, y1 };
 }
 
 // a palm: a ringed trunk and a fan of arching fronds

@@ -139,7 +139,10 @@ async function exportSlot(id) {
   const text = JSON.stringify({ underfoot: 1, meta: rec.meta, z: rec.z });
   const fname = (rec.meta.colony || 'colony').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/ +/g, '-') + '-year' + rec.meta.year + '-day' + rec.meta.day + '.underfoot.json';
   let dl = null; try { dl = await window.claude?.use?.('downloads'); } catch (e) { }
-  if (dl) { try { await dl.save({ filename: fname, data: text }); toast('Exported ' + fname, 'good'); return; } catch (e) { } }
+  if (dl) { try { await dl.save({ filename: fname, data: text }); toast('Backed up to ' + fname, 'good'); return; } catch (e) { } }
+  try { // on the website: a normal file download
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('Backed up to ' + fname + '. Keep that file somewhere safe; "Load a backup file" brings it back.', 'good'); return; } catch (e) { }
   try { await navigator.clipboard.writeText(text); toast('Save copied to the clipboard. Paste it into a text file to keep it.', 'good'); }
   catch (e) { toastless('This browser blocked the export.'); }
 }
@@ -161,7 +164,7 @@ async function slotScreen(mode) {
     <p id="slotNote" style="font-size:14px">Loading saves…</p>
     ${mode === 'save' ? `<div class="row2" style="margin-top:6px;align-items:center"><label for="saveName" style="font-weight:600">Name</label><input type="text" id="saveName" maxlength="40" value="${esc(S.colony.name + ' · Day ' + (S.day % 24 + 1))}" style="flex:1;min-width:160px"></div>` : ''}
     <div id="slotList"></div>
-    ${mode !== 'import' ? `<div class="row2"><label class="btn ghost" style="cursor:pointer">Import from file<input type="file" accept=".json,application/json,text/plain" id="impFile" style="display:none"></label></div>` : ''}
+    ${mode !== 'import' ? `<div class="row2"><label class="btn ghost" style="cursor:pointer">Load a backup file<input type="file" accept=".json,application/json,text/plain" id="impFile" style="display:none"></label></div>` : ''}
     </div>`, { dismiss: inGame });
   const f = $('impFile'); if (f) f.onchange = async () => {
     const file = f.files[0]; if (!file) return;
@@ -170,7 +173,7 @@ async function slotScreen(mode) {
   };
   const list = await listSlots();
   if (!$('slotList')) return;
-  $('slotNote').textContent = Cloud.ready ? 'Saves are kept on this device and in your Claude account, so they follow you to other devices.' : 'Saves are kept in this browser on this device. Export to a file to keep a backup.';
+  $('slotNote').textContent = Cloud.ready ? 'Saves are kept on this device and in your Claude account, so they follow you to other devices.' : 'Saves are kept in this browser on this device. Tap Back up to download a copy, so clearing your browser or switching phones never costs you your colony.';
   renderSlots(list);
 }
 function ago(t) { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; }
@@ -183,7 +186,7 @@ function renderSlots(list) {
     if (slotMode === 'save') btns.push(`<button class="btn sun" data-act="save" data-id="${id}">${m ? 'Overwrite' : 'Save here'}</button>`);
     if (slotMode === 'import') btns.push(`<button class="btn sun" data-act="imp" data-id="${id}">${m ? 'Replace' : 'Put it here'}</button>`);
     if (slotMode === 'load' && m) btns.push(`<button class="btn sun" data-act="load" data-id="${id}">Load</button>`);
-    if (m && slotMode !== 'import') { btns.push(`<button class="btn ghost" data-act="exp" data-id="${id}">Export</button>`); btns.push(`<button class="btn ghost" data-act="del" data-id="${id}">Delete</button>`); }
+    if (m && slotMode !== 'import') { btns.push(`<button class="btn ghost" data-act="exp" data-id="${id}">Back up</button>`); btns.push(`<button class="btn ghost" data-act="del" data-id="${id}">Delete</button>`); }
     return `<div class="chal" style="align-items:center;flex-wrap:wrap"><div style="width:120px;height:68px;border-radius:10px;background:#3b281b;flex:none;overflow:hidden">${s && s.thumb ? `<img alt="" src="${s.thumb}" style="width:100%;height:100%;object-fit:cover">` : ''}</div>
       <div style="flex:1;min-width:150px"><span class="sub">${SLOT_LABEL[id]}</span><br>${info}</div><div class="row2" style="margin:0">${btns.join('')}</div></div>`;
   }).join('');
@@ -202,7 +205,7 @@ async function slotAction(b, list) {
     if (act === 'save') { const r = await writeSlot(id, $('saveName') ? $('saveName').value.trim() : ''); if (!r.ok) throw new Error(r.why || 'Could not save'); closeModal(); toast('Saved to ' + SLOT_LABEL[id] + (r.cloud ? ' (this device and your account).' : ' (this device).'), 'good'); return; }
     if (act === 'load') { await loadSlot(id); return; }
     if (act === 'del') { await deleteSlot(id); slotScreen(slotMode); return; }
-    if (act === 'exp') { await exportSlot(id); b.disabled = false; b.textContent = 'Export'; return; }
+    if (act === 'exp') { await exportSlot(id); b.disabled = false; b.textContent = 'Back up'; return; }
     if (act === 'imp' && pendingImport) { const p = pendingImport; pendingImport = null; await storeSlot(id, p.meta, p.z, ''); slotScreen('load'); return; }
   } catch (e) { console.error(e); toastless(act === 'load' ? 'That save couldn\'t be loaded.' : 'Something went wrong: ' + (e.message || 'please try again') + '.'); }
 }
