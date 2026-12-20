@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dibbs & Kiffy</title>
-<meta name="description" content="Dibbs &amp; Kiffy LLC is a small family studio. We make the Diffy Cast picture books, Diffy Lab and more.">
+<meta name="description" content="Dibbs &amp; Kiffy LLC is a small family studio. We make the Diffy Cast picture books, Diffy Lab, the Underfoot ant colony game and more.">
 <link rel="stylesheet" href="fonts.css">
 <style>
 /* VOICE occasion: a children's-book studio, warm and calm, bedtime rather than party
@@ -79,6 +79,20 @@ nav ul a:hover{color:var(--gold)}
 .contact dd{margin:0}
 footer{background:var(--deep);padding:26px max(5vw,16px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--soft);font-size:15px}
 footer a{color:var(--soft)}
+.uf{background:linear-gradient(180deg,#24123f 0%,#2a1a14 18%,#1c120c 100%);position:relative}
+.uf-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end;margin-bottom:28px}
+.uf-head p{margin:0;color:#e9d9c4}
+.uf .tag{background:#7bd389;color:#0f2414}
+.uf h2 em{font-style:normal;color:#ffc94d}
+.uf-shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.uf-shots figure{margin:0;border-radius:16px;overflow:hidden;border:3px solid #4a3020;box-shadow:0 20px 40px -24px #000;background:#120a06}
+.uf-shots figure:first-child{grid-column:1/-1}
+.uf-shots img{width:100%;height:auto}
+.uf-shots figure:not(:first-child) img{aspect-ratio:2/1;object-fit:cover}
+.uf-shots figcaption{padding:8px 14px 10px;font-size:14px;color:#cdb592;background:#1e130c}
+.uf .labs span{background:#ffffff0d;border-color:#5a3a24}
+.uf .facts li{border-left-color:#ffb547;color:#cdb592}
+@media (max-width:760px){.uf-head,.uf-shots{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
  .series-head,.lab-grid,.about-grid{grid-template-columns:minmax(0,1fr)}
  .phone{width:min(56%,200px);border-radius:30px;border-width:8px}
@@ -97,12 +111,12 @@ footer a{color:var(--soft)}
 <header class="hero" id="top">
  <nav aria-label="Main">
   <a class="mark" href="#top"><i aria-hidden="true"></i><span>Dibbs &amp; Kiffy</span></a>
-  <ul><li><a href="#books">Books</a></li><li><a href="#diffy-lab">Diffy Lab</a></li><li><a href="#contact">Contact</a></li></ul>
+  <ul><li><a href="#books">Books</a></li><li><a href="#diffy-lab">Diffy Lab</a></li><li><a href="#underfoot">Underfoot</a></li><li><a href="#contact">Contact</a></li></ul>
  </nav>
  <svg class="sky" id="sky" aria-hidden="true"></svg>
  <div class="hero-text">
   <h1>Stories and science for curious minds</h1>
-  <p>We make the Diffy Cast picture books and Diffy Lab, a science playground for phones and tablets. Gentle, true, and made at home by Dibbs and Kiffy.</p>
+  <p>We make the Diffy Cast picture books, Diffy Lab, a science playground for phones and tablets, and Underfoot, an ant colony game on the way. Gentle, true, and made at home by Dibbs and Kiffy.</p>
   <div class="btns"><a class="btn p" href="#books">See the books</a><a class="btn s" href="#diffy-lab">Meet Diffy Lab</a></div>
  </div>
  <div class="hill">
@@ -144,6 +158,26 @@ footer a{color:var(--soft)}
  </div>
 </section>
 
+<section class="band uf" id="underfoot">
+ <div class="wrap">
+  <div class="uf-head">
+   <div><span class="tag">In development</span><h2>Underfoot: <em>an ant colony</em> you can watch grow</h2></div>
+   <p>Start with one queen in the dirt and build a living colony. Dig tunnels, paint nurseries and larders, raise brood from egg to worker, and send foragers out into a meadow full of flowers, spiders, frogs and rival ants. The seasons change the world above and below ground, and everything the ants do is based on how real ants live.</p>
+  </div>
+  <div class="uf-shots">
+   <figure><img src="img/underfoot-world.webp" width="1400" height="700" alt="A side view of a meadow with birch trees, a pine and flowers above ground, and an ant nest of tunnels and chambers in the soil below" loading="lazy"><figcaption>Above and below ground in one living world.</figcaption></figure>
+   <figure><img src="img/underfoot-colony.webp" width="1000" height="500" alt="Close view of the nest: a larder stocked with food, the royal chamber and a nursery, connected by tunnels" loading="lazy"><figcaption>Larders, nurseries and the royal chamber, dug by your ants.</figcaption></figure>
+   <figure><img src="img/underfoot-queen.webp" width="1000" height="500" alt="The crowned queen ant resting in her chamber while workers carry food through the tunnels" loading="lazy"><figcaption>Zoom right in on the queen and her workers.</figcaption></figure>
+  </div>
+  <div class="labs" aria-label="Ways to play"><span>Campaign</span><span>Sandbox</span><span>Challenges</span><span>Four seasons</span><span>Predators and prey</span><span>Real ant science</span></div>
+  <ul class="facts">
+   <li><b>A real colony</b>Workers, soldiers and nurses decide for themselves; you guide them.</li>
+   <li><b>Learn as you play</b>The Antpedia explains real ant behavior as you discover it.</li>
+   <li><b>Being built now</b>Coming to phones, tablets and computers. Check back here for news.</li>
+  </ul>
+ </div>
+</section>
+
 <section class="band about" id="contact">
  <div class="wrap about-grid">
   <div>
@@ -155,7 +189,7 @@ footer a{color:var(--soft)}
    <h3>Get in touch</h3>
    <p style="margin:6px 0 12px">Questions about the books, the app, schools or press:</p>
    <a class="mail" id="mail" href="mailto:hello@dibbsandkiffy.com">hello@dibbsandkiffy.com</a>
-   <dl><dt>Company</dt><dd>Dibbs &amp; Kiffy LLC</dd><dt>Books</dt><dd>Paperbacks on Amazon</dd><dt>App</dt><dd>Diffy Lab, iPhone, iPad &amp; Android</dd></dl>
+   <dl><dt>Company</dt><dd>Dibbs &amp; Kiffy LLC</dd><dt>Books</dt><dd>Paperbacks on Amazon</dd><dt>App</dt><dd>Diffy Lab, iPhone, iPad &amp; Android</dd><dt>Game</dt><dd>Underfoot, in development</dd></dl>
   </div>
  </div>
 </section>
