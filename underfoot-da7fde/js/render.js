@@ -291,6 +291,7 @@ function draw() {
   drawEnts(tx0, tx1, ty0, ty1);
   drawBrood(tx0, tx1, ty0, ty1);
   for (const a of S.ants) if (!a.hidden && a.px >= tx0 && a.px <= tx1 && a.py >= ty0 && a.py <= ty1) drawAnt(a);
+  if (typeof drawUpgrades === 'function') drawUpgrades(tx0, tx1, ty0, ty1);
   drawAntMoods(tx0, tx1, ty0, ty1);
   drawGlow(tx0, tx1, ty0, ty1);
   drawParts();
@@ -394,9 +395,49 @@ function drawOverlays(tx0, tx1, ty0, ty1) {
         ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.roundRect(bx - 1, by - 1, w + 2, 6, 3); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(bx, by, Math.max(2, w * f.p), 4, 2); ctx.fill();
         if (z >= 18) { ctx.font = '700 10px Nunito, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(Math.round(f.p * 100) + '% full', wsx(L.x + 0.5), by + 15); ctx.font = '600 ' + Math.round(clamp(z * 0.55, 10, 15)) + 'px Gluten, Nunito, sans-serif'; } } }
   }
-  if (S.flag) { const fx = wsx(S.flag.x + 0.5), fy = wsy(S.flag.y + 1);
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - z * 2); ctx.stroke();
-    ctx.fillStyle = '#ff3d5a'; ctx.beginPath(); ctx.moveTo(fx, fy - z * 2); ctx.lineTo(fx + z * 1.1, fy - z * 1.6); ctx.lineTo(fx, fy - z * 1.2); ctx.fill(); }
+  const fc = S.flag && S.flag.on !== undefined ? S.ents.find(e => e.id === S.flag.on && !e.dead) : null;
+  if (fc) { const cx = fc._sx ?? wsx(fc.px + 0.5), cy = fc._sy ?? wsy(fc.py + 0.5), rr = (fc._sr || z * (0.6 + csz(fc) * 0.4)) * 1.15; drawTargetMark(cx, cy, rr, z); drawRallyFlag(cx, cy - rr * 0.55, Math.max(6, z * 0.8), true); }
+  else if (S.flag) drawRallyFlag(wsx(S.flag.x + 0.5), wsy(S.flag.y + 1), z, false);
+}
+// the rally flag: a twig pole with the colony banner and a red war streamer, planted in a little mound,
+// with a ring on the ground and marching chevrons drawing soldiers in
+function drawRallyFlag(x, y, z, small) {
+  const t = S.t, H = z * (small ? 2.1 : 3.4), lean = Math.sin(t * 0.8) * 0.03 + 0.05;
+  ctx.save();
+  if (!small) { // the gathering ring and chevrons
+    const pu = 0.5 + 0.5 * Math.sin(t * 3), rx = z * 2.6, ry = z * 0.55;
+    ctx.strokeStyle = `rgba(255,80,70,${(0.35 + pu * 0.3).toFixed(2)})`; ctx.lineWidth = Math.max(1.5, z * 0.07); ctx.setLineDash([z * 0.4, z * 0.25]); ctx.lineDashOffset = -t * z * 0.8; ctx.beginPath(); ctx.ellipse(x, y - z * 0.1, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const u = ((t * 0.9 + i * 0.5) % 1), cxp = x + s * (rx + z * 1.4) * (1 - u) + s * z * 0.4, a = Math.min(1, u * 3) * (1 - u); ctx.strokeStyle = `rgba(255,120,100,${(a * 0.9).toFixed(2)})`; ctx.lineWidth = Math.max(1.5, z * 0.09); ctx.beginPath(); ctx.moveTo(cxp + s * z * 0.25, y - z * 0.45); ctx.lineTo(cxp - s * z * 0.05, y - z * 0.1); ctx.lineTo(cxp + s * z * 0.25, y + z * 0.25); ctx.stroke(); }
+    // the mound it is planted in
+    const mg = ctx.createRadialGradient(x - z * 0.2, y - z * 0.3, 1, x, y, z * 0.9); mg.addColorStop(0, '#b07a48'); mg.addColorStop(1, '#5a3a20'); ctx.fillStyle = mg; ctx.beginPath(); ctx.ellipse(x, y, z * 0.8, z * 0.38, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#9e9890'; for (const [ox, oy, r] of [[-0.45, -0.08, 0.13], [0.5, -0.06, 0.1], [0.15, -0.25, 0.08]]) { ctx.beginPath(); ctx.ellipse(x + ox * z, y + oy * z, r * z, r * z * 0.7, 0, 0, TAU); ctx.fill(); }
+  }
+  ctx.translate(x, y); ctx.rotate(lean);
+  // twig pole with bark, a knot and a grass tie
+  const pw = Math.max(1.5, z * 0.11), pg = ctx.createLinearGradient(-pw, 0, pw, 0); pg.addColorStop(0, '#3e2614'); pg.addColorStop(0.5, '#8a5a32'); pg.addColorStop(1, '#3e2614');
+  ctx.fillStyle = pg; ctx.beginPath(); ctx.moveTo(-pw, 0); ctx.lineTo(-pw * 0.7, -H); ctx.lineTo(pw * 0.7, -H); ctx.lineTo(pw, 0); ctx.fill();
+  ctx.fillStyle = '#2e1a0c'; ctx.beginPath(); ctx.ellipse(0, -H * 0.38, pw * 0.5, pw * 0.8, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#7cb342'; ctx.lineWidth = Math.max(1, z * 0.05); ctx.beginPath(); ctx.moveTo(-pw, -H * 0.8); ctx.lineTo(pw, -H * 0.76); ctx.moveTo(-pw, -H * 0.76); ctx.lineTo(pw, -H * 0.72); ctx.stroke();
+  // a thorn finial on top
+  ctx.fillStyle = '#d9b46a'; ctx.strokeStyle = '#5a3a10'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-pw * 1.1, -H); ctx.lineTo(0, -H - z * 0.38); ctx.lineTo(pw * 1.1, -H); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // the colony banner, waving
+  const bw = z * (small ? 1.0 : 1.6), bh = z * (small ? 0.75 : 1.15);
+  if (typeof drawBanner === 'function') drawBanner(ctx, pw * 0.7, -H + z * 0.05, bw, bh, S.cfg && S.cfg.banner, t * 4);
+  // a red war streamer below it
+  const sy = -H + z * 0.05 + bh + z * 0.08, sl = z * (small ? 1.1 : 1.5);
+  ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.moveTo(pw * 0.7, sy); for (let i = 0; i <= 8; i++) { const u = i / 8; ctx.lineTo(pw * 0.7 + u * sl, sy + Math.sin(t * 7 - u * 5) * z * 0.1 * u); } ctx.lineTo(pw * 0.7 + sl * 0.85, sy + z * 0.16); for (let i = 8; i >= 0; i--) { const u = i / 8; ctx.lineTo(pw * 0.7 + u * sl, sy + z * 0.22 + Math.sin(t * 7 - u * 5) * z * 0.1 * u); } ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(pw * 0.7, sy + z * 0.02, sl * 0.6, Math.max(1, z * 0.03));
+  ctx.restore();
+}
+// a rotating target reticle around a flagged enemy
+function drawTargetMark(cx, cy, rr, z) {
+  const t = S.t, pu = 0.5 + 0.5 * Math.sin(t * 5);
+  ctx.save(); ctx.translate(cx, cy);
+  const gl = ctx.createRadialGradient(0, 0, rr * 0.5, 0, 0, rr * 1.4); gl.addColorStop(0, 'rgba(255,60,60,0)'); gl.addColorStop(0.7, `rgba(255,60,60,${(0.12 + pu * 0.12).toFixed(2)})`); gl.addColorStop(1, 'rgba(255,60,60,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, rr * 1.4, 0, TAU); ctx.fill();
+  ctx.rotate(t * 0.9); ctx.strokeStyle = `rgba(255,70,70,${(0.75 + pu * 0.25).toFixed(2)})`; ctx.lineWidth = Math.max(2, z * 0.09);
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(0, 0, rr, i * Math.PI / 2 + 0.25, i * Math.PI / 2 + Math.PI / 2 - 0.25); ctx.stroke(); }
+  ctx.fillStyle = '#ff4d4d'; for (let i = 0; i < 4; i++) { ctx.save(); ctx.rotate(i * Math.PI / 2 + Math.PI / 4); ctx.beginPath(); ctx.moveTo(rr + z * 0.35, 0); ctx.lineTo(rr + z * 0.05, -z * 0.16); ctx.lineTo(rr + z * 0.05, z * 0.16); ctx.fill(); ctx.restore(); }
+  ctx.restore();
 }
 function drawItem(c, x, y, r) {
   const E = (cx, cy, rx, ry, col, rot = 0) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(0.5, rx), Math.max(0.5, ry), rot, 0, 7); ctx.fill(); };
@@ -864,6 +905,7 @@ function drawCreature(c, x, y, z) {
   } else if (k === 'jumper') { ctx.scale(flip, 1); artJumper(c, z);
   } else if (k === 'ladybug') { ctx.translate(0, Math.sin(S.t * 4 + c.id) * z * 0.12); ctx.scale(flip, 1); artLadybug(c, z);
   } else if (k === 'caterpillar') { c._flip = flip; ctx.scale(flip, 1); artCaterpillar(c, z);
+  } else if (k === 'dragonfly') { ctx.scale(flip, 1); artDragonfly(c, z);
   } else if (k === 'bee') { ctx.scale(flip, 1); artBee(c, z);
   } else if (k === 'chrysalis') { artChrysalis(c, z);
   } else if (k === 'butterfly') { ctx.scale(flip, 1); artButterfly(c, z);

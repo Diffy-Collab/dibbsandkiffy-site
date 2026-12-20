@@ -63,6 +63,7 @@ function walk(x, y, raft) {
   if (S && S.bridges && S.bridges.size && S.bridges.has(K(x, y))) return !bfsCreature; // living bridges carry ants, not enemies
   if (S && S.rafts && S.rafts.size && !bfsCreature && S.rafts.has(K(x, y))) return true; // a mat of floating leaves
   if (bfsCreature && S.blockSet && S.blockSet.size && S.blockSet.has(K(x, y))) return false;
+  if (bfsCreature && S.majorBlock && S.majorBlock.size && S.majorBlock.has(K(x, y))) return false; // a supermajor plugs this tunnel
   if (bfsCreature && bfsBig && y < surf(x) && thornAt(x, y)) return false; // thorn bushes keep big animals out
   const t = tAt(x, y);
   if (!passT(t, raft)) return false;
@@ -165,7 +166,11 @@ function killAnt(a, why) {
   a.dead = true;
   if (a.cb) { a.cb.carried = null; a.cb = null; }
   if (a.carry && a.carry !== 'd' && tAt(a.x, a.y) === T.AIR && underground(a.x, a.y)) itemAdd(K(a.x, a.y), a.carry);
-  if (why !== 'eaten') { if (underground(a.x, a.y)) itemAdd(K(a.x, a.y), 'c'); }
+  // a body is left behind: where she fell (dropped to the ground if above it), or a dried husk after a spider's meal
+  const husk = why === 'eaten' && a.hurtBy && (a.hurtBy.kind === 'spider' || a.hurtBy.kind === 'centipede' || a.hurtBy.kind === 'antlion') && R() < 0.7;
+  if (why !== 'eaten' || husk) { let y = a.y; if (!underground(a.x, a.y)) { let n = 0; while (n++ < 60 && !SOLID[tAt(a.x, y + 1)] && tAt(a.x, y + 1) !== T.WATER && tAt(a.x, y + 1) !== T.LEAF && tAt(a.x, y + 1) !== T.WOOD) y++; }
+    if (tAt(a.x, y) !== T.WATER && !SOLID[tAt(a.x, y)]) itemAdd(K(a.x, y), 'c'); }
+  if (a.caste !== 'queen' && !S.demo) (S.deathFx ||= []).push({ x: a.px, y: a.py, t: 0, ang: a.ang || 0, eaten: why === 'eaten' && !husk, caste: a.caste, big: a.big || 1 });
   S.stats.deaths++; S.today.died++; antMemorial(a, { starved: 'starved', old: 'died of old age', drowned: 'drowned', eaten: 'was eaten', killed: 'fell in battle' }[why] || 'died');
   if (why === 'starved') S.stats.starve++;
   if (a.caste === 'queen') onQueenDeath();
@@ -178,7 +183,7 @@ function updateAnts(dt) {
     if (a.dead) continue;
     // needs
     const rmA = S.rooms.get(K(a.x, a.y));
-    const hungerRate = 100 / (2.3 * DAY) * dmod() * (hasTrait('thrifty') ? 0.85 : 1) * (winter() ? 0.4 : 1) * (a.caste === 'queen' ? 0.6 : 1) * (winter() && rmA === 'winterhall' ? 0.5 : 1) * (a.caste === 'alate' && rmA === 'court' ? 0.4 : 1);
+    const fat = (typeof upgOn === 'function' && upgOn('fat')), hungerRate = 100 / (2.3 * DAY) * dmod() * (hasTrait('thrifty') ? 0.85 : 1) * (winter() ? (fat ? 0.7 : 0.4) : 1) * (fat ? 1.25 : 1) * (a.caste === 'queen' ? 0.6 : 1) * (winter() && rmA === 'winterhall' ? 0.5 : 1) * (a.caste === 'alate' && rmA === 'court' ? 0.4 : 1);
     if (!(a.caste === 'queen' && S.colony.reserve > 0 && nW === 0)) a.hunger -= hungerRate * dt;
     a.age += dt / DAY * (S.colony.health < 40 ? 1.6 : 1);
     if (a.hunger <= 0) { a.hunger = 0; a.hp -= dt * 0.25; if (a.hp <= 0) { killAnt(a, 'starved'); continue; } }
@@ -192,7 +197,7 @@ function updateAnts(dt) {
       else if (dist(a.px, a.py, c.px, c.py) < 1.1 + 0.5 * csz(c)) { c.hp -= a.atk * dt * skillMul(a, 'fight'); c.lastHit = a; if (c.hp <= 0) creatureDie(c, a); }
     }
     if (antBusy(a)) continue; // falling or dazed
-    if (a.act) { if (a.act.dig && R() < dt * 7) emitCrumbs(a.act.dig[0] + (a.x - a.act.dig[0]) * 0.4, a.act.dig[1] + (a.y - a.act.dig[1]) * 0.4, 1, crumbCol(a.act.dig[0], a.act.dig[1])); a.act.t -= dt * (winter() ? 0.6 : 1); if (a.act.t <= 0) { const f = a.act.f; a.act = null; if (f) f(); } continue; }
+    if (a.act) { if (a.act.dig && R() < dt * 7) emitCrumbs(a.act.dig[0] + (a.x - a.act.dig[0]) * 0.4, a.act.dig[1] + (a.y - a.act.dig[1]) * 0.4, 1, crumbCol(a.act.dig[0], a.act.dig[1])); a.act.t -= dt * (winter() && !(typeof upgOn === 'function' && upgOn('fat')) ? 0.6 : 1); if (a.act.t <= 0) { const f = a.act.f; a.act = null; if (f) f(); } continue; }
     if (a.path && a.pi < a.path.length) { stepMove(a, dt); continue; }
     if (a.path) { a.path = null; }
     if (a.next) { const f = a.next; a.next = null; f(); continue; }
@@ -205,8 +210,8 @@ function updateAnts(dt) {
 function stepMove(a, dt) {
   const k = a.path[a.pi], tx = KX(k), ty = KY(k);
   if (!walk(tx, ty, a.raft) && !(a.wings && a.flying)) { a.path = null; a.next = null; a.think = 0; return; }
-  let sp = a.spd * (winter() ? 0.55 : 1) * (isNight() ? 0.85 : 1);
-  const ph = S.pher.get(K(a.x, a.y)); if (ph > 0.2) sp *= 1.35;
+  let sp = a.spd * (winter() ? ((typeof upgOn === 'function' && upgOn('fat')) ? 0.92 : 0.55) : 1) * (isNight() ? (typeof upgNightSpeed === 'function' ? upgNightSpeed(a) : 0.85) : 1) * (a.carry && (typeof upgOn === 'function' && upgOn('trap')) ? 0.5 : 1);
+  const ph = S.pher.get(K(a.x, a.y)); if (ph > 0.2) sp *= (typeof upgOn === 'function' && upgOn('scent')) ? 1.6 : 1.35;
   if (a.carry === 'c' || a.carry === 'p') sp *= 0.85;
   if (S.pebbles.size && S.pebbles.has(k)) sp *= 0.6;
   sp *= moveBonus(a, tx, ty);
@@ -215,7 +220,7 @@ function stepMove(a, dt) {
   if (d <= step) {
     a.px = tx; a.py = ty;
     const ox = a.x, oy = a.y; a.x = tx; a.y = ty; a.pi++; trafficStep(k);
-    if (a.carry && 'sepfl'.includes(a.carry)) { const pk = K(ox, oy); S.pher.set(pk, Math.min(1, (S.pher.get(pk) || 0) + 0.12)); }
+    if (a.carry && 'sepfl'.includes(a.carry)) { const pk = K(ox, oy); S.pher.set(pk, Math.min(1, (S.pher.get(pk) || 0) + ((typeof upgOn === 'function' && upgOn('scent')) ? 0.2 : 0.12))); }
     if (a.cb) { a.cb.x = a.x; a.cb.y = a.y; }
     if (Math.abs(a.x - a.lastRx) + Math.abs(a.y - a.lastRy) >= 2 || a.lastRev < 0) {
       a.lastRx = a.x; a.lastRy = a.y; a.lastRev = 1;
@@ -243,6 +248,7 @@ function allocateJobs() {
 const EDIBLE_ADULT = 'sfep', EDIBLE_LARVA = 'pefs';
 function brain(a, q) {
   if (a.caste === 'queen') return queenBrain(a);
+  if (typeof upgBrain === 'function' && upgBrain(a)) return;
   if (a.caste === 'alate') { if (a.hunger < 40 && S.tot.food > 0 && tryEat(a)) return; return alateBrain(a); }
   if (tAt(a.x, a.y) === T.WATER && !a.raft) { if (goTo(a, (x, y) => tAt(x, y) !== T.WATER, null, 400)) return; }
   if (a.carry && !a.next) { if (deliver(a)) return; }
@@ -372,7 +378,7 @@ function deliver(a) {
   const want = c === 'l' && sm('fungus') ? 'garden' : null;
   let ok = false;
   if (want) ok = goTo(a, dropGoal('l'), () => { itemAdd(K(a.x, a.y), 'l'); a.carry = null; if (a.fresh) S.today.in++; a.fresh = false; }, 8000);
-  if (!ok && c !== 'l' && S.foodFree > 0) ok = goTo(a, dropGoal(c), () => { itemAdd(K(a.x, a.y), c); a.carry = null; if (a.fresh) { S.today.in++; S.stats.stored++; } a.fresh = false; a.loads = (a.loads || 0) + 1; if (a.loads === 100) antLog(a, 'Carried 100 loads home'); }, 9000);
+  if (!ok && c !== 'l' && S.foodFree > 0) ok = goTo(a, dropGoal(c), () => { itemAdd(K(a.x, a.y), c); if (a.carry2) { itemAdd(K(a.x, a.y), c); a.carry2 = 0; if (a.fresh) { S.today.in++; S.stats.stored++; } } a.carry = null; if (a.fresh) { S.today.in++; S.stats.stored++; } a.fresh = false; a.loads = (a.loads || 0) + 1; if (a.loads === 100) antLog(a, 'Carried 100 loads home'); }, 9000);
   if (!ok && c !== 'l') { // larder full or missing: pile food in tunnels near the queen
     const q = queen();
     if (q) ok = goTo(a, (x, y, k) => dist(x, y, q.x, q.y) < 6 && underground(x, y) && !roomOf(k) && itemTotal(k) < 3, () => { itemAdd(K(a.x, a.y), c); a.carry = null; if (a.fresh) { S.today.in++; S.stats.stored++; } a.fresh = false; if (S.foodFree <= 0 && !S.fullWarn) { S.fullWarn = 1; toast('The larder is full. Paint a bigger Larder so food is not left in tunnels.', 'bad'); } }, 4000);
@@ -400,6 +406,7 @@ function harvest(a) {
     if (a.hunger < 45 && (c === 's' || c === 'p' || c === 'e')) { a.hunger = Math.min(100, a.hunger + 60); a.goal = 'Snacking on the spot'; unlock('troph', 0.3); return; }
     if (e.kind === 'tree') { if (!sm('fungus')) return; c = 'l'; }
     a.carry = c; a.fresh = true; // fetched from outside: counts as food brought home
+    if (a.caste === 'major' && e.amt >= 1) { e.amt -= 1; a.carry2 = 1; } // a supermajor carries two
     if (e.kind === 'aphids') { S.stats.honey++; unlock('aphid'); }
     if (c === 'e') unlock('seeds');
     if (e.amt < 1 && e.finite) e.dead = true;
@@ -465,8 +472,27 @@ function doFill(a) {
     S.fills.delete(k);
   } };
 }
+// the rally flag can be planted on an enemy (or prey): it rides along on the animal until the animal is beaten
+const flagWorthy = c => c && c.def && !c.dead && (c.def.hostile || c.def.prey || c.kind === 'ladybug');
+function creatureAtPoint(tx, ty) {
+  let best = null, bd = 1e9;
+  for (const c of S.ents) { if (!flagWorthy(c)) continue; const dd = typeof drawnDist === 'function' ? drawnDist(c, tx, ty) : null, d0 = dist(tx, ty, c.px + 0.5, c.py + 0.5) - (csz(c) - 1) * 0.45, d = dd !== null ? Math.min(dd, d0) : d0; if (d < bd) { bd = d; best = c; } }
+  return bd < 1.1 ? best : null;
+}
+function flagTarget() {
+  const f = S.flag; if (!f || f.on === undefined) return null;
+  const c = S.ents.find(e => e.id === f.on);
+  if (!flagWorthy(c)) { const nm = f.name || 'enemy'; S.flag = null; if (S.mode && !S.demo) toast(c && c.dead ? 'The ' + nm + ' is beaten! Soldiers return to guard the nest.' : 'The ' + nm + ' got away. Soldiers return to guard the nest.', c && c.dead ? 'good' : ''); return null; }
+  f.x = c.x; f.y = c.y; return c;
+}
+function plantFlag(x, y, c) {
+  if (c) { S.flag = { x: c.x, y: c.y, on: c.id, name: c.def.name.toLowerCase() }; toast('Flag planted on the ' + c.def.name.toLowerCase() + '. Soldiers are going after it!', 'good', undefined, c); }
+  else { S.flag = { x, y }; toast('Soldiers are marching to the rally flag.', 'good'); }
+}
 // soldiers
 function soldierBrain(a) {
+  const mark = flagTarget(); if (mark && chase(a, mark, 'Attacking the marked ' + mark.def.name.toLowerCase())) return; // a flagged enemy comes first
+  if (mark && goTo(a, (x, y) => dist(x, y, mark.x, mark.y) < 3, null, 16000)) { a.goal = 'Hunting the marked ' + mark.def.name.toLowerCase(); return; }
   const c = nearestCreature(a.px, a.py, 16, c => !c.dead && (c.def.hostile || (c.kind === 'ladybug' && c.nearAphids) || (c.def.prey && c.kind !== 'termite' && (c.kind !== 'worm' || c.exposed))));
   if (c) { chase(a, c, 'Attacking ' + c.def.name.toLowerCase()); return; }
   const near = nearestCreature(S.home.x, S.home.y, 30, c => !c.dead && c.def.hostile);
@@ -536,8 +562,8 @@ function queenBrain(a) {
   a.goal = 'Laying eggs';
   if (a.layT0 === undefined) a.layT0 = S.t;
   const el = S.t - a.layT0; a.layT0 = S.t;
-  if (a.y >= surf(a.x) && !winter()) {
-    a.lay -= el * 5 / DAY * (sm('lay') || 1) * (hasTrait('fertile') ? 1.25 : 1) * (qroom ? 1.3 : 1) * (S.cfg.layMul || 1);
+  if (a.y >= surf(a.x) && (!winter() || (typeof upgOn === 'function' && upgOn('fat')))) {
+    a.lay -= el * 5 / DAY * (winter() ? 0.5 : 1) * (sm('lay') || 1) * (hasTrait('fertile') ? 1.25 : 1) * (qroom ? 1.3 : 1) * (S.cfg.layMul || 1);
     const cap = 6 + S.nurseryCap + Math.floor(workers().length / 4);
     const founding = workers().length === 0 && S.colony.reserve > 0;
     const famine = !founding && workers().length > 6 && S.tot.food < Math.max(3, S.ants.length * 0.15);
@@ -579,7 +605,7 @@ function updateBrood(dt) {
   for (const b of S.brood) {
     if (b.dead) continue;
     const bm = broodMult(b.stage, S.rooms.get(K(b.x, b.y)), b.x, b.y);
-    let rate = dt / DAY * bm * mod * (winter() ? (S.thatch && S.thatch.length ? 0.3 : 0) : 1) * (S.colony.health < 40 ? 0.7 : 1);
+    let rate = dt / DAY * bm * mod * (winter() ? ((typeof upgOn === 'function' && upgOn('fat')) ? 0.5 : S.thatch && S.thatch.length ? 0.3 : 0) : 1) * (S.colony.health < 40 ? 0.7 : 1);
     if (nW === 0) rate *= 1.5;
     if (b.stage === 'egg') { b.t += rate; if (b.t > 0.6) { b.stage = 'larva'; b.t = 0; b.hunger = 70; unlock('larva'); } }
     else if (b.stage === 'larva') {
@@ -598,7 +624,7 @@ function updateBrood(dt) {
         const soldiers = S.ants.filter(a => a.caste === 'soldier').length;
         if (b.royal) caste = 'alate';
         else if (nW >= 6 && b.fed >= 2 && soldiers < (S.colony.soldier / 100) * (nW + soldiers)) caste = 'soldier'; // well-fed larvae fill the soldier share
-        else { const c2 = pickCaste(nW); if (c2) caste = c2; }
+        else { const c2 = pickCaste(nW); if (c2 && (c2 !== 'major' || spendFood(4))) caste = c2; }
         const a = makeAnt(caste, b.x, b.y, { nanitic: nW < 4 && S.stats.born < 6 && caste === 'worker' });
         if (CASTES[caste]) { casteStats(a); a.hp = a.maxHp; if (!S.warned?.['c_' + caste]) { (S.warned ||= {})['c_' + caste] = 1; toast('Your first ' + CASTES[caste].name.toLowerCase() + ' has hatched!', 'good', undefined, a); } }
         else a.job = nW < 4 ? 'forage' : pick(['forage', 'forage', 'dig', 'nurse', 'haul']);
@@ -656,6 +682,7 @@ function colonyTick() {
   tot.eggs = S.brood.filter(b => b.stage === 'egg').length;
   tot.larvae = S.brood.filter(b => b.stage === 'larva').length;
   tot.pupae = S.brood.filter(b => b.stage === 'pupa').length;
+  if (typeof upgTotals === 'function') upgTotals(tot);
   S.tot = tot; S.midCount = midCount;
   if (!S.demo && S.mode !== 'challenge' && workers().length > 8 && tot.food < Math.max(4, S.ants.length * 0.12) && S.t - (S.famineWarn || -1e9) > DAY) {
     S.famineWarn = S.t; const lk = [...S.rooms].find(([, r]) => r === 'store');
@@ -687,7 +714,8 @@ function colonyTick() {
   S.nurseryFree = nurseCap - S.brood.filter(b => S.rooms.get(K(b.x, b.y)) === 'nursery').length;
   computeDigReach();
   // pheromone decay
-  for (const [k, v] of S.pher) { const nv = v * 0.975; if (nv < 0.03) S.pher.delete(k); else S.pher.set(k, nv); }
+  const phd = (typeof upgOn === 'function' && upgOn('scent')) ? 0.986 : 0.975;
+  for (const [k, v] of S.pher) { const nv = v * phd; if (nv < 0.03) S.pher.delete(k); else S.pher.set(k, nv); }
   // food adjacency for foragers
   S.foodAdj = new Map(); S.foodAdjP = new Map();
   S.stems = new Set(); for (const e of S.ents) if (e.kind === 'flower' && !e.dead && e.h > 1) for (let y = e.y + 1; y <= e.base; y++) S.stems.add(K(e.x, y));

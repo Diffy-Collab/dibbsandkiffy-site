@@ -90,7 +90,7 @@ const TOOL_HINT = {
   dig: 'Dig: drag over soil to mark tunnels. Workers dig them out and carry the soil away.',
   fill: 'Wall: drag over open space (tunnels, water or air above ground) and workers pack soil into it. Walls seal off tunnels, slow floods, keep raiders out, and brace soaked ceilings so they don\'t cave in.',
   room: 'Rooms: pick a room type, then drag over dug-out space. Ants use each room for its job.',
-  flag: 'Rally: tap a spot and your soldiers march there to guard it.',
+  flag: 'Rally: tap a spot and your soldiers march there to guard it, or tap an enemy to plant the flag on it and send them all after it. Your soldiers glow while this tool is picked.',
   erase: 'Erase: drag to cancel marked digs, walls and rooms.',
 };
 // small pictures of each stored item, so the counters at the top match what you see in the rooms

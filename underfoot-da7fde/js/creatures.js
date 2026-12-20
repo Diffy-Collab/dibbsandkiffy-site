@@ -230,16 +230,20 @@ function updateCreatures(dt) {
       if (c.fallTo !== undefined) { c.py = Math.min(c.fallTo, c.py + dt * 14); c.y = Math.round(c.py); if (c.py >= c.fallTo) { c.y = c.fallTo; c.py = c.fallTo; delete c.fallTo; } continue; }
     }
     c.cd -= dt;
+    if (c.stuck > S.t) continue; // glued or stunned
     // attacks
     if (c.full > S.t && c.kind !== 'frog' && c.kind !== 'antlion') { if (c.path) cMove(c, dt); else { c.think -= dt; if (c.think <= 0) { c.think = 1; cWander(c, 26); } } continue; }
     if (c.kind === 'antlion' && c.full > S.t) continue; // digesting: leaves ants alone
     const reach = c.kind === 'frog' ? c.def.sight : c.kind === 'antlion' ? 1.3 : 0.9 + 0.5 * csz(c);
     if (c.cd <= 0 && (c.def.hostile || (c.lastHit && !c.lastHit.dead))) {
-      const a = nearestAnt(c.px, c.py, reach, a => c.kind !== 'frog' || (a.y < surf(a.x) && a.caste !== 'queen'));
+      let a = nearestAnt(c.px, c.py, reach, a => c.kind !== 'frog' || (a.y < surf(a.x) && a.caste !== 'queen'));
+      if (a && typeof upgVictim === 'function') a = upgVictim(a, c);
       if (a) {
         c.cd = c.kind === 'frog' ? 3.5 : 1;
         if (c.kind === 'frog') { S.fx.push({ tongue: true, x: c.px, y: c.py, x2: a.px, y2: a.py, t: 0.35 }); killAnt(a, 'eaten'); unlock('frog'); continue; }
+        if (typeof upgDodge === 'function' && upgDodge(a, c)) continue;
         a.hp -= c.def.atk * (c.def.hostile ? dmod() : 1); a.hurtBy = c;
+        if (a.hp <= 0 && typeof upgLastStand === 'function') upgLastStand(a, c);
         if (a.caste === 'soldier' && !a.target) a.target = c;
         if (a.hp <= 0) { const eats = c.kind === 'spider' || c.kind === 'centipede' || c.kind === 'antlion'; killAnt(a, eats ? 'eaten' : 'killed'); if (eats) { c.full = S.t + DAY * (c.kind === 'antlion' ? 0.5 : 0.35); c.path = null; } }
       }
@@ -313,6 +317,7 @@ const AI = {
     c.path = [K(nx, ny)]; c.pi = 0;
   },
   raider(c) {
+    if (typeof upgRaidTarget === 'function' && upgRaidTarget(c)) return;
     // fight anything close
     const a = nearestAnt(c.px, c.py, 4);
     if (a && cPathTo(c, (x, y) => Math.abs(x - a.x) <= 1 && Math.abs(y - a.y) <= 1, 400)) { if (c.path.length > 4) c.path.length = 4; c.diverted = true; return; }
@@ -367,7 +372,7 @@ function worldTick() {
     if (e.kind === 'flower') e.amt = Math.min(e.max, e.amt + e.regen / DAY * (S.drought && nearDew(e.x) ? sf / 0.3 : sf));
     else if (e.kind === 'tree') e.amt = Math.min(e.max, e.amt + e.regen / DAY * (sea === 3 ? 0 : 1));
     else if (e.kind === 'aphids') {
-      if (e.n > 0 && sea !== 3) { e.amt = Math.min(e.max, e.amt + e.n * 0.9 * (sm('aphid') || 1) / DAY); e.n = Math.min(14, e.n + 0.6 / DAY); }
+      if (e.n > 0 && sea !== 3) { e.amt = Math.min(e.max, e.amt + e.n * 0.9 * (sm('aphid') || 1) * ((typeof upgOn === 'function' && upgOn('acid')) ? 0.7 : 1) / DAY); e.n = Math.min(14, e.n + 0.6 / DAY); }
       if (e.n < 0.5) { e.dead = true; e.amt = 0; }
     }
   }
@@ -420,7 +425,7 @@ function worldTick() {
   // rival raids
   const rv = S.rival.find(r => r.alive && Math.abs(r.fx - S.home.x) < 260);
   if (rv && !S.cfg.peaceful && S.day >= S.nextRaid && sea !== 3 && (S.mode !== 'campaign' || S.chapter >= 5)) {
-    S.nextRaid = S.day + (S.raidEvery || (3 + Math.floor(R() * 2)));
+    S.nextRaid = S.day + Math.max(1, (S.raidEvery || (3 + Math.floor(R() * 2))) - ((typeof upgOn === 'function' && upgOn('scent')) ? 1 : 0)); // strong trails lead rivals here sooner
     const n = Math.min(12, Math.round((2 + S.day / 4) * dmod()));
     for (let i = 0; i < n; i++) mkCreature('raider', rv.fx + (i % 3) - 1, surf(rv.fx) - 1, { nestX: rv.fx, think: i * 0.6, found: true });
     toast('Raid! ' + n + ' red raider ants are marching on your nest.', 'bad', undefined, S.ents.find(e => e.kind === 'raider' && !e.dead && e.nestX === rv.fx) || { x: rv.fx, y: surf(rv.fx) - 1 }); unlock('rival'); unlock('scent', 0.5);

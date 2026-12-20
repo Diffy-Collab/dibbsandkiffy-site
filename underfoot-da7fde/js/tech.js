@@ -17,8 +17,8 @@ const TECH = [
   { id: 'super', br: 'Expansion', name: 'Supercolony', cost: 130, needs: ['sat'], real: true, fact: 'supercolony', d: 'Daughter queens move into your satellite nests and lay eggs there too.' },
 ];
 const TECHBY = Object.fromEntries(TECH.map(t => [t.id, t]));
-const CASTES = { tapper: { name: 'Root tapper', tech: 'tapper', job: 'forage' }, weaver: { name: 'Weaver', tech: 'weaver', job: 'haul' }, glow: { name: 'Glow ant', tech: 'glowant', job: 'haul' }, chewer: { name: 'Rock-chewer', tech: 'chewer', job: 'dig' } };
-const hasTech = id => !!(S && S.tech && S.tech[id]);
+const CASTES = { tapper: { name: 'Root tapper', tech: 'tapper', job: 'forage' }, weaver: { name: 'Weaver', tech: 'weaver', job: 'haul' }, glow: { name: 'Glow ant', tech: 'glowant', job: 'haul' }, chewer: { name: 'Rock-chewer', tech: 'chewer', job: 'dig' }, major: { name: 'Supermajor', tech: 'upg:major', job: 'forage' } };
+const hasTech = id => (typeof id === 'string' && id.startsWith('upg:')) ? (typeof upgOn === 'function' && upgOn(id.slice(4))) : !!(S && S.tech && S.tech[id]);
 const lateOn = () => S && S.mode !== 'challenge';
 let buildType = 'hw';
 
@@ -197,6 +197,7 @@ function casteStats(a) {
   if (a.caste === 'tapper') { a.maxHp = 18; a.atk = 1.4; a.spd = 3.0; a.life = (24 + R() * 8) / dmod(); a.job = 'forage'; }
   else if (a.caste === 'weaver') { a.maxHp = 18; a.atk = 1.4; a.spd = 3.0; a.life = (24 + R() * 8) / dmod(); a.job = 'haul'; }
   else if (a.caste === 'glow') { a.maxHp = 16; a.atk = 1.2; a.spd = 3.1; a.life = (24 + R() * 8) / dmod(); a.job = 'haul'; }
+  else if (a.caste === 'major') { a.maxHp = 70; a.atk = 4; a.spd = 1.9; a.big = 1.75; a.life = (34 + R() * 8) / dmod(); a.job = 'forage'; }
   else if (a.caste === 'chewer') { a.maxHp = 32; a.atk = 3.2; a.spd = 2.4; a.life = (28 + R() * 8) / dmod(); a.job = 'dig'; }
 }
 // returns true if the special caste found something of its own to do
@@ -306,7 +307,7 @@ function anteaterAI(c) {
   if (c.state !== 'walk') c.feedT += 1;
   const near = S.ants.filter(a => !a.dead && a.caste !== 'queen' && dist(a.px, a.py, c.px, c.py) < 4.5);
   if (near.length && R() < (c.state === 'walk' ? 0.15 : 0.4)) {
-    const a = pick(near); S.fx.push({ tongue: true, x: c.px, y: c.py, x2: a.px, y2: a.py, t: 0.3 }); killAnt(a, 'eaten'); c.ate++;
+    let a = pick(near); if (typeof upgVictim === 'function') a = upgVictim(a, c); S.fx.push({ tongue: true, x: c.px, y: c.py, x2: a.px, y2: a.py, t: 0.3 }); killAnt(a, 'eaten'); c.ate++;
     if (!S.antWarn) { S.antWarn = 1; unlock('anteater'); }
   }
   for (const a of S.ants) if (a.caste !== 'queen' && a.caste !== 'alate' && !a.target && !a.carry && !a.act && dist(a.px, a.py, c.px, c.py) < 12 && R() < 0.5) chase(a, c, 'Fighting the anteater'); // the colony swarms it

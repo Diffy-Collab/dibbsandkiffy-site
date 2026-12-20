@@ -58,7 +58,7 @@ function nestTick() {
   if (rc.winterhall && winter()) unlock('overwinter', 0.05);
   // aphid barns make honeydew once the colony has met aphids
   const knowsAphids = S.facts.has('aphid') || S.facts.has('rootaphid');
-  for (const [k, r] of S.rooms) if (r === 'barn' && roomOf(k) && knowsAphids && itemTotal(k) < ROOMS.barn.cap && R() < 0.005) { itemAdd(k, 's'); S.stats.honey++; }
+  for (const [k, r] of S.rooms) if (r === 'barn' && roomOf(k) && knowsAphids && itemTotal(k) < ROOMS.barn.cap && R() < 0.005 * ((typeof upgOn === 'function' && upgOn('acid')) ? 0.7 : 1)) { itemAdd(k, 's'); S.stats.honey++; }
   // gates shut when it rains or an enemy is close
   const raining = S.rain && !S.rain.snow;
   let threat = false;

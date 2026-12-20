@@ -18,7 +18,7 @@ function qmItems(x, y, wx, wy) {
   const title = ant ? (ant.caste === 'queen' ? 'The queen' : antName(ant) + ' (' + (ant.caste === 'worker' ? 'worker' : ant.caste === 'soldier' ? 'soldier' : CASTES[ant.caste] ? CASTES[ant.caste].name.toLowerCase() : ant.caste) + ')') : cre ? cre.def.name : room ? ROOMS[room].name : hidden ? 'Unexplored ground' : TNAME[t];
   out.push(['Look closer', () => { qmClose(); pickAt(wx, wy); }]);
   if (siteFounding() && y < surf(x) + 3 && (S.site === 'scout' || (S.stats.dug || 0) < 2)) out.push(['Queen: nest here', () => { qmClose(); siteOverride(x); }]);
-  if (cre && uiOK('flag') && (cre.def.hostile || cre.def.prey)) out.push([cre.def.hostile ? 'Send soldiers to attack' : 'Send soldiers to hunt', () => { S.flag = { x: cre.x, y: cre.y }; toast('Soldiers are heading for the ' + cre.def.name.toLowerCase() + '.', 'good'); qmClose(); }]);
+  if (cre && uiOK('flag') && (cre.def.hostile || cre.def.prey)) out.push([cre.def.hostile ? 'Send soldiers to attack' : 'Send soldiers to hunt', () => { plantFlag(cre.x, cre.y, cre); qmClose(); }]);
   if (S.digs.has(k) || S.chews.has(k)) out.push(['Cancel digging here', () => qmDo('dig', () => applyOne(x, y), { erase: true })]);
   else if (hidden || (DIGT[t] && under)) out.push(['Dig here', () => qmDo('dig', () => applyOne(x, y))]);
   else if ((t === T.ROCK || t === T.TROOT) && under && hasTech('chewer')) out.push([t === T.TROOT ? 'Chew through this root' : 'Chew through this rock', () => qmDo('dig', () => applyOne(x, y))]);

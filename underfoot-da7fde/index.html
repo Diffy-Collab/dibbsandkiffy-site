@@ -367,7 +367,7 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
 @media (max-width:640px){.pcard>span{padding:4px 6px 5px;font-size:11.5px}}
 
 /* city-builder top bar: framed panels with a brass inner line and corner studs; icon wells, big numbers, small labels */
-#clock,#chips,#speed,#goals{background:radial-gradient(circle at 7px 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at 7px calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),linear-gradient(180deg,rgba(255,236,200,.07),rgba(0,0,0,.12)),var(--glass2);
+#clock,#chips,#speed,#goals,#dock,#minimap,#inspect{background:radial-gradient(circle at 7px 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at 7px calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),linear-gradient(180deg,rgba(255,236,200,.07),rgba(0,0,0,.12)),var(--glass2);
   border:1px solid rgba(0,0,0,.65);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(232,186,110,.42),inset 0 0 0 3px rgba(0,0,0,.28),inset 0 1px 0 3px rgba(255,236,200,.05),0 6px 18px rgba(0,0,0,.45);-webkit-font-smoothing:antialiased}
 #top{align-items:flex-start!important}
 #chips{gap:0;padding:6px 8px 7px;flex:0 0 auto!important;flex-direction:column;align-items:stretch}
@@ -494,6 +494,36 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
 .j-story p{margin:4px 0;color:#3b220f!important}
 .card.journal .row2{justify-content:center;margin-top:10px}
 @media (max-width:560px){.j-stamps{grid-template-columns:repeat(2,1fr)}.card.journal{padding:24px 18px 20px}.card.journal h2{font-size:28px}}
+
+/* ----- Upgrades screen ----- */
+.upgcard{width:min(720px,100%)}
+.upg{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;margin:8px 0;border-radius:12px;background:linear-gradient(180deg,rgba(255,240,210,.06),rgba(0,0,0,.18));box-shadow:inset 0 0 0 1px rgba(214,166,92,.22)}
+.upg.is-on{box-shadow:inset 0 0 0 2px rgba(123,211,137,.6),0 0 16px rgba(123,211,137,.12)}
+.upg>img{width:60px;height:60px;border-radius:12px;background:radial-gradient(circle at 40% 35%,#f8e6c0,#c9a46a);box-shadow:0 0 0 2px #24120a,0 0 0 4px rgba(214,166,92,.5)}
+.upg .ut b{font:600 18px Gluten,Fredoka,sans-serif;color:#ffe3a6}
+.upg .upair{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:rgba(143,201,255,.15);color:#bfe0ff;font:700 11px Nunito,sans-serif;vertical-align:2px}
+.upg .uperk{color:#a8e6b0;font-size:13.5px;margin-top:3px}.upg .ucatch{color:#ffb0a4;font-size:13.5px;margin-top:2px}.upg .ureal{color:var(--dim);font-size:12px;font-style:italic;margin-top:3px}.upg .unote{color:#ffd27a;font-size:12px;margin-top:3px}
+.upg .ub .btn{min-height:40px;padding:6px 14px;font-size:14px;white-space:nowrap}
+.upg-sw{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:999px;background:rgba(0,0,0,.35);color:var(--dim);font:700 13px Nunito,sans-serif;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);cursor:pointer}
+.upg-sw i{width:38px;height:22px;border-radius:999px;background:#4a3a2c;position:relative;transition:background .2s}.upg-sw i::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#e8dcc8;transition:transform .2s}
+.upg-sw.on{color:#c8f5cf}.upg-sw.on i{background:#43a35a}.upg-sw.on i::after{transform:translateX(16px)}
+@media (max-width:560px){.upg{grid-template-columns:48px minmax(0,1fr)}.upg>img{width:46px;height:46px}.upg .ub{grid-column:1/-1;justify-self:end}}
+
+/* the colony card shows a painting of the season with the sun or moon moving across it */
+#clock{padding-right:14px!important;overflow:hidden;min-width:250px}
+#clock #cardArt{position:absolute;inset:0;width:100%;height:100%;z-index:0;border-radius:inherit;pointer-events:auto}
+#clock>*:not(#cardArt):not(#dayDial){position:relative;z-index:1}
+#clock b,#clock span{text-shadow:0 1px 2px rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.4)}
+#clock #daybar{background:rgba(0,0,0,.35)}
+
+#minimap{padding:6px;border-radius:12px!important;box-sizing:content-box}
+#dock{border-radius:14px!important}
+
+/* the bottom bar: room for the rivets, and a recessed brass button for the chosen tool instead of bright yellow */
+#dock{padding:7px 14px!important}
+#dock .tool.on,#dock .sbtn.on,#dockpop .tool.on{background:radial-gradient(ellipse at 50% 120%,rgba(255,190,90,.28),rgba(0,0,0,0) 70%),linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.25))!important;color:#ffd27a!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.65),inset 0 0 0 1px rgba(232,186,110,.75),0 1px 0 rgba(255,236,200,.08)!important;text-shadow:0 0 8px rgba(255,190,90,.45)}
+#dock .tool.on svg,#dock .sbtn.on svg{filter:drop-shadow(0 0 4px rgba(255,190,90,.55))}
+#speed button.on{background:radial-gradient(ellipse at 50% 120%,rgba(255,190,90,.3),rgba(0,0,0,0) 70%),linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.25))!important;color:#ffd27a!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.65),inset 0 0 0 1px rgba(232,186,110,.75)!important;text-shadow:0 0 8px rgba(255,190,90,.45)}
 </style>
 
 
@@ -532,6 +562,7 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
 <script src="js/ideas.js"></script>
 <script src="js/menuart.js"></script>
 <script src="js/gamestyle.js"></script>
+<script src="js/upgrades.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

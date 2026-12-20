@@ -78,8 +78,10 @@ function applyOne(x, y) {
 function dirtyTile(x, y) { markTile(x, y); }
 function tapTool(x, y) {
   if (tool === 'flag') {
-    if (S.flag && dist(S.flag.x, S.flag.y, x, y) < 2) { S.flag = null; toast('Rally flag removed. Soldiers return to guard the nest.'); }
-    else { S.flag = { x, y }; toast('Soldiers are marching to the rally flag.', 'good'); }
+    const cre = creatureAtPoint(x + 0.5, y + 0.5);
+    if (S.flag && !cre && dist(S.flag.x, S.flag.y, x, y) < 2) { S.flag = null; toast('Rally flag removed. Soldiers return to guard the nest.'); }
+    else if (cre && S.flag && S.flag.on === cre.id) { S.flag = null; toast('Flag taken off the ' + cre.def.name.toLowerCase() + '. Soldiers return to guard the nest.'); }
+    else plantFlag(x, y, cre);
   } else if (tool === 'build') { buildTapAt(x, y);
   } else if (tool === 'spawn') {
     const t = getT(x, y);

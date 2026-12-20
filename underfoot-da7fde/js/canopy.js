@@ -41,7 +41,7 @@ function canopyTick() {
   }
 }
 function antFall(a, dir, why) {
-  if (a.carry) { dropCarry(a); }
+  if (a.carry && !(typeof upgOn === 'function' && upgOn('chute'))) { dropCarry(a); }
   a.path = null; a.next = null; a.act = null; a.target = null;
   a.falling = { vx: dir * (1 + R()), vy: 0, from: a.py };
   a.goal = why || 'Falling!';
@@ -56,12 +56,14 @@ function dropCarry(a) {
 function canopyStep(dt) {
   for (const a of S.ants) {
     const f = a.falling; if (!f) continue;
-    f.vy = Math.min(7, f.vy + dt * 14); f.vx *= Math.pow(0.4, dt);
+    const chute = (typeof upgOn === 'function' && upgOn('chute')); f.chute = chute;
+    if (chute) { f.vy = Math.min(1.1, f.vy + dt * 6); f.vx += (Math.sign(S.home.x - a.px) * 0.9 + (S.wind ? S.wind.dir * 0.6 : 0) - f.vx) * Math.min(1, dt * 1.5); }
+    else { f.vy = Math.min(7, f.vy + dt * 14); f.vx *= Math.pow(0.4, dt); }
     const nx = a.px + f.vx * dt, ny = a.py + f.vy * dt, tx = Math.round(nx), ty = Math.round(ny);
     if (SOLID[tAt(tx, ty + 1)] || tAt(tx, ty + 1) === T.WATER || ty > surf(tx) + 40 || (tAt(tx, ty) === T.LEAF && ny - f.from > 3 && R() < 0.15)) {
-      a.x = tx; a.y = ty; a.px = tx; a.py = ty; a.falling = null; a.daze = S.t + 4; a.hp -= 3; a.goal = 'Dazed after a fall';
+      a.x = tx; a.y = ty; a.px = tx; a.py = ty; a.falling = null; if (f.chute) { a.goal = 'Landed by parachute'; unlock('gliders', 0.5); } else { a.daze = S.t + 4; a.hp -= 3; a.goal = 'Dazed after a fall'; }
       emitCrumbs(tx, ty, 3, '#c8b89a'); if (a.hp <= 0) killAnt(a, 'killed');
-    } else { a.px = nx; a.py = ny; a.x = Math.round(nx); a.y = Math.round(ny); a.ang += dt * 9; }
+    } else { a.px = nx; a.py = ny; a.x = Math.round(nx); a.y = Math.round(ny); a.ang = f.chute ? Math.sin(S.t * 2 + a.id) * 0.25 : a.ang + dt * 9; }
   }
 }
 const antBusy = a => !!a.falling || (a.daze && a.daze > S.t);

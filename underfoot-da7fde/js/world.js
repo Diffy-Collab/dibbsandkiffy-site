@@ -233,7 +233,8 @@ function treeTile(t, x, y) {
   if (Math.abs(x + 0.5 - t.cx) > t.rx * 1.5 + 6) return 0;
   if (up <= t.fork + 0.5 && Math.abs(x + 0.5 - t.cx) < trunkHalf(t, up)) return T.WOOD;
   const n = vn2(x / 3, y / 3, W.seed + 9) * 0.4;
-  if (stg !== 'snag') for (const b of t.blobs) { const dx = (x + 0.5 - b.x) / b.rx, dy = (y + 0.5 - b.y) / b.ry; if (dx * dx + dy * dy < 1 - n) return T.LEAF; }
+  const ever = t.sp === 'pine' || (TREE_SP[t.sp] && TREE_SP[t.sp].ever); // bare in winter: only the branches can be climbed
+  if (stg !== 'snag' && (ever || typeof bushBareNow !== 'function' || !bushBareNow())) for (const b of t.blobs) { const dx = (x + 0.5 - b.x) / b.rx, dy = (y + 0.5 - b.y) / b.ry; if (dx * dx + dy * dy < 1 - n) return T.LEAF; }
   for (const b of t.skelWood) if (segDist(x + 0.5, y + 0.5, b.x0, b.y0, b.x1, b.y1) < Math.max(0.6, b.w0)) return T.WOOD;
   return 0;
 }
