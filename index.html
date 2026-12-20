@@ -99,6 +99,32 @@ footer a{color:var(--soft)}
 .uf-shots figcaption{padding:8px 14px 10px;font-size:14px;color:#cdb592;background:#1e130c}
 .uf .labs span{background:#ffffff0d;border-color:#5a3a24}
 .uf .facts li{border-left-color:#ffb547;color:#cdb592}
+.uf-gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.uf-g{position:relative;margin:0;padding:0;border:3px solid #4a3020;border-radius:16px;overflow:hidden;background:#120a06;cursor:zoom-in;box-shadow:0 20px 40px -24px #000;transition:transform .15s,border-color .15s}
+.uf-g:first-child{grid-column:span 2;grid-row:span 2}
+.uf-g img{display:block;width:100%;height:100%;aspect-ratio:2/1;object-fit:cover}
+.uf-g span{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 9px;font-size:14px;font-weight:700;color:#fff4e0;text-align:left;background:linear-gradient(transparent,rgba(20,10,4,.88))}
+.uf-g:hover,.uf-g:focus-visible{transform:translateY(-2px);border-color:#ffb547;outline:none}
+.uf-x{margin-top:30px;padding:20px;border-radius:18px;background:#ffffff08;border:1px solid #5a3a24}
+.uf-x h3{margin:0 0 12px;color:#ffc94d}
+.uf-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.uf-tabs button{display:flex;flex-direction:column;gap:2px;padding:12px 14px;min-height:56px;border-radius:12px;border:2px solid #5a3a24;background:#1e130c;color:#fff4e0;font:inherit;font-weight:800;text-align:left;cursor:pointer}
+.uf-tabs button small{font-weight:600;color:#cdb592;font-size:12.5px}
+.uf-tabs button[aria-selected=true]{background:#ffb547;border-color:#ffb547;color:#2a1406}.uf-tabs button[aria-selected=true] small{color:#5a3410}
+.uf-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.uf-panel[hidden]{display:none}
+.uf-card{border-radius:12px;border:1px solid #5a3a24;background:#1e130c;padding:0 14px}
+.uf-card summary{cursor:pointer;list-style:none;padding:14px 26px 14px 0;font-weight:800;color:#fff4e0;position:relative;min-height:24px}
+.uf-card summary::-webkit-details-marker{display:none}.uf-card summary::after{content:'+';position:absolute;right:0;top:10px;font-size:22px;color:#ffb547}
+.uf-card[open] summary::after{content:'−'}.uf-card p{margin:0 0 10px;color:#e9d9c4;font-size:15px}
+.uf-see{margin:0 0 14px;padding:8px 14px;border-radius:10px;border:0;background:#7bd389;color:#0f2414;font:inherit;font-weight:800;cursor:pointer}
+.uf-note{margin:18px 0 0;color:#cdb592}
+.uf-box{padding:0;border:0;background:transparent;max-width:min(1200px,96vw);width:96vw;color:#fff}
+.uf-box::backdrop{background:rgba(8,4,2,.88)}
+.uf-box figure{margin:0}.uf-box img{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain;border-radius:12px}
+.uf-box figcaption{text-align:center;padding:10px;font-weight:700;color:#fff4e0}
+.uf-box button{position:absolute;width:48px;height:48px;border-radius:50%;border:0;background:rgba(30,19,12,.85);color:#ffc94d;font-size:30px;line-height:1;cursor:pointer}
+.uf-prev{left:8px;top:40%}.uf-next{right:8px;top:40%}.uf-close{right:8px;top:8px}.uf-count{position:absolute;left:12px;top:12px;padding:4px 10px;border-radius:9px;background:rgba(30,19,12,.85);font-size:13px}
+@media (max-width:760px){.uf-gal{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.uf-g:first-child{grid-row:auto}.uf-g:last-child{grid-column:span 2}.uf-g span{font-size:12px;padding:14px 9px 6px;line-height:1.25}.uf-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.uf-panel{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){.uf-head,.uf-shots{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){
  .series-head,.lab-grid,.about-grid{grid-template-columns:minmax(0,1fr)}
@@ -179,17 +205,40 @@ footer a{color:var(--soft)}
    <div><span class="tag">In development</span><h2>Underfoot: <em>an ant colony</em> you can watch grow</h2></div>
    <p>Start with one queen in the dirt and build a living colony. Dig tunnels, paint nurseries and larders, raise brood from egg to worker, and send foragers out into a meadow full of flowers, spiders, frogs and rival ants. The seasons change the world above and below ground, and everything the ants do is based on how real ants live.</p>
   </div>
-  <div class="uf-shots">
-   <figure><img src="img/underfoot-world.webp" width="1400" height="700" alt="A side view of a meadow with birch trees, a pine and flowers above ground, and an ant nest of tunnels and chambers in the soil below" loading="lazy"><figcaption>Above and below ground in one living world.</figcaption></figure>
-   <figure><img src="img/underfoot-colony.webp" width="1000" height="500" alt="Close view of the nest: a larder stocked with food, the royal chamber and a nursery, connected by tunnels" loading="lazy"><figcaption>Larders, nurseries and the royal chamber, dug by your ants.</figcaption></figure>
-   <figure><img src="img/underfoot-queen.webp" width="1000" height="500" alt="The crowned queen ant resting in her chamber while workers carry food through the tunnels" loading="lazy"><figcaption>Zoom right in on the queen and her workers.</figcaption></figure>
+  <div class="uf-gal" role="list">
+   <button class="uf-g" role="listitem" data-i="0" aria-label="Enlarge: One living world, above and below ground"><img src="img/uf-world.webp" width="1600" height="800" alt="A summer meadow with birch trees and bushes, and the ant nest's rooms in the soil below" loading="lazy"><span>One living world, above and below ground</span></button>
+   <button class="uf-g" role="listitem" data-i="1" aria-label="Enlarge: Every room is dug and stocked by your ants"><img src="img/uf-nest.webp" width="1600" height="800" alt="A cutaway of the nest: nursery, larder, glow garden, royal chamber, fungus garden, midden and granary" loading="lazy"><span>Every room is dug and stocked by your ants</span></button>
+   <button class="uf-g" role="listitem" data-i="2" aria-label="Enlarge: Four seasons change everything"><img src="img/uf-autumn.webp" width="1600" height="800" alt="Golden autumn trees over the meadow, with the colony's stats and the season card showing" loading="lazy"><span>Four seasons change everything</span></button>
+   <button class="uf-g" role="listitem" data-i="3" aria-label="Enlarge: Winter: rest, ration and wait for spring"><img src="img/uf-winter.webp" width="1600" height="800" alt="Snow on the hills and bare birch trees while the colony shelters underground" loading="lazy"><span>Winter: rest, ration and wait for spring</span></button>
+   <button class="uf-g" role="listitem" data-i="4" aria-label="Enlarge: Send squads of soldiers where you need them"><img src="img/uf-rally.webp" width="1600" height="800" alt="A woodpecker digging into the ant hill while red, blue and gold squads of soldiers rally to fight it" loading="lazy"><span>Send squads of soldiers where you need them</span></button>
+   <button class="uf-g" role="listitem" data-i="5" aria-label="Enlarge: Build gates, chimneys, bridges and bug hotels"><img src="img/uf-build.webp" width="1600" height="800" alt="The build menu with picture cards for gates, domes, chimneys, bridges and more" loading="lazy"><span>Build gates, chimneys, bridges and bug hotels</span></button>
   </div>
-  <div class="labs" aria-label="Ways to play"><span>Campaign</span><span>Sandbox</span><span>Challenges</span><span>Four seasons</span><span>Predators and prey</span><span>Real ant science</span></div>
-  <ul class="facts">
-   <li><b>A real colony</b>Workers, soldiers and nurses decide for themselves; you guide them.</li>
-   <li><b>Learn as you play</b>The Antpedia explains real ant behavior as you discover it.</li>
-   <li><b>Being built now</b>Coming to phones, tablets and computers. Check back here for news.</li>
-  </ul>
+  <div class="uf-x">
+   <h3>Explore the game</h3>
+   <div class="uf-tabs" role="tablist"><button role="tab" id="uft-build" aria-controls="ufp-build" aria-selected="true" tabindex="0">Build<small>Dig and design your nest</small></button><button role="tab" id="uft-survive" aria-controls="ufp-survive" aria-selected="false" tabindex="-1">Survive<small>Weather, hunters and rivals</small></button><button role="tab" id="uft-learn" aria-controls="ufp-learn" aria-selected="false" tabindex="-1">Learn<small>Real ant science</small></button><button role="tab" id="uft-play" aria-controls="ufp-play" aria-selected="false" tabindex="-1">Play<small>Your way</small></button></div>
+   <div class="uf-panel" role="tabpanel" id="ufp-build" aria-labelledby="uft-build">
+    <details class="uf-card"><summary>Rooms with a purpose</summary><p>Paint nurseries, larders, granaries, a royal chamber, fungus and glow gardens, winter halls and more. Each room changes how your ants work, and food piles up in them as one real heap.</p><button class="uf-see" data-i="1">See it in the game</button></details>
+    <details class="uf-card"><summary>Buildings above and below</summary><p>Door-head gates that plug the entrance in a flood, thatch domes, air chimneys, living bridges, leaf awnings, dew collectors and a bug hotel that brings bees to your flowers.</p><button class="uf-see" data-i="5">See it in the game</button></details>
+    <details class="uf-card"><summary>Orders for the whole colony</summary><p>Split workers into day and night shifts, quarantine sick ants, and check the weather radio before a storm.</p><button class="uf-see" data-i="0">See it in the game</button></details>
+   </div>
+   <div class="uf-panel" role="tabpanel" id="ufp-survive" aria-labelledby="uft-survive" hidden>
+    <details class="uf-card"><summary>Hunters everywhere</summary><p>Wolf spiders, centipedes, antlions, frogs and a woodpecker that digs into your hill. Army ant swarms sweep across the meadow, and slave-maker ants come for your pupae.</p><button class="uf-see" data-i="4">See it in the game</button></details>
+    <details class="uf-card"><summary>Squads and rally flags</summary><p>Split soldiers into colored squads with their own flags: guard one spot, hunt a spider with another, and keep a squad home.</p><button class="uf-see" data-i="4">See it in the game</button></details>
+    <details class="uf-card"><summary>Wild weather</summary><p>Hailstorms, heat waves, flash floods and spring groundwater. People bring picnics full of crumbs, but also lawnmowers and sprinklers.</p><button class="uf-see" data-i="2">See it in the game</button></details>
+   </div>
+   <div class="uf-panel" role="tabpanel" id="ufp-learn" aria-labelledby="uft-learn" hidden>
+    <details class="uf-card"><summary>Based on real ants</summary><p>Food shared mouth to mouth, nurses moving pupae to warm rooms, ants using leaf sponges and planting seeds without meaning to. Each behavior unlocks a short, true explanation.</p><button class="uf-see" data-i="1">See it in the game</button></details>
+    <details class="uf-card"><summary>The Antpedia</summary><p>Over a hundred real ant and nature facts collected as you discover them, from zombie-ant fungus to dinosaur-age ants in amber.</p><button class="uf-see" data-i="0">See it in the game</button></details>
+    <details class="uf-card"><summary>Treasures in the soil</summary><p>Dig up fossils, a meteorite, a mammoth tooth and dozens of lost things, each with a fact. Collect them all in your records.</p><button class="uf-see" data-i="3">See it in the game</button></details>
+   </div>
+   <div class="uf-panel" role="tabpanel" id="ufp-play" aria-labelledby="uft-play" hidden>
+    <details class="uf-card"><summary>Campaign, sandbox and challenges</summary><p>A story campaign from a lone founding queen to a thriving colony, a free sandbox with a spawn tool, and quick challenges with stars.</p><button class="uf-see" data-i="0">See it in the game</button></details>
+    <details class="uf-card"><summary>Upgrades with a catch</summary><p>Silk parachutes, flood rafts, living honeypots, acid spray and more. Every power comes with a trade-off you choose.</p><button class="uf-see" data-i="5">See it in the game</button></details>
+    <details class="uf-card"><summary>Phones first</summary><p>Made for phones and tablets first, with computers too. Saves stay on your device, and you can back up your colony to a file.</p><button class="uf-see" data-i="2">See it in the game</button></details>
+   </div>
+  </div>
+  <p class="uf-note"><b>Being built now.</b> Coming to phones, tablets and computers. Check back here for news.</p>
+  <dialog class="uf-box" id="ufBox" aria-label="Screenshot viewer"><figure><img alt=""><figcaption></figcaption></figure><button class="uf-prev" aria-label="Previous picture">‹</button><button class="uf-next" aria-label="Next picture">›</button><button class="uf-close" aria-label="Close">×</button><span class="uf-count"></span></dialog>
  </div>
 </section>
 
@@ -235,6 +284,24 @@ footer a{color:var(--soft)}
  document.getElementById('books-list').innerHTML=BOOKS.map(([k,t,a])=>`<a class="book" href="${a.startsWith('B0')?'https://www.amazon.com/dp/'+a:'https://www.amazon.com/s?k='+a+'&i=stripbooks'}"><div class="por"><img src="cast/${k}.webp" alt="${esc(NAMES[k])}" loading="lazy"></div><div><b>${esc(t)}</b><small>Paperback on Amazon</small></div></a>`).join('');
  document.getElementById('yr').textContent=new Date().getFullYear();
 }
+
+// Underfoot: tap a screenshot to enlarge it (arrows, swipe, Esc), tabs and expandable cards
+(() => {
+  const box = document.getElementById('ufBox'); if (!box) return;
+  const items = [...document.querySelectorAll('.uf-g')].map(b => ({ src: b.querySelector('img').src, alt: b.querySelector('img').alt, cap: b.querySelector('span').textContent }));
+  const img = box.querySelector('img'), cap = box.querySelector('figcaption'), cnt = box.querySelector('.uf-count'); let i = 0, back = null;
+  const show = n => { i = (n + items.length) % items.length; img.src = items[i].src; img.alt = items[i].alt; cap.textContent = items[i].cap; cnt.textContent = (i + 1) + ' / ' + items.length; };
+  const open = (n, from) => { back = from; show(n); if (box.showModal) box.showModal(); else box.setAttribute('open', ''); };
+  document.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => open(+b.dataset.i, b)));
+  box.querySelector('.uf-prev').onclick = () => show(i - 1); box.querySelector('.uf-next').onclick = () => show(i + 1); box.querySelector('.uf-close').onclick = () => box.close();
+  box.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') show(i - 1); if (e.key === 'ArrowRight') show(i + 1); });
+  box.addEventListener('click', e => { if (e.target === box) box.close(); });
+  box.addEventListener('close', () => { if (back) back.focus(); });
+  let x0 = null; box.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true }); box.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1)); x0 = null; });
+  const tabs = [...document.querySelectorAll('.uf-tabs [role=tab]')];
+  const pick = t => { tabs.forEach(b => { const on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; document.getElementById(b.getAttribute('aria-controls')).hidden = !on; }); t.focus(); };
+  tabs.forEach((b, k) => { b.onclick = () => pick(b); b.onkeydown = e => { if (e.key === 'ArrowRight') pick(tabs[(k + 1) % tabs.length]); if (e.key === 'ArrowLeft') pick(tabs[(k - 1 + tabs.length) % tabs.length]); }; });
+})();
 </script>
 </body>
 </html>
