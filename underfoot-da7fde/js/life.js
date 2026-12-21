@@ -3,7 +3,7 @@
 'use strict';
 const X50 = { ticks: [], draws: [], orders: [], fx: [] };
 function x50() { S.x50 ||= {}; return S.x50; }
-function x50fact(id, cat, t, x) { if (!FACTS.some(f => f.id === id)) FACTS.push({ id, cat, t, x }); }
+function x50fact(id, cat, t, x) { let f = FACTS.find(f => f.id === id); if (!f) { f = { id, cat, t, x }; FACTS.push(f); } FACT[id] ||= f; } // FACT is the lookup unlock() checks; without it these pages could never be unlocked
 // saved with the game; older saves simply start empty
 (() => {
   const ser = window.serialize; window.serialize = function () { const d = ser.apply(this, arguments); if (d) d.x50 = S.x50 || {}; return d; };
