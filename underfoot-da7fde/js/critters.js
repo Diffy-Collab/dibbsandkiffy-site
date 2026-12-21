@@ -191,6 +191,8 @@ function artCaterpillar(c, z) {
   for (let i = n - 1; i >= 1; i--) {
     const [x, y] = seg(i), r = z * (0.15 - (i > 6 ? (i - 6) * 0.015 : 0));
     gEll(x, y, r * 1.05, r, 0, i % 2 ? '#a8e264' : '#8dd148', '#3f7f19', -0.2, -0.6);
+    ctx.strokeStyle = 'rgba(30,70,10,.65)'; ctx.lineWidth = Math.max(0.6, z * 0.014); ctx.beginPath(); ctx.ellipse(x, y, r * 1.05, r, 0, Math.PI * 0.95, Math.PI * 2.05); ctx.stroke(); // segment outline
+    ctx.fillStyle = 'rgba(30,80,15,.5)'; ctx.beginPath(); ctx.ellipse(x, y - r * 0.6, r * 0.55, r * 0.16, 0, 0, TAU); ctx.fill(); // dark back stripe
     // side stripe and spiracle dot
     ctx.fillStyle = 'rgba(255,240,170,.75)'; ctx.beginPath(); ctx.ellipse(x, y + r * 0.35, r * 0.75, r * 0.12, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#2d4a12'; ctx.beginPath(); ctx.arc(x - r * 0.2, y + r * 0.1, r * 0.1, 0, TAU); ctx.fill();

@@ -137,7 +137,7 @@ function forestDraw(f, night, se, sc, layer) {
   for (let i = wx0; i <= wx1; i++) {
     const hs = k => hash(i, k + layer * 50, 850);
     if (hs(0) < 0.3) continue;
-    const wx = i * cell + hs(1) * 4, x = (wx - cam.x * f) * ppu + CW / 2, h = (8 + hs(2) * 9) * ppu, tw = (0.45 + hs(3) * 0.5) * ppu;
+    const wx = i * cell + hs(1) * 4, x = (wx - cam.x * f) * ppu + CW / 2, h = (hs(5) < 0.3 ? 8 + hs(2) * 9 : 6 + hs(2) * 6.5) * ppu, tw = (0.5 + hs(3) * 0.55) * ppu;
     const gy = baseY - vn1(wx / 40, 151 + layer) * 18 * zz * f * 0.5;
     if (x < -h || x > CW + h) continue;
     const shape = hs(5) < 0.3 ? 'pine' : hs(5) < 0.42 ? 'poplar' : hs(5) < 0.55 ? 'birch' : 'round';
@@ -172,7 +172,7 @@ function forestDraw(f, night, se, sc, layer) {
       ctx.globalAlpha = leafA;
     }
     // leafy crown: a cluster of soft clumps, shaded underneath and sunlit on top
-    const cw = (shape === 'poplar' ? 1.4 : shape === 'birch' ? 2.1 : 2.8 + hs(4) * 1.8) * ppu, ch = shape === 'poplar' ? h * 0.42 : cw * 0.75, cy = gy - h * 0.82 + (shape === 'poplar' ? h * 0.1 : 0);
+    const cw = (shape === 'poplar' ? 1.7 : shape === 'birch' ? 2.7 : 3.6 + hs(4) * 2.2) * ppu, ch = shape === 'poplar' ? h * 0.5 : cw * 0.8, cy = gy - h * 0.82 + (shape === 'poplar' ? h * 0.1 : 0);
     const n = shape === 'poplar' ? 9 : 13;
     for (const [L, dy2, k2] of [[0, 0.12, 0.0], [1, 0, 0.0], [2, -0.1, 0.0]]) {
       ctx.fillStyle = C(pal.leaf[[2, 0, 1][L]]); ctx.beginPath();
@@ -385,7 +385,7 @@ function drawOverlays(tx0, tx1, ty0, ty1) {
     }
   }
   S._crest = new Map(); // the top of each food heap, so barn aphids can sit on their sugar
-  if (z >= 5 && S.roomLabels) for (const L of S.roomLabels) if (L.keys && L.x > tx0 - 40 && L.x < tx1 + 40) { if (L.r === 'midden') drawMiddenRoom(L, z); else if (PILE_ROOMS[L.r]) drawStoreRoom(L, z); else if (GARDEN_ROOMS[L.r]) drawGardenRoom(L, z); }
+  if (z >= 5 && S.roomLabels) for (const L of S.roomLabels) if (L.keys && L.x > tx0 - 40 && L.x < tx1 + 40) { if (typeof drawRoomFurnish === 'function') drawRoomFurnish(L, z); if (L.r === 'midden') drawMiddenRoom(L, z); else if (PILE_ROOMS[L.r]) drawStoreRoom(L, z); else if (GARDEN_ROOMS[L.r]) drawGardenRoom(L, z); }
   // room labels
   if (z >= 12 && S.roomLabels) {
     ctx.font = '600 ' + Math.round(clamp(z * 0.55, 10, 15)) + 'px Gluten, Nunito, sans-serif'; ctx.textAlign = 'center';
@@ -529,7 +529,8 @@ function antBody(g, a, L, col, ph) {
         g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + dir * L * 0.018, ty + L * 0.014); g.moveTo(tx, ty); g.lineTo(tx + dir * L * 0.008, ty + L * 0.02); g.stroke(); // the two little claws
         g.strokeStyle = far ? 'rgba(0,0,0,.35)' : 'rgba(0,0,0,.45)'; for (let s = 1; s <= 3; s++) { const u = s / 4, px = kx + (fx - kx) * u, py = ky + (fy - ky) * u; g.beginPath(); g.moveTo(px, py); g.lineTo(px + dir * L * 0.012, py - L * 0.01); g.stroke(); } } // tibial spines
       if (det) { g.fillStyle = far ? shadeCol(col, 0.4) : dark; g.beginPath(); g.arc(kx, ky, L * 0.028, 0, 7); g.fill(); }  // knee joint
-      if (fine) { g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx + (kx - hx) * 0.2, hy + (ky - hy) * 0.2 - 1); g.lineTo(kx, ky - 1); g.stroke(); }
+      if (fine) { g.strokeStyle = far ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.24)'; g.lineWidth = Math.max(1, L * 0.012); g.beginPath(); g.moveTo(hx + (kx - hx) * 0.2, hy + (ky - hy) * 0.2 - 1); g.lineTo(kx, ky - 1); g.moveTo(kx + (fx - kx) * 0.1, ky + (fy - ky) * 0.1 - 0.6); g.lineTo(kx + (fx - kx) * 0.7, ky + (fy - ky) * 0.7 - 0.6); g.stroke(); } // shine along femur and tibia
+      if (det && !far) { g.fillStyle = mid; g.beginPath(); g.ellipse(hx, hy - L * 0.005, L * 0.03, L * 0.022, 0.4, 0, 7); g.fill(); } // hip (coxa)
     }
   };
   legs(1);
@@ -542,7 +543,7 @@ function antBody(g, a, L, col, ph) {
   }
   // ---- gaster (abdomen): plates with pale joints; a queen's is swollen with eggs
   const gx = q ? -0.34 : -0.3, grx = q ? 0.3 : 0.2, gry = q ? 0.23 : 0.16, abd = grx;
-  g.fillStyle = shadeFill(L * gx, 0, L * grx, L * gry); g.beginPath(); g.ellipse(L * gx, -L * 0.01, L * grx, L * gry, q ? 0.05 : 0.12, 0, 7); g.fill();
+  g.fillStyle = shadeFill(L * gx, 0, L * grx, L * gry); g.beginPath(); g.ellipse(L * gx, -L * 0.01, L * grx, L * gry, q ? 0.05 : 0.12, 0, 7); g.fill(); if (det) { g.strokeStyle = shadeCol(col, 0.32); g.lineWidth = lw(0.012); g.stroke(); } // outline
   if (det) {
     const bands = q ? 5 : 4;
     for (let k = 1; k < bands; k++) { const bx = L * (gx + grx * (0.75 - k * (1.5 / bands)));
@@ -563,7 +564,7 @@ function antBody(g, a, L, col, ph) {
   g.bezierCurveTo(-L * 0.13, -L * 0.04 * th, -L * 0.07, -L * 0.035 * th, -L * 0.03, -L * 0.06 * th);
   g.bezierCurveTo(L * 0.0, -L * 0.1 * th, L * 0.09, -L * 0.1 * th, L * 0.13, -L * 0.045);
   g.bezierCurveTo(L * 0.15, L * 0.0, L * 0.12, L * 0.05, L * 0.06, L * 0.055);
-  g.closePath(); g.fill();
+  g.closePath(); g.fill(); if (det) { g.strokeStyle = shadeCol(col, 0.32); g.lineWidth = lw(0.012); g.stroke(); }
   if (det) { g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = lw(0.012); g.beginPath(); g.moveTo(L * 0.03, -L * 0.085 * th); g.lineTo(L * 0.035, L * 0.04); g.stroke(); } // the suture between plates
   if (q && det) { g.fillStyle = 'rgba(255,240,210,.55)'; for (const wx of [-0.01, 0.04]) { g.beginPath(); g.ellipse(L * wx, -L * 0.115, L * 0.025, L * 0.012, -0.4, 0, 7); g.fill(); } } // wing scars from her mating flight
   if (sp === 'leaf' && det && !a.enemy) { g.strokeStyle = col; g.lineWidth = lw(0.022); g.beginPath(); g.moveTo(L * 0.08, -L * 0.08); g.lineTo(L * 0.1, -L * 0.15); g.moveTo(-L * 0.06, -L * 0.05); g.lineTo(-L * 0.09, -L * 0.12); g.stroke(); } // leafcutter spines
@@ -574,11 +575,11 @@ function antBody(g, a, L, col, ph) {
   g.beginPath();
   if (sold || chew) { const w = L * hs, h = L * hs * 0.85; g.moveTo(hx - w, hy); g.bezierCurveTo(hx - w, hy - h * 1.15, hx + w * 0.9, hy - h * 1.2, hx + w, hy - h * 0.1); g.bezierCurveTo(hx + w * 1.05, hy + h * 0.9, hx - w * 0.6, hy + h * 1.1, hx - w, hy); }
   else g.ellipse(hx, hy, L * hs, L * hs * 0.85, -0.1, 0, 7);
-  g.fill();
+  g.fill(); if (det) { g.strokeStyle = shadeCol(col, 0.32); g.lineWidth = lw(0.012); g.stroke(); }
   // mandibles
   const mx = hx + L * hs * 0.82, my = hy + L * hs * 0.35, ml = L * (sold ? 0.13 : chew ? 0.12 : 0.075);
   g.fillStyle = chew ? '#c9c2b8' : dark; g.strokeStyle = chew ? '#c9c2b8' : dark;
-  g.beginPath(); g.moveTo(mx, my - L * 0.02); g.quadraticCurveTo(mx + ml, my - L * 0.01, mx + ml * 0.95, my + ml * 0.55); g.lineTo(mx + ml * 0.6, my + ml * 0.25); g.quadraticCurveTo(mx + ml * 0.3, my + L * 0.02, mx, my + L * 0.02); g.fill();
+  g.beginPath(); g.moveTo(mx, my - L * 0.02); g.quadraticCurveTo(mx + ml, my - L * 0.01, mx + ml * 0.95, my + ml * 0.55); g.lineTo(mx + ml * 0.6, my + ml * 0.25); g.quadraticCurveTo(mx + ml * 0.3, my + L * 0.02, mx, my + L * 0.02); g.fill(); if (det) { g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = lw(0.008); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(mx + ml * 0.2, my - L * 0.012); g.quadraticCurveTo(mx + ml * 0.75, my - L * 0.005, mx + ml * 0.85, my + ml * 0.35); g.stroke(); }
   if (det) { g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,.4)'; for (let k = 1; k <= 3; k++) { const tx = mx + ml * (0.3 + k * 0.17), ty = my + ml * (k * 0.12); g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx - L * 0.012, ty + L * 0.018); g.stroke(); } }
   // eye: dark, faceted, with a highlight; a queen has three tiny ocelli on top of her head
   if (L > 7) {
@@ -597,7 +598,8 @@ function antBody(g, a, L, col, ph) {
   // caste marks
   if (a.caste === 'tapper') { g.fillStyle = 'rgba(156,204,101,.85)'; g.beginPath(); g.ellipse(L * gx, 0, L * abd * 0.9, L * gry * 0.35, 0.1, 0, 7); g.fill(); }
   if (a.caste === 'weaver') { g.fillStyle = 'rgba(232,163,58,.85)'; g.beginPath(); g.ellipse(L * gx, 0, L * abd * 0.9, L * gry * 0.4, 0.1, 0, 7); g.fill(); }
-  if (a.caste === 'glow') { g.fillStyle = 'rgba(140,255,215,.85)'; g.beginPath(); g.ellipse(L * gx, 0, L * abd * 0.85, L * gry * 0.8, 0.1, 0, 7); g.fill(); }
+  if (a.caste === 'glow') { const gg = g.createRadialGradient(L * (gx - 0.02), -L * 0.03, L * 0.01, L * gx, 0, L * abd); gg.addColorStop(0, '#f4fffa'); gg.addColorStop(0.35, 'rgba(150,255,220,.95)'); gg.addColorStop(1, 'rgba(30,170,130,.8)'); g.fillStyle = gg; g.beginPath(); g.ellipse(L * gx, 0, L * abd * 0.88, L * gry * 0.82, 0.1, 0, 7); g.fill();
+    if (det) { g.strokeStyle = 'rgba(20,110,85,.55)'; g.lineWidth = lw(0.012); for (let k = 1; k < 4; k++) { const bx = L * (gx + abd * (0.7 - k * 0.38)); g.beginPath(); g.ellipse(bx + L * abd * 0.45, 0, L * abd * 0.45, L * gry * 0.76, 0, Math.PI * 0.62, Math.PI * 1.38); g.stroke(); } g.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(L * (gx + (hash(k, 1, 9) - 0.5) * abd), L * (hash(k, 2, 9) - 0.5) * gry, L * 0.008, 0, 7); g.fill(); } } } // a glowing belly, lit from inside
   drawLook(g, L, gry, a.enemy ? null : lookOf(a.caste), col);
   // gloss
   g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(L * (gx - 0.03), -L * gry * 0.55, L * grx * 0.45, L * gry * 0.2, -0.1, 0, 7); g.fill();
@@ -643,7 +645,14 @@ function drawAnt(a) {
   a.ox = (a.ox || 0) + (tox - (a.ox || 0)) * 0.25; a.oy = (a.oy || 0) + (toy - (a.oy || 0)) * 0.25;
   const x = wsx(a.px + 0.5 + a.ox), y = wsy(a.py + 0.5 + a.oy);
   const col = antColor(a);
-  if (z < 6) { ctx.fillStyle = col; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); return; }
+  if (z < 9) { // zoomed out: a small three-part silhouette with a light rim, so ants still read against dark soil
+    const L = Math.max(a.caste === 'queen' ? 11 : a.caste === 'soldier' || a.caste === 'major' ? 8.5 : 7, size), d = Math.cos(a.ang) < 0 ? -1 : 1, r = L * 0.17;
+    ctx.save(); ctx.translate(x, y); ctx.scale(d, 1);
+    const seg = [[-L * 0.3, r * 1.25], [0, r * 0.8], [L * 0.28, r]];
+    ctx.fillStyle = 'rgba(255,238,205,.55)'; for (const [sx, sr] of seg) { ctx.beginPath(); ctx.arc(sx, 0, sr + 1.1, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = col; for (const [sx, sr] of seg) { ctx.beginPath(); ctx.arc(sx, 0, sr, 0, TAU); ctx.fill(); }
+    if (a.carry) drawItem(a.carry, L * 0.48, -r * 0.4, Math.max(1.6, L * 0.14));
+    ctx.restore(); return; }
   ctx.save(); ctx.translate(x, y); ctx.rotate(a.ang);
   if ((Math.cos(a.ang) < -0.01) !== up) ctx.scale(1, -1);
   const L = size, moving = a.path && a.pi < a.path.length;

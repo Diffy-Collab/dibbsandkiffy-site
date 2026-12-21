@@ -147,8 +147,40 @@ AI.rove = c => { guestWander(c); const k = K(c.x, c.y), code = itemHas(k, 'spe')
 AI.rove2 = c => { if (!cPathTo(c, (x, y) => y < surf(x) - 1 && Math.abs(x - S.home.x) > 20, 8000)) cWander(c); if (c.y < surf(c.x) && Math.abs(c.x - S.home.x) > 18) { c.dead = true; c.gone = true; } };
 ART2.cricket = (c, z) => { ctx.fillStyle = '#b8946a'; ctx.beginPath(); ctx.ellipse(0, 0, z * 0.32, z * 0.18, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#9a7650'; ctx.beginPath(); ctx.arc(z * 0.3, -z * 0.03, z * 0.12, 0, TAU); ctx.fill(); ctx.strokeStyle = '#8a6a48'; ctx.lineWidth = Math.max(1, z * 0.04);
   ctx.beginPath(); ctx.moveTo(-z * 0.1, z * 0.05); ctx.lineTo(-z * 0.35, -z * 0.15 + Math.sin(S.t * 6 + c.id) * z * 0.05); ctx.lineTo(-z * 0.45, z * 0.15); ctx.stroke(); ctx.beginPath(); ctx.moveTo(z * 0.38, -z * 0.08); ctx.quadraticCurveTo(z * 0.6, -z * 0.35, z * 0.75, -z * 0.2); ctx.stroke(); };
-ART2.rove = ART2.rove2 = (c, z) => { ctx.fillStyle = c.kind === 'rove2' ? '#5a2a1a' : '#3a2416'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(-z * 0.35 + i * z * 0.13, 0, z * 0.09, z * 0.12 - i * z * 0.005, 0, 0, TAU); ctx.fill(); } // long bendy abdomen
-  ctx.fillStyle = '#6a3a1e'; ctx.beginPath(); ctx.ellipse(z * 0.22, 0, z * 0.12, z * 0.13, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#2a1a10'; ctx.beginPath(); ctx.arc(z * 0.38, 0, z * 0.09, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,230,190,.3)'; ctx.beginPath(); ctx.ellipse(z * 0.18, -z * 0.06, z * 0.07, z * 0.03, 0, 0, TAU); ctx.fill(); };
+ART2.rove = ART2.rove2 = (c, z) => { // an ant-nest rove beetle (like Lomechusa): short wing covers, a long ringed belly with golden hair tufts, curled up like a scorpion when exposed
+  const g = ctx, ex = c.kind === 'rove2', ph = S.t * 9 + c.id, curl = ex ? 0.75 + Math.sin(S.t * 3 + c.id) * 0.08 : 0.18 + Math.sin(S.t * 2 + c.id) * 0.04;
+  const base = ex ? '#8a3a1c' : '#6a3418', dark = ex ? '#4a1a0c' : '#3a1c0e', lite = ex ? '#d0743a' : '#b0602c';
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  // legs: three pairs, far side darker and behind, a scurrying tripod gait
+  const legs = far => { g.strokeStyle = far ? '#2a140a' : '#3e2010'; g.lineWidth = Math.max(0.8, z * 0.035);
+    for (let i = 0; i < 3; i++) { const hx = z * (0.26 - i * 0.09), sw = Math.sin(ph + i * 2.1 + (far ? Math.PI : 0)) * z * 0.05, kx = hx + (i - 1) * z * 0.08 + sw, fx = kx + (i - 1) * z * 0.07 + sw;
+      g.beginPath(); g.moveTo(hx, z * 0.03); g.lineTo(kx, z * 0.12 - (far ? z * 0.02 : 0)); g.lineTo(fx, z * 0.21); g.stroke(); } };
+  legs(true);
+  // the abdomen: rings that curve up and back, each one a little smaller, with golden tufts at the sides
+  const n = 6; let x = -z * 0.02, y = 0, ang = Math.PI; const ring = [];
+  for (let i = 0; i < n; i++) { const r = z * (0.1 - i * 0.008); ang -= curl * 0.32; x += Math.cos(ang) * z * 0.095; y += Math.sin(ang) * z * 0.095 * -1; ring.push([x, y, r, ang]); }
+  for (let i = n - 1; i >= 0; i--) { const [rx, ry, r, a2] = ring[i]; const gr = g.createRadialGradient(rx - r * 0.3, ry - r * 0.4, r * 0.1, rx, ry, r * 1.1); gr.addColorStop(0, lite); gr.addColorStop(0.55, base); gr.addColorStop(1, dark);
+    g.fillStyle = gr; g.beginPath(); g.ellipse(rx, ry, r * 0.95, r, -a2, 0, TAU); g.fill(); g.strokeStyle = dark; g.lineWidth = Math.max(0.6, z * 0.015); g.stroke();
+    if (i >= 1 && i <= 4 && z >= 8) { g.strokeStyle = 'rgba(245,200,90,.85)'; g.lineWidth = Math.max(0.6, z * 0.014); for (const s2 of [-1, 1]) { g.beginPath(); g.moveTo(rx, ry + s2 * r * 0.8); g.lineTo(rx + Math.cos(a2 + s2 * 1.2) * r * 0.7, ry - Math.sin(a2 + s2 * 1.2) * r * 0.7 + s2 * r * 0.6); g.stroke(); } } }
+  // a gland at the tip, pale and shining when it curls up to warn
+  const tip = ring[n - 1]; g.fillStyle = ex ? 'rgba(255,230,150,.9)' : 'rgba(220,170,110,.6)'; g.beginPath(); g.arc(tip[0] + Math.cos(tip[3]) * tip[2] * 0.7, tip[1] - Math.sin(tip[3]) * tip[2] * 0.7, Math.max(0.8, z * 0.025), 0, TAU); g.fill();
+  // short wing covers (elytra) over the front of the body, with a seam and a shine
+  const eg = g.createLinearGradient(0, -z * 0.14, 0, z * 0.08); eg.addColorStop(0, lite); eg.addColorStop(0.5, base); eg.addColorStop(1, dark);
+  g.fillStyle = eg; g.beginPath(); g.moveTo(-z * 0.06, -z * 0.11); g.quadraticCurveTo(z * 0.08, -z * 0.16, z * 0.16, -z * 0.1); g.lineTo(z * 0.17, z * 0.06); g.quadraticCurveTo(z * 0.05, z * 0.09, -z * 0.07, z * 0.05); g.closePath(); g.fill(); g.strokeStyle = dark; g.lineWidth = Math.max(0.6, z * 0.018); g.stroke();
+  g.beginPath(); g.moveTo(z * 0.05, -z * 0.14); g.lineTo(z * 0.04, z * 0.07); g.stroke();
+  g.fillStyle = 'rgba(255,235,200,.35)'; g.beginPath(); g.ellipse(z * 0.06, -z * 0.09, z * 0.07, z * 0.022, -0.1, 0, TAU); g.fill();
+  // pronotum (the shield behind the head)
+  const pg2 = g.createRadialGradient(z * 0.24, -z * 0.06, z * 0.01, z * 0.25, -z * 0.02, z * 0.11); pg2.addColorStop(0, lite); pg2.addColorStop(1, base);
+  g.fillStyle = pg2; g.beginPath(); g.ellipse(z * 0.25, -z * 0.02, z * 0.085, z * 0.095, 0, 0, TAU); g.fill(); g.strokeStyle = dark; g.stroke();
+  legs(false);
+  // head, eye, jaws and beaded antennae
+  g.fillStyle = dark; g.beginPath(); g.ellipse(z * 0.38, -z * 0.01, z * 0.075, z * 0.068, 0, 0, TAU); g.fill();
+  g.fillStyle = '#120804'; g.beginPath(); g.arc(z * 0.4, -z * 0.03, z * 0.022, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(z * 0.405, -z * 0.037, Math.max(0.4, z * 0.007), 0, TAU); g.fill();
+  g.strokeStyle = '#2a1206'; g.lineWidth = Math.max(0.7, z * 0.02); g.beginPath(); g.moveTo(z * 0.44, z * 0.02); g.quadraticCurveTo(z * 0.5, z * 0.03, z * 0.5, z * 0.06); g.stroke();
+  const wv = Math.sin(S.t * 5 + c.id) * z * 0.02; g.strokeStyle = dark; g.lineWidth = Math.max(0.7, z * 0.018); g.beginPath(); g.moveTo(z * 0.42, -z * 0.05); g.quadraticCurveTo(z * 0.5, -z * 0.17 + wv, z * 0.6, -z * 0.15 + wv); g.stroke();
+  if (z >= 10) { g.fillStyle = dark; for (let k = 1; k <= 4; k++) { const u = k / 4; g.beginPath(); g.arc(z * (0.42 + 0.18 * u), -z * (0.05 + 0.1 * Math.sin(u * 1.4)) + wv * u, Math.max(0.6, z * (0.012 + u * 0.008)), 0, TAU); g.fill(); } }
+  g.restore();
+};
 X50.ticks.push(() => {
   const X = x50(); if (!colonyReady(15) || !S.roomCount) return; const rooms = Object.values(S.roomCount).reduce((a, b) => a + b, 0); if (rooms < 3) return;
   X.guestAt ??= S.t + DAY * (3 + R() * 3); if (S.t < X.guestAt) return; X.guestAt = S.t + DAY * (5 + R() * 4);

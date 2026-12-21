@@ -425,10 +425,11 @@ function worldTick() {
   // rival raids
   const rv = S.rival.find(r => r.alive && Math.abs(r.fx - S.home.x) < 260);
   if (rv && !S.cfg.peaceful && S.day >= S.nextRaid && sea !== 3 && (S.mode !== 'campaign' || S.chapter >= 5)) {
-    S.nextRaid = S.day + Math.max(1, (S.raidEvery || (3 + Math.floor(R() * 2))) - ((typeof upgOn === 'function' && upgOn('scent')) ? 1 : 0)); // strong trails lead rivals here sooner
-    const n = Math.min(12, Math.round((2 + S.day / 4) * dmod()));
+    const LV = typeof threatLv === 'function' ? threatLv('rival', S.nextRaid) : 3;
+    S.nextRaid = S.day + Math.max(1, (S.raidEvery || (5 + Math.floor(R() * 4))) - ((typeof upgOn === 'function' && upgOn('scent')) ? 1 : 0)); // strong trails lead rivals here sooner
+    const n = Math.max(1, Math.round(Math.min(12, Math.round((2 + S.day / 4) * dmod())) * (typeof lvMul === 'function' ? lvMul(LV) : 1)));
     for (let i = 0; i < n; i++) mkCreature('raider', rv.fx + (i % 3) - 1, surf(rv.fx) - 1, { nestX: rv.fx, think: i * 0.6, found: true });
-    toast('Raid! ' + n + ' red raider ants are marching on your nest.', 'bad', undefined, S.ents.find(e => e.kind === 'raider' && !e.dead && e.nestX === rv.fx) || { x: rv.fx, y: surf(rv.fx) - 1 }); unlock('rival'); unlock('scent', 0.5);
+    if (typeof threatBegin === 'function') threatBegin('rival', LV); toast('Level ' + LV + ' raid! Red raider ants from a rival colony are marching on your nest.', 'bad', undefined, S.ents.find(e => e.kind === 'raider' && !e.dead && e.nestX === rv.fx) || { x: rv.fx, y: surf(rv.fx) - 1 }); unlock('rival'); unlock('scent', 0.5);
   }
 }
 // covered by an awning or deep leaf litter: birds can't spot ants there

@@ -1,5 +1,5 @@
 // The 50-idea expansion, part 3: the world. Hail, heat waves and flash floods with a weather radio,
-// spring groundwater, people (picnics, lawnmowers, sprinklers), seasonal festivals and a bug hotel.
+// spring groundwater, people (picnics, sprinklers), seasonal festivals and a bug hotel.
 'use strict';
 const surfAnts = () => S.ants.filter(a => !a.dead && a.y < surf(a.x) && a.caste !== 'queen');
 const sheltered = a => (typeof bushCover === 'function' && bushCover(a.x, a.y)) || (typeof covered === 'function' && covered(a.x, a.y)) || tAt(a.x, a.y - 1) === T.LEAF || tAt(a.x, a.y - 2) === T.LEAF;
@@ -43,19 +43,20 @@ X50.ticks.push(() => {
 });
 X50.orders.push({ id: 'wt', title: 'Water table', show: () => !!x50().gwYear || (S.stats.maxDepth || 0) > 20, html: () => `Here the soil gets soaked about <b>${x50().wt ?? '?'} tiles</b> down. For the first days of each spring, groundwater seeps into tunnels deeper than that.` });
 
-// ---------- 16. people: picnics, lawnmowers, sprinklers ----------
+// ---------- 16. people: picnics and sprinklers ----------
 X50.ticks.push(() => {
   const X = x50(); if (!colonyReady(6)) return; const se = season();
+  if (X.mow) X.mow = null; // the lawnmower event was removed; one left in an older save just goes away
   if (X.mow) { const m = X.mow; if (S.t < m.start) { } else { m.x += m.dir * 3; for (const a of surfAnts()) if (Math.abs(a.x - m.x) < 2 && R() < 0.5) killAnt(a, 'mower'); for (const e of S.ents) if (e.kind === 'flower' && !e.dead && Math.abs(e.x - m.x) < 1.5) { e.amt = 0; e.mowed = S.t; } if (Math.abs(m.x - S.home.x) > 95) { X.mow = null; toast('The lawnmower is gone.', 'good'); } } }
   if (X.spr) { if (S.t > X.spr.until) X.spr = null; else for (let i = 0; i < 3; i++) { const x = X.spr.x + Math.round((R() - 0.5) * 8); addWater(x, surf(x) - 1, 0.25); } }
   if (X.picnic && S.t > X.picnic.until) X.picnic = null;
   if (se === 3 || isNight()) return; X.humanAt ??= S.t + DAY * (4 + R() * 4); if (S.t < X.humanAt) return; X.humanAt = S.t + DAY * (5 + R() * 5);
-  const k = ['picnic', 'mow', 'spr', 'picnic'][Math.floor(R() * 4)], side = R() < 0.5 ? -1 : 1, x = S.home.x + side * (18 + Math.floor(R() * 20));
+  const k = ['picnic', 'spr', 'picnic'][Math.floor(R() * 3)], side = R() < 0.5 ? -1 : 1, x = S.home.x + side * (18 + Math.floor(R() * 20));
   if (k === 'picnic') { X.picnic = { x, until: S.t + DAY * 1.5 }; for (let i = 0; i < 6; i++) { const fx = x - 3 + i, kind = ['berries', 'seeds', 'berries', 'carcass', 'seeds', 'berries'][i]; mkFood(kind, fx, surf(fx) - 1, { found: false, amt: kind === 'carcass' ? 8 : 6, picnic: true }); } toast('People are having a picnic ' + (side < 0 ? 'to the left' : 'to the right') + '! Crumbs everywhere. Send scouts!', 'good', 'picnic', { x, y: surf(x) }); unlock('picnic'); }
   if (k === 'mow') { const dir = R() < 0.5 ? -1 : 1; X.mow = { x: S.home.x - dir * 90, dir, start: S.t + DAY * 0.15 }; toast('A lawnmower is coming soon from the ' + (dir > 0 ? 'left' : 'right') + '! Get your foragers underground.', 'bad', 'picnic'); unlock('picnic'); }
   if (k === 'spr') { X.spr = { x, until: S.t + DAY * 0.3 }; toast('Someone turned on a sprinkler nearby. The ground there will flood.', 'bad', 'picnic', { x, y: surf(x) }); }
 });
-(() => { const br = window.brain; window.brain = function (a) { const m = S.x50 && S.x50.mow; if (m && a.caste !== 'queen' && a.y < surf(a.x) && Math.abs(a.x - m.x) < 25 && S.t > m.start - DAY * 0.1) { if (goTo(a, (x, y) => underground(x, y), null, 2500)) { a.goal = 'Hiding from the lawnmower'; return; } } return br.apply(this, arguments); }; })();
+(() => { const br = window.brain; window.brain = function (a) { const m = null; if (m && a.caste !== 'queen' && a.y < surf(a.x) && Math.abs(a.x - m.x) < 25 && S.t > m.start - DAY * 0.1) { if (goTo(a, (x, y) => underground(x, y), null, 2500)) { a.goal = 'Hiding from the lawnmower'; return; } } return br.apply(this, arguments); }; })();
 X50.draws.push((tx0, tx1) => {
   const X = S.x50; if (!X) return; const z = cam.z, t = performance.now() / 1000;
   if (X.picnic && X.picnic.x > tx0 - 8 && X.picnic.x < tx1 + 8) { const x0 = X.picnic.x - 4, y = wsy(surf(X.picnic.x)) ; ctx.save(); // a checked blanket and a basket
@@ -64,7 +65,7 @@ X50.draws.push((tx0, tx1) => {
     ctx.save(); ctx.clip(); for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) { ctx.fillStyle = (r + c) % 2 ? '#8a5a2a' : '#c89052'; ctx.fillRect(bx + c * bw / 8, y - bh + r * bh / 6, bw / 8 - 1, bh / 6 - 1); } ctx.restore();
     ctx.fillStyle = '#7a4e22'; ctx.fillRect(bx - z * 0.1, y - bh - z * 0.25, bw + z * 0.2, z * 0.3); ctx.strokeStyle = '#7a4e22'; ctx.lineWidth = Math.max(1.5, z * 0.14); ctx.beginPath(); ctx.arc(bx + bw / 2, y - bh, bw * 0.38, Math.PI, 0); ctx.stroke();
     ctx.fillStyle = '#d8302a'; ctx.beginPath(); ctx.moveTo(bx + bw * 0.1, y - bh - z * 0.2); ctx.lineTo(bx + bw * 0.45, y - bh - z * 0.2); ctx.lineTo(bx + bw * 0.3, y - bh + z * 0.6); ctx.fill(); ctx.restore(); }
-  if (X.mow && S.t >= X.mow.start) { const mx = wsx(X.mow.x), y = wsy(surf(Math.round(X.mow.x))), d = X.mow.dir; ctx.save(); ctx.translate(mx, y); ctx.scale(d, 1); // a giant mower rolling past: rounded deck, treaded tires, flying clippings
+  if (false && X.mow && S.t >= X.mow.start) { // the lawnmower was removed const mx = wsx(X.mow.x), y = wsy(surf(Math.round(X.mow.x))), d = X.mow.dir; ctx.save(); ctx.translate(mx, y); ctx.scale(d, 1); // a giant mower rolling past: rounded deck, treaded tires, flying clippings
     ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(0, -z * 0.1, z * 11, z * 0.6, 0, 0, TAU); ctx.fill();
     const dg = ctx.createLinearGradient(0, -z * 15, 0, -z * 4); dg.addColorStop(0, '#ff6a5a'); dg.addColorStop(0.35, '#d8302a'); dg.addColorStop(1, '#7a1410');
     ctx.fillStyle = dg; ctx.beginPath(); ctx.moveTo(-z * 10.5, -z * 4.2); ctx.lineTo(-z * 10.5, -z * 9); ctx.quadraticCurveTo(-z * 10, -z * 15, -z * 3, -z * 15.5); ctx.lineTo(z * 4, -z * 15.5); ctx.quadraticCurveTo(z * 10.5, -z * 15, z * 10.8, -z * 8.5); ctx.lineTo(z * 10.8, -z * 4.2); ctx.closePath(); ctx.fill();

@@ -224,6 +224,13 @@ function renderChunk(c, P, rect, tgt) {
           if (grainy) lit *= GR.k;
           r *= lit; gg *= lit; b *= lit;
         }
+        if (P >= 12 && (m === T.ROCK || m === T.BED)) { // rock: broad lit facets, dark cracks with a pale lip, and the odd glinting crystal
+          const f1 = vn2(X * 1.1, Y * 1.1, Sd + 331), f2 = vn2(X * 1.1 + 0.12, Y * 1.1 + 0.08, Sd + 331); let lit = 1 + (f1 - f2) * 3.4;
+          const cr = Math.abs(vn2(X * 0.9, Y * 0.9, Sd + 333) - 0.5), cr2 = Math.abs(vn2(X * 2.2, Y * 2.2, Sd + 335) - 0.5);
+          if (cr < 0.016 || cr2 < 0.01) lit *= 0.5; else if (cr < 0.03) lit *= 1.14;
+          if (P >= 24 && hash(Math.floor(X * 20), Math.floor(Y * 20), 334) > 0.988) lit *= 1.55;
+          r *= lit; gg *= lit; b *= lit;
+        }
         if (under && (m === T.DIRT || m === T.ROOT)) {
           // soil layers: dark topsoil, brown, then ocher, then gray-brown far down; wavy, not ruler-straight
           const dd = depth + (vn1(X * 0.07, Sd + 44) - 0.5) * 6;
@@ -284,7 +291,8 @@ function renderChunk(c, P, rect, tgt) {
         const rv = bil(rmv, i0, j0, tx, ty);
         if (rv > 0.05) {
           const q0 = j0 * N + i0, ro = rm[(fy | 0) * N + (fx | 0)] || rm[q0] || rm[q0 + 1] || rm[q0 + N] || rm[q0 + N + 1];
-          if (ro) { const rc = ROOMRGB[ro], k2 = 0.42 * sstep(0.2, 0.75, rv); r = r * (1 - k2) + rc[0] * k2 * occ; gg = gg * (1 - k2) + rc[1] * k2 * occ; b = b * (1 - k2) + rc[2] * k2 * occ; }
+          if (ro) { const rc = ROOMRGB[ro], k2 = 0.2 * sstep(0.2, 0.75, rv); r = r * (1 - k2) + rc[0] * k2 * occ; gg = gg * (1 - k2) + rc[1] * k2 * occ; b = b * (1 - k2) + rc[2] * k2 * occ;
+            const pm0 = roomPat(ro, X, Y, Sd), pm = [1 + (pm0[0] - 1) * 0.8, pm0[1] * 0.8, pm0[2] * 0.8, pm0[3] * 0.8], ke = sstep(0.2, 0.75, rv); r = r * (1 + (pm[0] - 1) * ke) + pm[1] * ke; gg = gg * (1 + (pm[0] - 1) * ke) + pm[2] * ke; b = b * (1 + (pm[0] - 1) * ke) + pm[3] * ke; } // each kind of room has its own lining
         }
       } else a = 0;
       let front = field > 0.5;
@@ -334,6 +342,28 @@ function drawParts() {
   ctx.globalAlpha = 1;
 }
 
+// ---------- room linings: a material per room, so no room reads as one flat color ----------
+const fr = v => v - Math.floor(v);
+function roomPat(ro, X, Y, Sd) { // returns [brightness, add r, add g, add b]
+  switch (ro) {
+    case 'nursery': case 'eggs': { const w = Math.sin(X * 9 + Y * 4) * Math.sin(X * 4 - Y * 9), th = fr(X * 2.6 + Y * 1.3) < 0.05 || fr(X * 2.6 - Y * 1.3 + 0.5) < 0.05; return [1 + w * 0.08 + (th ? 0.16 : 0), th ? 10 : 0, th ? 8 : 0, th ? 8 : 0]; } // woven silk
+    case 'pupae': { const s = fr(X * 3.2 + Math.sin(Y * 1.7) * 0.25) < 0.07; return [s ? 1.2 : 0.96 + vn2(X * 8, Y * 8, Sd + 501) * 0.08, s ? 12 : 0, s ? 10 : 0, s ? 8 : 0]; } // hanging silk strands
+    case 'rest': { const n = vn2(X * 1.5, Y * 1.5, Sd + 502); return [0.95 + n * 0.1, 0, 0, 0]; } // a soft, quiet hollow
+    case 'barracks': { const n = vn2(X * 1.4, Y * 1.4, Sd + 503); return [0.94 + n * 0.1, 4, 0, 0]; } // packed, trampled clay
+    case 'queen': { const n = vn2(X * 1.6, Y * 1.6, Sd + 505), ring = Math.abs(Math.sin(n * 18)) < 0.12; return [ring ? 1.14 : 0.96 + n * 0.1, ring ? 10 : 0, 0, ring ? 8 : 0]; } // polished, swirled walls
+    case 'court': { const n = vn2(X * 1.6, Y * 1.6, Sd + 506), ring = Math.abs(Math.sin(n * 14)) < 0.1; return [ring ? 1.1 : 0.98 + n * 0.06, ring ? 12 : 0, ring ? 8 : 0, 0]; } // polished, gold-veined walls
+    case 'winterhall': { const n = vn2(X * 1.2, Y * 1.2, Sd + 507); return [1.05 + n * 0.1, 6 + n * 8, 14 + n * 10, 26 + n * 14]; } // a cold, pale sheen
+    case 'granary': { const a = fr((X - Y) * 2.4) < 0.18, b2 = fr((X + Y) * 2.4) < 0.18; return [a ? 1.12 : b2 ? 0.9 : 1, a ? 10 : 0, a ? 6 : 0, 0]; } // woven straw
+    case 'store': { const s = fr(Y * 2.2 + vn2(X * 0.6, Y * 0.6, Sd + 509) * 0.5) < 0.08; return [s ? 0.8 : 0.97 + vn2(X * 6, Y * 3, Sd + 510) * 0.08, 0, 0, 0]; } // layered earth shelves
+    case 'honey': { const gl = 0.5 + 0.5 * Math.sin(Y * 5 + vn2(X * 2, Y * 2, Sd + 511) * 4); return [0.95 + gl * 0.14, gl * 16, gl * 8, 0]; } // amber glaze
+    case 'sun': { const be = Math.max(0, Math.sin(X * 1.2 - Y * 0.8)); return [1 + be * 0.14, be * 18, be * 10, 0]; } // warm light bands
+    case 'barn': { const f2 = hash(Math.floor(X * 7), Math.floor(Y * 3), 512) > 0.8; return [f2 ? 1.12 : 0.96, 0, f2 ? 8 : 0, 0]; } // grassy fibers
+    case 'glow': { const n = vn2(X * 1.3, Y * 1.3, Sd + 513); return [0.85 + n * 0.12, 0, 6 + n * 10, 6 + n * 8]; } // dim and damp; the glow comes from the mushrooms
+    case 'garden': { const n = vn2(X * 1.4, Y * 1.4, Sd + 514); return [0.95 + n * 0.1, 4, 4, 2]; } // humid and pale
+    case 'midden': case 'spoil': { const n = vn2(X * 4, Y * 4, Sd + 515); return [0.86 + n * 0.22, 0, 0, 0]; } // grimy, blotchy
+    default: return [1, 0, 0, 0];
+  }
+}
 // ---------- trees (drawn as art; their tiles still exist for climbing) ----------
 // giant trees, each drawn once into a cached picture at a resolution that suits the zoom
 const treeSpr = new Map();
@@ -363,9 +393,35 @@ function treeSprite(t, sea, P) {
   for (let i = steps; i >= 0; i--) { const up = (t.s - top) * i / steps, y = t.s - up; g.lineTo(X(cx + trunkHalf(t, Math.max(0.01, up))), Y(y)); }
   g.lineTo(X(cx + trunkHalf(t, 0.01) + 1), Y(t.s + below));
   g.closePath(); g.fill();
-  if (t.sp === 'birch') { // birch: black dashes and patches on white bark
-    for (let k = 0; k < Math.round(t.H * 1.6); k++) { const up = rnd(600 + k) * (t.s - top), hw = trunkHalf(t, Math.max(0.01, up)), w0 = hw * (0.2 + rnd(620 + k) * 0.7), xx = cx + (rnd(640 + k) - 0.5) * hw * 1.4;
-      g.fillStyle = rnd(660 + k) < 0.75 ? 'rgba(40,34,30,.75)' : 'rgba(60,50,44,.45)'; g.fillRect(X(xx - w0 / 2), Y(t.s - up), w0 * P, Math.max(1, P * (0.12 + rnd(680 + k) * 0.25))); }
+  if (t.sp === 'birch') { // birch: papery white bark with lens-shaped dark dashes, dark rough patches near the base, eye marks under old branches and peeling curls
+    g.save(); g.beginPath(); g.moveTo(X(cx - trunkHalf(t, 0.01) - 1), Y(t.s + below));
+    for (let i = 0; i <= steps; i++) { const up = (t.s - top) * i / steps; g.lineTo(X(cx - trunkHalf(t, Math.max(0.01, up))), Y(t.s - up)); }
+    for (let i = steps; i >= 0; i--) { const up = (t.s - top) * i / steps; g.lineTo(X(cx + trunkHalf(t, Math.max(0.01, up))), Y(t.s - up)); }
+    g.lineTo(X(cx + trunkHalf(t, 0.01) + 1), Y(t.s + below)); g.closePath(); g.clip();
+    const H = t.s - top;
+    // faint horizontal paper bands
+    g.strokeStyle = 'rgba(150,140,125,.18)'; g.lineWidth = Math.max(0.6, P * 0.04);
+    for (let k = 0; k < Math.round(H * 3); k++) { const up = rnd(700 + k) * H, hw = trunkHalf(t, Math.max(0.01, up)), yy = Y(t.s - up); g.beginPath(); g.moveTo(X(cx - hw), yy); g.quadraticCurveTo(X(cx), yy + P * 0.06, X(cx + hw), yy); g.stroke(); }
+    // lenticels: thin dark lens shapes, bowed with the round of the trunk
+    for (let k = 0; k < Math.round(t.H * 2.6); k++) { const up = rnd(600 + k) * H, hw = trunkHalf(t, Math.max(0.01, up)), u = (rnd(640 + k) - 0.5) * 1.6, xx = cx + u * hw, w0 = hw * (0.12 + rnd(620 + k) * 0.5) * (1 - Math.abs(u) * 0.5), th = P * (0.05 + rnd(680 + k) * 0.11), yy = Y(t.s - up);
+      g.fillStyle = rnd(660 + k) < 0.7 ? 'rgba(34,28,24,.8)' : 'rgba(70,58,50,.5)'; g.beginPath(); g.moveTo(X(xx - w0 / 2), yy); g.quadraticCurveTo(X(xx), yy - th + P * 0.03, X(xx + w0 / 2), yy); g.quadraticCurveTo(X(xx), yy + th + P * 0.03, X(xx - w0 / 2), yy); g.fill(); }
+    // dark, rugged bark creeping up from the base
+    const baseH = Math.min(H * 0.22, 6 + rnd(710) * 3);
+    for (let k = 0; k < 14; k++) { const up = rnd(720 + k) * baseH, hw = trunkHalf(t, Math.max(0.01, up)), xx = cx + (rnd(740 + k) - 0.5) * hw * 1.8, r = hw * (0.25 + rnd(760 + k) * 0.4) * (1 - up / baseH * 0.6), yy = t.s - up;
+      g.fillStyle = 'rgba(38,32,28,.85)'; g.beginPath(); g.moveTo(X(xx - r), Y(yy)); g.bezierCurveTo(X(xx - r * 0.7), Y(yy - r * 1.4), X(xx + r * 0.5), Y(yy - r * 1.1), X(xx + r), Y(yy - r * 0.2)); g.bezierCurveTo(X(xx + r * 0.6), Y(yy + r * 0.5), X(xx - r * 0.4), Y(yy + r * 0.6), X(xx - r), Y(yy)); g.fill();
+      g.strokeStyle = 'rgba(110,100,90,.4)'; g.lineWidth = Math.max(0.6, P * 0.05); g.beginPath(); g.moveTo(X(xx - r * 0.5), Y(yy - r * 0.2)); g.lineTo(X(xx + r * 0.4), Y(yy - r * 0.6)); g.stroke(); }
+    // dark chevron eyes where old branches fell
+    for (let k = 0; k < Math.round(H / 5); k++) { const up = baseH + rnd(780 + k) * (H - baseH), hw = trunkHalf(t, Math.max(0.01, up)), xx = cx + (rnd(800 + k) - 0.5) * hw * 1.1, r = hw * (0.22 + rnd(820 + k) * 0.18), yy = Y(t.s - up);
+      g.fillStyle = 'rgba(30,26,22,.85)'; g.beginPath(); g.moveTo(X(xx - r * 1.4), yy - r * P * 0.2); g.quadraticCurveTo(X(xx), yy + r * P * 0.9, X(xx + r * 1.4), yy - r * P * 0.2); g.quadraticCurveTo(X(xx), yy + r * P * 0.35, X(xx - r * 1.4), yy - r * P * 0.2); g.fill();
+      g.strokeStyle = 'rgba(40,34,30,.5)'; g.lineWidth = Math.max(0.5, P * 0.04); g.beginPath(); g.moveTo(X(xx - r * 1.1), yy - r * P * 0.45); g.quadraticCurveTo(X(xx), yy - r * P * 0.1, X(xx + r * 1.1), yy - r * P * 0.45); g.stroke(); }
+    // peeling curls showing the peach inner bark
+    for (let k = 0; k < Math.round(H / 6); k++) { const up = rnd(840 + k) * H, hw = trunkHalf(t, Math.max(0.01, up)), xx = cx + (rnd(860 + k) - 0.5) * hw * 1.2, w0 = hw * (0.3 + rnd(880 + k) * 0.3), yy = Y(t.s - up);
+      g.fillStyle = 'rgba(214,150,110,.75)'; g.fillRect(X(xx - w0 / 2), yy - P * 0.08, w0 * P, P * 0.16);
+      g.fillStyle = '#f7f3ea'; g.strokeStyle = 'rgba(120,110,95,.6)'; g.lineWidth = Math.max(0.5, P * 0.03); g.beginPath(); g.moveTo(X(xx - w0 / 2), yy - P * 0.08); g.quadraticCurveTo(X(xx), yy - P * 0.32, X(xx + w0 / 2), yy - P * 0.1); g.quadraticCurveTo(X(xx), yy - P * 0.16, X(xx - w0 / 2), yy - P * 0.08); g.fill(); g.stroke(); }
+    // round shading: a cool shadow on the right, a warm sheen on the left
+    const sh = g.createLinearGradient(X(cx - t.w * 1.2), 0, X(cx + t.w * 1.2), 0); sh.addColorStop(0, 'rgba(255,250,235,.0)'); sh.addColorStop(0.3, 'rgba(255,252,240,.25)'); sh.addColorStop(0.6, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(60,70,90,.35)');
+    g.fillStyle = sh; g.fillRect(X(cx - t.w * 2), Y(top - 2), t.w * 4 * P, (H + 10) * P);
+    g.restore();
   }
   // bark furrows
   g.strokeStyle = t.sp === 'birch' ? 'rgba(0,0,0,0)' : t.vr === 'beech' ? 'rgba(40,36,30,.14)' : 'rgba(30,15,5,.45)'; g.lineWidth = Math.max(1, P * 0.18);

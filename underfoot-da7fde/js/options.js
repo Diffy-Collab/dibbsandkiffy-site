@@ -129,3 +129,19 @@ window.shopScreen = () => optionsScreen('looks'); // old links to the Looks shop
   // the accessibility settings moved to Options
   const i = X50.orders.findIndex(o => o.id === 'access'); if (i >= 0) X50.orders.splice(i, 1);
 })();
+
+// ---------- the Rooms and Build pickers: one row of cards, scrolling left to right ----------
+(() => {
+  const css = document.createElement('style'); css.textContent = `
+#roompick:not(.hidden),#buildpick:not(.hidden){display:flex!important;flex-direction:column;gap:6px;width:min(940px,calc(100vw - 16px));max-height:none!important;overflow:visible!important}
+#roompick .prow,#buildpick .prow{align-self:stretch;width:100%;min-width:0;max-width:100%;box-sizing:border-box;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 6px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#c98a1a rgba(0,0,0,.3)}
+#roompick .prow::-webkit-scrollbar,#buildpick .prow::-webkit-scrollbar{height:6px}#roompick .prow::-webkit-scrollbar-thumb,#buildpick .prow::-webkit-scrollbar-thumb{background:#c98a1a;border-radius:3px}
+#roompick .prow>*,#buildpick .prow>*{flex:0 0 118px;scroll-snap-align:start}
+#roompick .ptabs,#buildpick .ptabs{width:100%;align-self:stretch}#roompick:not(.hidden)>*,#buildpick:not(.hidden)>*{align-self:stretch}`;
+  document.head.appendChild(css);
+  const wrap = el => { if (!el) return; const cards = [...el.children].filter(c => c.matches('button.pcard, button[data-r], button[data-b], button[data-d]')); if (!cards.length) return;
+    let row = el.querySelector(':scope > .prow'); if (!row) { row = document.createElement('div'); row.className = 'prow'; row.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && row.scrollWidth > row.clientWidth) { row.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false }); }
+    el.insertBefore(row, cards[0]); for (const c of cards) row.appendChild(c);
+    const on = row.querySelector('.on'); if (on && !row._seen) { row._seen = 1; on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
+  for (const id of ['roompick', 'buildpick']) { const el = $(id); if (!el) continue; new MutationObserver(() => wrap(el)).observe(el, { childList: true }); wrap(el); }
+})();

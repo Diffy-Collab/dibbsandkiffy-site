@@ -10,6 +10,7 @@
 // ---------- levels ----------
 const TH = {
   raid: { n: 'invasion', icon: 'fight', combat: ['raider', 'rmajor'] },
+  rival: { n: 'rival raid', icon: 'fight', combat: ['raider'] },
   boss: { n: 'anteater', icon: 'fight', combat: ['anteater'] },
   army: { n: 'army ant swarm', icon: 'fight', combat: ['armyant'] },
   slave: { n: 'slave-maker raid', icon: 'fight', combat: ['slaver'] },
@@ -83,7 +84,7 @@ function foodPerAnt() { return (S.tot ? S.tot.food : 0) / Math.max(1, S.ants.len
 function readiness(kind, lv) {
   const f = []; const add = (w, v, t) => f.push({ w, v: clamp(v, 0, 1), t });
   const sol = soldiersN() * (1 + (avgSquadLv() - 1) * 0.15), gates = (S.gates ? S.gates.size : 0) + (S.pebbles && S.pebbles.size ? 1 : 0);
-  if (kind === 'raid') { add(0.6, sol / (lv * 6), 'More soldiers'); add(0.2, gates / 2, 'Gates or barricades at the doors'); add(0.2, roomN('barracks') ? 1 : 0, 'A barracks'); }
+  if (kind === 'raid' || kind === 'rival') { add(0.6, sol / (lv * 6), 'More soldiers'); add(0.2, gates / 2, 'Gates or barricades at the doors'); add(0.2, roomN('barracks') ? 1 : 0, 'A barracks'); }
   else if (kind === 'boss') { add(0.7, sol / (lv * 5), 'More soldiers'); add(0.15, roomN('barracks') ? 1 : 0, 'A barracks'); add(0.15, roomN('rest') ? 1 : 0, 'A rest hall for the wounded'); }
   else if (kind === 'army') { add(0.45, gates / 2, 'Gates or barricades at the doors'); add(0.35, sol / (lv * 4), 'Soldiers on guard'); add(0.2, foodPerAnt() / 0.8, 'Food stored, so foragers can stay in'); }
   else if (kind === 'slave') { add(0.5, sol / (lv * 3), 'Soldiers near the brood'); add(0.3, roomN('pupae') ? 1 : 0, 'A pupa room deep inside'); add(0.2, gates / 1, 'A gate at the door'); }
@@ -112,6 +113,7 @@ function forecast() {
   if (X.classMode) return out;
   if (ba && nW >= 35 && !winter()) push('raid', S.nextInvasion, S.nextInvasion - S.t / DAY);
   if (ba && nW >= 45 && !winter()) push('boss', S.nextBoss, S.nextBoss - S.t / DAY);
+  { const rv = rivalNear(); if (rv && rivalOn()) push('rival', S.nextRaid, S.nextRaid - S.t / DAY, { side: Math.sign(rv.fx - S.home.x) || 1 }); }
   if (X.armyAt && typeof colonyReady === 'function' && colonyReady(12) && season() !== 3) push('army', X.armyAt, (X.armyAt - S.t) / DAY);
   if (X.armyWarn) out.push({ kind: 'army', lv: X.armyLv || 3, days: Math.max(0, (X.armyWarn - S.t) / DAY), side: X.armySide });
   if (X.slaveAt && colonyReady(18)) push('slave', X.slaveAt, (X.slaveAt - S.t) / DAY);
@@ -122,11 +124,36 @@ function forecast() {
   return out.sort((a, b) => a.days - b.days).slice(0, 4);
 }
 
+// ---------- the threat director: keeps threats apart so there is time to prepare ----------
+const rivalNear = () => S.rival && S.rival.find(r => r.alive && Math.abs(r.fx - S.home.x) < 260);
+const rivalOn = () => !S.cfg.peaceful && season() !== 3 && (S.mode !== 'campaign' || S.chapter >= 5);
+function threatGap() { return ({ relaxed: 4, normal: 3, hard: 2.2 })[S.cfg.diff] || 3; } // in-game days between threats
+function moveKey(kind, from, to) { const X = x50(), a = kind + '@' + Math.round(from * 100) / 100, b = kind + '@' + Math.round(to * 100) / 100; for (const m of [X.lv, X.sd]) if (m && m[a] !== undefined && m[b] === undefined) { m[b] = m[a]; delete m[a]; } }
+function spaceThreats() {
+  const X = x50(); if (X.classMode || S.mode === 'challenge') return; const nW = workers().length, ba = typeof bossesAllowed === 'function' && bossesAllowed(), items = [];
+  const dayItem = (kind, get, set) => items.push({ kind, t: get() * DAY, set: v => { const nd = Math.ceil(v / DAY); moveKey(kind, get(), nd); set(nd); } });
+  const tItem = (kind, get, set) => items.push({ kind, t: get(), set: v => { moveKey(kind, get(), v); set(v); } });
+  if (ba && nW >= 35 && !winter()) dayItem('raid', () => S.nextInvasion, v => S.nextInvasion = v);
+  if (ba && nW >= 45 && !winter()) dayItem('boss', () => S.nextBoss, v => S.nextBoss = v);
+  if (rivalNear() && rivalOn() && S.raidEvery === undefined) dayItem('rival', () => S.nextRaid, v => S.nextRaid = v); // campaign and challenge raid rhythms are left alone
+  if (X.armyAt && !X.armyWarn && colonyReady(12) && season() !== 3) tItem('army', () => X.armyAt, v => X.armyAt = v);
+  if (X.slaveAt && colonyReady(18)) tItem('slave', () => X.slaveAt, v => X.slaveAt = v);
+  if (X.peckAt && colonyReady(8)) tItem('peck', () => X.peckAt, v => X.peckAt = v);
+  if (X.wx) { const w = X.wx; if (w.told) items.push({ kind: w.k, t: w.at, fixed: 1 }); else tItem(w.k, () => w.at, v => w.at = v); } // once the radio has announced it, it stays put
+  if (X.armyWarn) items.push({ kind: 'army', t: X.armyWarn, fixed: 1 });
+  if (X.drAt != null) tItem('drought', () => X.drAt, v => X.drAt = v);
+  if (!items.length) return;
+  const gap = threatGap() * DAY, calm = 1.5 * DAY, busy = (X.inc || []).some(i => i.kind !== 'winter');
+  let cursor = Math.max((X.lastStartT ?? -1e9) + gap, (X.lastEndT ?? -1e9) + calm, busy ? S.t + calm : -1e9);
+  for (const it of items.sort((a, b) => (b.fixed || 0) - (a.fixed || 0) || a.t - b.t)) { if (!it.fixed && it.t < cursor) { it.set(cursor); it.t = cursor; } cursor = Math.max(cursor, it.t + gap); }
+}
+
 // ---------- incidents and report cards ----------
 function threatBegin(kind, lv) {
   const X = x50(); if (!S || S.demo || X.classMode || !lateOn()) return; X.inc ||= [];
   if (X.inc.some(i => i.kind === kind)) return;
   const r = readiness(kind, lv);
+  if (kind !== 'winter') X.lastStartT = S.t;
   X.inc.push({ kind, lv: lv || 3, t0: S.t, ants: S.ants.length, lost: 0, stolen: X.stolen || 0, kills: S.stats.kills || 0, ready: readyWord(r, 0), tip: r.weakest ? r.weakest.t : '' });
 }
 function incOver(i) {
@@ -140,7 +167,7 @@ function incOver(i) {
 }
 const GRADES = ['A', 'B', 'C', 'D', 'F'], GRADE_COL = ['#f5c242', '#7bd389', '#e8b45a', '#e88a3a', '#e5533d'];
 function gradeInc(i, how) {
-  const X = x50(), stolen = (X.stolen || 0) - i.stolen, losses = i.lost + stolen;
+  const X = x50(), stolen = (X.stolen || 0) - i.stolen, losses = i.lost + stolen; if (i.kind !== 'winter') X.lastEndT = S.t;
   const tol = Math.max(2, i.ants * (0.03 + i.lv * 0.015));
   let g = losses / tol < 0.25 ? 0 : losses / tol < 0.6 ? 1 : losses / tol < 1.1 ? 2 : losses / tol < 1.8 ? 3 : 4;
   if (how === 'time' && TH[i.kind].combat) g = Math.min(4, g + 1); // they never left
@@ -196,7 +223,7 @@ X50.ticks.push(() => {
   if (X.inc && X.inc.length) X.inc = X.inc.filter(i => { const how = incOver(i); if (how) { gradeInc(i, how); return false; } return true; });
   // growth limit reached
   const gi = growthInfo(); if (gi.cap !== Infinity && gi.n >= gi.cap && X.capTold !== gi.cap) { X.capTold = gi.cap; toast('Your colony is full at ' + gi.cap + '! Build ' + gi.need + ' so the queen can keep laying.', 'bad'); }
-  actionResearch();
+  actionResearch(); spaceThreats();
 });
 // pop report cards and perk picks when nothing else is open
 setInterval(() => { try {
