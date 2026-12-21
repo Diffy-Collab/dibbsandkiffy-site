@@ -4,7 +4,7 @@
 const ART2 = {};
 const colonyReady = n => S && !S.demo && S.mode !== 'challenge' && S.site !== 'pick' && S.site !== 'scout' && workers().length >= n;
 const edgeX = side => S.home.x + side * (70 + Math.floor(R() * 20));
-const antArt = (caste, col, size) => (c, z) => { ctx.save(); ctx.rotate(0); antBody(ctx, { caste, enemy: true, id: c.id }, z * size, col, S.t * 14 + c.id); ctx.restore(); };
+const antArt = (caste, col, size) => (c, z) => { ctx.save(); ctx.rotate(0); antBody(ctx, { caste, enemy: true, id: c.id }, z * size, col, Math.sin(S.t * 14 + c.id)); /* a leg swing of -1..1, never the raw clock */ ctx.restore(); };
 
 // ---------- 5. slave-maker raids: they come for your pupae ----------
 x50fact('slavers', 'Enemies', 'Slave-maker ants', 'Some ants, like the Amazon ant Polyergus, cannot even feed themselves. Their jaws are sickles made for fighting. They raid other colonies, carry off the pupae, and the stolen ants grow up working for their kidnappers.');
@@ -22,9 +22,9 @@ AI.slaver = c => {
 X50.ticks.push(() => {
   const X = x50(); if (X.classMode || !colonyReady(18) || !S.brood.some(b => b.stage === 'pupa')) return;
   X.slaveAt ??= S.t + DAY * (5 + R() * 4); if (S.t < X.slaveAt || isNight()) return;
-  X.slaveAt = S.t + DAY * (7 + R() * 5); const side = R() < 0.5 ? -1 : 1, x0 = edgeX(side), n = 4 + Math.min(6, Math.floor(workers().length / 12));
+  const LV = threatLv('slave', X.slaveAt), SIDE = threatSide('slave', X.slaveAt); X.slaveAt = S.t + DAY * (7 + R() * 5); const side = SIDE, x0 = edgeX(side), n = Math.max(2, Math.round((4 + Math.min(6, Math.floor(workers().length / 12))) * lvMul(LV)));
   for (let i = 0; i < n; i++) { const x = x0 + side * i; const c = mkCreature('slaver', x, surf(x) - 1, { found: true }); if (c) c.nestX = x0 + side * 12; }
-  toast('Slave-maker ants are marching in from the ' + (side < 0 ? 'left' : 'right') + '. They want your pupae. Send soldiers!', 'bad', 'slavers', { x: x0, y: surf(x0) }); unlock('slavers');
+  threatBegin('slave', LV); toast('Level ' + LV + ' raid! Slave-maker ants are marching in from the ' + (side < 0 ? 'left' : 'right') + '. They want your pupae. Send soldiers!', 'bad', 'slavers', { x: x0, y: surf(x0) }); unlock('slavers');
 });
 
 // ---------- 6. an army ant swarm sweeps across the surface ----------
@@ -41,10 +41,10 @@ AI.armyant = c => {
 };
 X50.ticks.push(() => {
   const X = x50(); if (X.classMode || !colonyReady(12)) return;
-  if (X.armyWarn && S.t >= X.armyWarn) { X.armyWarn = 0; const side = X.armySide, x0 = S.home.x + side * 80, goX = S.home.x - side * 90; for (let i = 0; i < 26; i++) { const x = x0 + side * Math.floor(i / 2); const c = mkCreature('armyant', x, surf(x) - 1, { found: true }); if (c) c.goX = goX; } toast('The army ant swarm has arrived! Keep your ants inside until it passes.', 'bad', 'army'); }
+  if (X.armyWarn && S.t >= X.armyWarn) { X.armyWarn = 0; const side = X.armySide, x0 = S.home.x + side * 80, goX = S.home.x - side * 90; for (let i = 0; i < Math.round(26 * lvMul(X.armyLv)); i++) { const x = x0 + side * Math.floor(i / 2); const c = mkCreature('armyant', x, surf(x) - 1, { found: true }); if (c) c.goX = goX; } threatBegin('army', X.armyLv || 3); toast('The army ant swarm has arrived! Keep your ants inside until it passes.', 'bad', 'army'); }
   X.armyAt ??= S.t + DAY * (9 + R() * 6); if (S.t < X.armyAt || season() === 3) return;
-  X.armyAt = S.t + DAY * (12 + R() * 8); X.armySide = R() < 0.5 ? -1 : 1; X.armyWarn = S.t + DAY * 0.25;
-  toast('Scouts smell an army ant swarm coming from the ' + (X.armySide < 0 ? 'left' : 'right') + '! Wall off your entrance or call foragers home.', 'bad', 'army'); unlock('army');
+  X.armyLv = threatLv('army', X.armyAt); X.armySide = threatSide('army', X.armyAt); X.armyAt = S.t + DAY * (12 + R() * 8); X.armyWarn = S.t + DAY * 0.25;
+  toast('Scouts smell a level ' + X.armyLv + ' army ant swarm coming from the ' + (X.armySide < 0 ? 'left' : 'right') + '! Wall off your entrance or call foragers home.', 'bad', 'army'); unlock('army');
 });
 // foragers flee while a swarm is near
 (() => { const br = window.brain; window.brain = function (a) { if (a.caste === 'worker' && a.y < surf(a.x) && S.ents.some(c => c.kind === 'armyant' && !c.dead && Math.abs(c.x - a.x) < 12)) { if (goTo(a, (x, y) => underground(x, y) && Math.abs(x - S.home.x) < 8, null, 3000)) { a.goal = 'Fleeing the army ants'; return; } } return br.apply(this, arguments); }; })();
@@ -83,20 +83,55 @@ AI.flicker = c => {
   const a = nearestAnt(c.px, c.py + 1, 3.2, a => a.caste !== 'queen'); if (a) { killAnt(a, 'eaten'); addFx(a.x, a.y, 'peck!', '#ff6b5b'); }
   const mx = Math.round(c.x); for (let dx = -3; dx <= 3; dx++) if ((S.mounds[mx + dx] || 0) > 0) { S.mounds[mx + dx] = Math.max(0, S.mounds[mx + dx] - 1); break; }
 };
-ART2.flicker = (c, z) => { const pk = Math.sin(S.t * 14) > 0.3 ? 0.25 : 0; ctx.save(); ctx.translate(0, -z * 0.6);
-  ctx.fillStyle = '#b89a78'; ctx.beginPath(); ctx.ellipse(0, 0, z * 0.9, z * 0.55, -0.15, 0, TAU); ctx.fill(); // body
-  ctx.fillStyle = '#6a5240'; for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.ellipse(-z * 0.3 + (i % 4) * z * 0.25, -z * 0.15 + Math.floor(i / 4) * z * 0.25, z * 0.12, z * 0.05, 0, 0, TAU); ctx.fill(); } // barred back
-  ctx.fillStyle = '#5a4434'; ctx.beginPath(); ctx.moveTo(-z * 0.8, -z * 0.1); ctx.lineTo(-z * 1.5, z * 0.15); ctx.lineTo(-z * 0.7, z * 0.2); ctx.fill(); // tail
-  ctx.fillStyle = '#f2e6d0'; ctx.beginPath(); ctx.ellipse(z * 0.2, z * 0.25, z * 0.5, z * 0.28, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#2a2a2a'; for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(-z * 0.1 + i * z * 0.1, z * (0.2 + (i % 2) * 0.12), z * 0.035, 0, TAU); ctx.fill(); } // spotted belly
-  ctx.save(); ctx.translate(z * 0.85, -z * 0.15 + pk * z); ctx.rotate(pk * 1.6); ctx.fillStyle = '#c4a888'; ctx.beginPath(); ctx.arc(0, 0, z * 0.34, 0, TAU); ctx.fill(); ctx.fillStyle = '#d8322a'; ctx.beginPath(); ctx.arc(-z * 0.12, -z * 0.18, z * 0.1, 0, TAU); ctx.fill();
-  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.moveTo(z * 0.25, -z * 0.05); ctx.lineTo(z * 0.8, z * 0.02); ctx.lineTo(z * 0.25, z * 0.08); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(z * 0.08, -z * 0.06, z * 0.05, 0, TAU); ctx.fill(); ctx.restore();
-  ctx.strokeStyle = '#6a5a4a'; ctx.lineWidth = Math.max(1, z * 0.06); for (const d of [-0.15, 0.15]) { ctx.beginPath(); ctx.moveTo(d * z, z * 0.45); ctx.lineTo(d * z + z * 0.05, z * 0.65); ctx.stroke(); } ctx.restore(); };
+ART2.flicker = (c, z) => { // a northern flicker: barred brown back, spotted belly, black bib, red nape, stiff tail; it pecks into the ground
+  const g = ctx, cyc = (S.t * 2.6 + (c.id % 7) * 0.13) % 1, strike = cyc < 0.18 ? Math.sin(cyc / 0.18 * Math.PI) : 0, lean = strike * 0.22, feet = z * 0.48;
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  // legs and toes (two forward, two back)
+  g.strokeStyle = '#6e6a66'; g.lineWidth = Math.max(1.2, z * 0.06); for (const lx of [0.05, 0.22]) { g.beginPath(); g.moveTo(lx * z, z * 0.05); g.lineTo(lx * z + z * 0.06, feet); g.stroke(); g.lineWidth = Math.max(1, z * 0.04); g.beginPath(); g.moveTo(lx * z + z * 0.06, feet); g.lineTo(lx * z + z * 0.24, feet); g.moveTo(lx * z + z * 0.06, feet); g.lineTo(lx * z - z * 0.1, feet); g.stroke(); g.lineWidth = Math.max(1.2, z * 0.06); }
+  g.rotate(-lean * 0.35); // the whole body tips forward a little on each peck
+  // stiff, pointed tail braced on the ground, with yellow feather shafts
+  for (let i = 0; i < 4; i++) { const a = 0.55 + i * 0.07, L = z * (0.85 - i * 0.05); g.save(); g.translate(-z * 0.62, z * 0.02); g.rotate(a);
+    g.fillStyle = i % 2 ? '#2a1e16' : '#3a2a1e'; g.beginPath(); g.moveTo(0, -z * 0.07); g.lineTo(-L, -z * 0.01); g.lineTo(-L - z * 0.06, z * 0.02); g.lineTo(0, z * 0.07); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(240,200,60,.85)'; g.lineWidth = Math.max(0.7, z * 0.018); g.beginPath(); g.moveTo(0, 0); g.lineTo(-L * 0.92, z * 0.005); g.stroke(); g.restore(); }
+  // white rump flash
+  g.fillStyle = '#f4f0e6'; g.beginPath(); g.ellipse(-z * 0.58, -z * 0.12, z * 0.14, z * 0.1, -0.5, 0, TAU); g.fill();
+  // body: buff belly with black spots
+  g.save(); g.translate(0, -z * 0.32); g.rotate(-0.42);
+  const bg = g.createLinearGradient(0, -z * 0.45, 0, z * 0.45); bg.addColorStop(0, '#e9d6b0'); bg.addColorStop(1, '#cdb184');
+  g.fillStyle = bg; g.beginPath(); g.ellipse(0, 0, z * 0.78, z * 0.42, 0, 0, TAU); g.fill();
+  g.save(); g.beginPath(); g.ellipse(0, 0, z * 0.78, z * 0.42, 0, 0, TAU); g.clip(); g.fillStyle = '#1c1612';
+  for (let i = 0; i < 26; i++) { const sx = (hash(i, 3, 51) - 0.5) * z * 1.3, sy = z * (0.02 + hash(i, 4, 51) * 0.38); g.beginPath(); g.ellipse(sx, sy, z * 0.045, z * 0.05, 0, 0, TAU); g.fill(); }
+  g.restore();
+  // folded wing: barred brown, darker primaries with pale edges
+  const wg = g.createLinearGradient(-z * 0.8, -z * 0.4, z * 0.5, z * 0.1); wg.addColorStop(0, '#6e5236'); wg.addColorStop(0.5, '#9a7a56'); wg.addColorStop(1, '#a8885e');
+  g.fillStyle = wg; g.beginPath(); g.moveTo(z * 0.55, -z * 0.28); g.bezierCurveTo(z * 0.2, -z * 0.5, -z * 0.5, -z * 0.45, -z * 1.02, -z * 0.02); g.bezierCurveTo(-z * 0.55, z * 0.1, -z * 0.1, z * 0.08, z * 0.38, z * 0.02); g.closePath(); g.fill();
+  g.save(); g.clip(); g.strokeStyle = '#2a1e14'; g.lineWidth = Math.max(1, z * 0.04); for (let i = 0; i < 9; i++) { const x = z * (0.45 - i * 0.15); g.beginPath(); g.moveTo(x, -z * 0.5); g.quadraticCurveTo(x - z * 0.06, -z * 0.15, x - z * 0.02, z * 0.12); g.stroke(); } g.restore();
+  for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#2e2218' : '#3c2c1e'; g.beginPath(); g.moveTo(-z * (0.38 + i * 0.12), -z * (0.2 - i * 0.03)); g.quadraticCurveTo(-z * (0.75 + i * 0.07), -z * (0.12 - i * 0.04), -z * (1.0 + i * 0.01), -z * (0.0 - i * 0.015)); g.quadraticCurveTo(-z * (0.7 + i * 0.07), z * 0.02, -z * (0.34 + i * 0.12), -z * (0.08 - i * 0.03)); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(230,210,170,.6)'; g.lineWidth = Math.max(0.6, z * 0.012); g.stroke(); }
+  g.restore();
+  // black bib on the chest
+  g.fillStyle = '#16110e'; g.beginPath(); g.ellipse(z * 0.5, -z * 0.58, z * 0.2, z * 0.08, -1.1, 0, TAU); g.fill();
+  // head and neck, swinging down to peck
+  g.save(); g.translate(z * 0.48, -z * 0.72); g.rotate(strike * 1.15);
+  const hg = g.createRadialGradient(z * 0.2, -z * 0.32, z * 0.04, z * 0.22, -z * 0.24, z * 0.34); hg.addColorStop(0, '#e3c8a2'); hg.addColorStop(1, '#c4a47c');
+  g.fillStyle = hg; g.beginPath(); g.ellipse(z * 0.22, -z * 0.24, z * 0.29, z * 0.26, -0.2, 0, TAU); g.fill(); // tan face
+  g.fillStyle = '#8f8c88'; g.beginPath(); g.ellipse(z * 0.18, -z * 0.36, z * 0.26, z * 0.15, -0.2, Math.PI, 0); g.fill(); // gray cap
+  g.fillStyle = '#e0302a'; g.beginPath(); g.ellipse(-z * 0.04, -z * 0.3, z * 0.09, z * 0.06, -0.6, 0, TAU); g.fill(); // red nape crescent
+  g.strokeStyle = '#1a1412'; g.lineWidth = Math.max(1.2, z * 0.06); g.beginPath(); g.moveTo(z * 0.4, -z * 0.18); g.quadraticCurveTo(z * 0.3, -z * 0.06, z * 0.16, -z * 0.04); g.stroke(); // black mustache
+  g.fillStyle = '#f2ead8'; g.beginPath(); g.arc(z * 0.3, -z * 0.29, z * 0.06, 0, TAU); g.fill(); g.fillStyle = '#0e0a08'; g.beginPath(); g.arc(z * 0.31, -z * 0.29, z * 0.045, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(z * 0.3, -z * 0.31, z * 0.015, 0, TAU); g.fill();
+  const bk = g.createLinearGradient(z * 0.45, -z * 0.3, z * 0.95, -z * 0.18); bk.addColorStop(0, '#3a3634'); bk.addColorStop(1, '#151313');
+  g.fillStyle = bk; g.beginPath(); g.moveTo(z * 0.44, -z * 0.33); g.quadraticCurveTo(z * 0.75, -z * 0.3, z * 0.98, -z * 0.2); g.quadraticCurveTo(z * 0.72, -z * 0.16, z * 0.44, -z * 0.17); g.closePath(); g.fill(); // long, slightly curved beak
+  g.restore();
+  g.restore();
+  // dirt flying where the beak strikes
+  if (strike > 0.75) { g.fillStyle = '#7a5434'; for (let i = 0; i < 6; i++) { const u = (S.t * 4 + i / 6) % 1, a = -0.4 - hash(i, c.id, 52) * 2.2; g.beginPath(); g.arc(z * 1.05 + Math.cos(a) * u * z * 0.6, feet - z * 0.05 + Math.sin(a) * u * z * 0.5 + u * u * z * 0.4, z * 0.035, 0, TAU); g.fill(); } }
+};
 X50.ticks.push(() => {
   const X = x50(); if (X.classMode || !colonyReady(8)) return; let m = 0, mx = S.home.x; for (const k in S.mounds) { m += S.mounds[k]; }
   if (m < 30 || isNight() || (season() !== 2 && season() !== 3 && R() < 0.5)) return;
-  X.peckAt ??= S.t + DAY * (6 + R() * 5); if (S.t < X.peckAt) return; X.peckAt = S.t + DAY * (8 + R() * 6);
+  X.peckAt ??= S.t + DAY * (6 + R() * 5); if (S.t < X.peckAt) return; const LV = threatLv('peck', X.peckAt); X.peckAt = S.t + DAY * (8 + R() * 6);
   let best = 0; for (const k in S.mounds) if (S.mounds[k] > best) { best = S.mounds[k]; mx = +k; }
-  const c = mkCreature('flicker', mx + 1, surf(mx + 1) - 1, { found: true }); if (c) c.until = S.t + DAY * 0.3;
+  const c = mkCreature('flicker', mx + 1, surf(mx + 1) - 1, { found: true }); if (c) { c.until = S.t + DAY * 0.3 * lvMul(LV); c.maxHp = Math.round(c.maxHp * lvMul(LV)); c.hp = c.maxHp; threatBegin('peck', LV); }
   toast('A woodpecker landed on your ant hill and is digging for ants! Send soldiers to chase it off.', 'bad', 'flicker', c); unlock('flicker');
 });
 

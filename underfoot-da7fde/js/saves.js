@@ -136,6 +136,13 @@ function anyLocalSave() { return SLOT_IDS.some(id => { try { return !!localStora
 // ---------- export / import ----------
 async function exportSlot(id) {
   const rec = await readSlot(id); if (!rec || !rec.z) return toastless('Nothing to export in that slot.');
+  return exportRec(rec);
+}
+async function exportNow() { // back up the colony being played right now, no slot needed
+  const data = serialize(); if (!data) return toastless('Challenges can\'t be backed up.');
+  const z = await packText(JSON.stringify(data)); return exportRec({ meta: { ...slotMeta(S.colony.name), bytes: z.d.length }, z });
+}
+async function exportRec(rec) {
   const text = JSON.stringify({ underfoot: 1, meta: rec.meta, z: rec.z });
   const fname = (rec.meta.colony || 'colony').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/ +/g, '-') + '-year' + rec.meta.year + '-day' + rec.meta.day + '.underfoot.json';
   let dl = null; try { dl = await window.claude?.use?.('downloads'); } catch (e) { }
@@ -164,8 +171,9 @@ async function slotScreen(mode) {
     <p id="slotNote" style="font-size:14px">Loading saves…</p>
     ${mode === 'save' ? `<div class="row2" style="margin-top:6px;align-items:center"><label for="saveName" style="font-weight:600">Name</label><input type="text" id="saveName" maxlength="40" value="${esc(S.colony.name + ' · Day ' + (S.day % 24 + 1))}" style="flex:1;min-width:160px"></div>` : ''}
     <div id="slotList"></div>
-    ${mode !== 'import' ? `<div class="row2"><label class="btn ghost" style="cursor:pointer">Load a backup file<input type="file" accept=".json,application/json,text/plain" id="impFile" style="display:none"></label></div>` : ''}
+    ${mode !== 'import' ? `<div class="row2">${mode === 'save' ? `<button class="btn ghost" id="bakNow">Back up this colony to a file</button>` : ''}<label class="btn ghost" style="cursor:pointer">Load a backup file<input type="file" accept=".json,application/json,text/plain" id="impFile" style="display:none"></label></div>` : ''}
     </div>`, { dismiss: inGame });
+  const bn = $('bakNow'); if (bn) bn.onclick = async () => { bn.disabled = true; bn.textContent = 'Backing up…'; try { await exportNow(); } finally { bn.disabled = false; bn.textContent = 'Back up this colony to a file'; } };
   const f = $('impFile'); if (f) f.onchange = async () => {
     const file = f.files[0]; if (!file) return;
     try { pendingImport = await importText(await file.text()); slotScreen('import'); }
@@ -173,7 +181,7 @@ async function slotScreen(mode) {
   };
   const list = await listSlots();
   if (!$('slotList')) return;
-  $('slotNote').textContent = Cloud.ready ? 'Saves are kept on this device and in your Claude account, so they follow you to other devices.' : 'Saves are kept in this browser on this device. Tap Back up to download a copy, so clearing your browser or switching phones never costs you your colony.';
+  $('slotNote').textContent = Cloud.ready ? 'Saves are kept on this device and in your account, so they follow you to your other devices.' : 'Saves are kept in this browser on this device. Tap Back up to download a copy, so clearing your browser or switching phones never costs you your colony.';
   renderSlots(list);
 }
 function ago(t) { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; }

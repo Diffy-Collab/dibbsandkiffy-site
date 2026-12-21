@@ -69,8 +69,11 @@ function canopyStep(dt) {
 const antBusy = a => !!a.falling || (a.daze && a.daze > S.t);
 
 // ---------- leaf nests ----------
+function leafSpot(x, y) { // the leaf tile under the tap, or the nearest one within 2 tiles (the leafy art is a bit bigger than its tiles)
+  let best = null, bd = 9; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const tx = x + dx, ty = y + dy, d = dx * dx + dy * dy; if (d < bd && getT(tx, ty) === T.LEAF && ty <= surf(tx) - 6) { bd = d; best = { x: tx, y: ty }; } } return best;
+}
 function leafNestTap(x, y) {
-  if (getT(x, y) !== T.LEAF || y > surf(x) - 6) { toast('Tap leaves high up in a tree.'); return; }
+  const sp = leafSpot(x, y); if (!sp) { toast('Tap leaves high up in a tree.'); return; } x = sp.x; y = sp.y;
   if ((S.leafNests || []).some(n => Math.abs(n.x - x) < 8 && Math.abs(n.y - y) < 8)) { toast('There is already a leaf nest close by.'); return; }
   if (!spendFood(15)) { toast('A leaf nest needs 15 food from your stores.', 'bad'); return; }
   S.leafNests ||= [];

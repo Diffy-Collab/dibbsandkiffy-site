@@ -522,10 +522,10 @@ function drawBrushPreview() {
 function drawSoldierMarks() {
   const z = cam.z, pu = 0.5 + 0.5 * Math.sin(performance.now() / 220), sol = S.ants.filter(a => !a.dead && (a.caste === 'soldier' || a.caste === 'major'));
   sqInit(); const sel = sqIds(), fpos = S.squads.map(sq => { const f = sq.flag; if (!f) return null; const fl = f.on !== undefined ? S.ents.find(e => e.id === f.on && !e.dead) : null; return fl ? [fl._sx ?? wsx(fl.px + 0.5), fl._sy ?? wsy(fl.py + 0.5)] : [wsx(f.x + 0.5), wsy(f.y + 0.5)]; });
-  ctx.save(); const off = { l: 0, r: 0, t: 0, b: 0 };
+  ctx.save(); const off = { l: 0, r: 0, t: 0, b: 0 }, offA = { l: [], r: [], t: [], b: [] };
   for (const a of sol) {
     const x = wsx(a.px + 0.5), y = wsy(a.py + 0.5);
-    if (x < -10 || x > CW + 10 || y < -10 || y > CHh + 10) { if (x < 0) off.l++; else if (x > CW) off.r++; else if (y < 0) off.t++; else off.b++; continue; }
+    if (x < -10 || x > CW + 10 || y < -10 || y > CHh + 10) { const sd = x < 0 ? 'l' : x > CW ? 'r' : y < 0 ? 't' : 'b'; off[sd]++; offA[sd].push(a); continue; }
     const sq = sqOf(a), SC = SQUADS[sq], mine = sel.includes(sq), fp = fpos[sq], going = fp && /rally|marked/i.test(a.goal || ''), fx = fp ? fp[0] : 0, fy = fp ? fp[1] : 0;
     ctx.globalAlpha = mine ? 1 : 0.35;
     if (going) { ctx.strokeStyle = `rgba(${SC.rgb},.5)`; ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(fx, fy); ctx.stroke(); ctx.setLineDash([]); }
@@ -543,9 +543,23 @@ function drawSoldierMarks() {
     ctx.fillStyle = '#f2c26a'; ctx.beginPath(); ctx.arc(px, top, Math.max(1.2, s * 0.16), 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
   }
-  // arrows at the screen edge for soldiers out of view
-  const arrow = (x, y, ang, n) => { ctx.save(); ctx.translate(x, y); ctx.fillStyle = 'rgba(20,13,8,.85)'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.fill(); ctx.strokeStyle = '#ff6b5b'; ctx.lineWidth = 2; ctx.stroke(); ctx.rotate(ang); ctx.fillStyle = '#ff6b5b'; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(2, -6); ctx.lineTo(2, 6); ctx.fill(); ctx.restore(); ctx.fillStyle = '#ffd5cf'; ctx.font = '800 11px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, x - Math.cos(ang) * 4, y - Math.sin(ang) * 4); };
-  if (off.l) arrow(24, CHh / 2, Math.PI, off.l); if (off.r) arrow(CW - 24, CHh / 2, 0, off.r); if (off.t) arrow(CW / 2, 150, -Math.PI / 2, off.t); if (off.b) arrow(CW / 2, CHh - 110, Math.PI / 2, off.b);
+  // arrows at the screen edge for soldiers out of view: tap one to fly the camera to them
+  const hp = typeof hoverPt !== 'undefined' ? hoverPt : null, now = performance.now(); window._offArrows = [];
+  const arrow = (x, y, ang, n, list) => {
+    let near = list[0], bd = 1e9; for (const a of list) { const d = Math.hypot(a.px - cam.x, a.py - cam.y); if (d < bd) { bd = d; near = a; } }
+    const SC = SQUADS[sqOf(near)] || SQUADS[0], hov = hp && Math.hypot(hp.x - x, hp.y - y) < 20, r = hov ? 17 : 15, ring = (now / 1100) % 1;
+    window._offArrows.push({ x, y, ant: near, n });
+    ctx.save(); ctx.translate(x, y);
+    ctx.globalAlpha = (1 - ring) * 0.55; ctx.strokeStyle = SC.c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r + ring * 12, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; // soft pulse
+    const bg = ctx.createRadialGradient(-4, -5, 2, 0, 0, r); bg.addColorStop(0, hov ? '#4a3524' : '#3a281a'); bg.addColorStop(1, 'rgba(20,13,8,.92)');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill(); ctx.strokeStyle = SC.c; ctx.lineWidth = hov ? 3 : 2; ctx.stroke();
+    ctx.rotate(ang); const nudge = Math.sin(now / 260) * 1.5; ctx.fillStyle = SC.c; ctx.beginPath(); ctx.moveTo(r - 4 + nudge, 0); ctx.lineTo(r - 11 + nudge, -6); ctx.lineTo(r - 11 + nudge, 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#fff3e6'; ctx.font = '800 12px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, x - Math.cos(ang) * 4, y - Math.sin(ang) * 4);
+    if (hov) { const txt = 'Show ' + (n === 1 ? 'this soldier' : 'these ' + n + ' soldiers'); ctx.font = '700 12px Nunito, sans-serif'; const tw = ctx.measureText(txt).width + 16, tx = clamp(x - tw / 2, 6, CW - tw - 6), ty = y + (ang === Math.PI / 2 ? -46 : 24);
+      ctx.fillStyle = 'rgba(20,13,8,.9)'; ctx.beginPath(); ctx.roundRect(tx, ty, tw, 22, 8); ctx.fill(); ctx.strokeStyle = SC.c; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#ffe9d6'; ctx.fillText(txt, tx + tw / 2, ty + 11.5); }
+  };
+  if (off.l) arrow(24, CHh / 2, Math.PI, off.l, offA.l); if (off.r) arrow(CW - 24, CHh / 2, 0, off.r, offA.r); if (off.t) arrow(CW / 2, 150, -Math.PI / 2, off.t, offA.t); if (off.b) arrow(CW / 2, CHh - 110, Math.PI / 2, off.b, offA.b);
   ctx.restore();
 }
 // Rally tool: pointing at an animal shows the flag will ride on it; elsewhere a ghost flag
@@ -554,7 +568,7 @@ function drawFlagPreview() {
   ctx.save();
   if (c) { const cx = c._sx ?? wsx(c.px + 0.5), cy = c._sy ?? wsy(c.py + 0.5), rr = (c._sr || z * (0.6 + csz(c) * 0.4)) * 1.2, on = (sqInit(), sqIds().some(j => S.squads[j].flag && S.squads[j].flag.on === c.id));
     ctx.strokeStyle = `rgba(${(SQUADS[S.sqSel] || SQUADS[0]).rgb},.9)`; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-    const txt = on ? 'Take the flag off the ' + c.def.name.toLowerCase() : (c.def.hostile ? 'Attack the ' : 'Hunt the ') + c.def.name.toLowerCase();
+    const txt = on ? 'Take the flag off the ' + c.def.name.toLowerCase() : (c.def.hostile ? 'Attack the ' : 'Hunt the ') + c.def.name.toLowerCase() + (typeof matchupWord === 'function' ? ' · ' + matchupWord(S.sqSel, c) : '');
     ctx.font = '700 12px Nunito, sans-serif'; const tw = ctx.measureText(txt).width + 16; ctx.fillStyle = 'rgba(20,13,8,.88)'; ctx.beginPath(); ctx.roundRect(cx - tw / 2, cy - rr - 30, tw, 22, 8); ctx.fill(); ctx.strokeStyle = `rgba(${(SQUADS[S.sqSel] || SQUADS[0]).rgb},.8)`; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#ffd5cf'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, cx, cy - rr - 18.5); }
   else { const x = Math.floor(w.x), y = Math.floor(w.y), fx = wsx(x + 0.5), fy = wsy(y + 1); ctx.globalAlpha = 0.5; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - z * 2); ctx.stroke(); ctx.fillStyle = (SQUADS[S.sqSel] || SQUADS[0]).c; ctx.beginPath(); ctx.moveTo(fx, fy - z * 2); ctx.lineTo(fx + z * 1.1, fy - z * 1.6); ctx.lineTo(fx, fy - z * 1.2); ctx.fill(); }
   ctx.restore();
@@ -574,6 +588,8 @@ function buildPlan(x, y) {
   if (bt === 'wheel') return P([x - 0.35, y - 0.35, 1.7, 1.7], !openTile(x, y) && tt !== T.WATER ? 'Pick an open spot' : S.wheels.length >= 8 ? 'You have 8 wheels already' : S.wheels.some(w => Math.abs(w.x - x) < 2 && Math.abs(w.y - y) < 2) ? 'Too close to another wheel' : cost(6), 6, 'ring');
   if (bt === 'sat') { const hx = S.home.x; return P([x - 2, s - 1, 5, 4], Math.abs(x - hx) < 24 ? 'At least 24 steps from home' : Math.abs(x - hx) > 170 ? 'Too far from home' : s >= WL ? 'Pick dry ground' : S.sats.some(o => Math.abs(o.x - x) < 20) ? 'Too close to another satellite nest' : S.sats.length >= 4 ? 'You have 4 already' : cost(25), 25, 'box'); }
   if (bt.startsWith('decor:')) { let yy = y; while (yy < y + 30 && !solid(x, yy + 1)) yy++; return P([x, yy, 1, 1], tt !== T.AIR ? 'Pick an open spot' : null, 0, 'box'); }
+  if (bt === 'hotel') { const hs = (S.x50 && S.x50.hotels) || []; return P([x - 0.6, s - 2.2, 2.2, 2.2], s >= WL - 1 || getT(x, s - 1) !== T.AIR ? 'Pick dry, open ground' : hs.some(h => Math.abs(h.x - x) < 20) ? 'Too close to another bug hotel' : cost(10), 10, 'box'); }
+  if (bt === 'leafnest') { const sp = leafSpot(x, y); return P(sp ? [sp.x - 1, sp.y - 1, 3, 2] : [x, y, 1, 1], !sp ? 'Point at leaves high in a tree' : (S.leafNests || []).some(n => Math.abs(n.x - sp.x) < 8 && Math.abs(n.y - sp.y) < 8) ? 'Too close to another leaf nest' : cost(15), 15, 'dome'); }
   return null; // painted builds (highways, lifts, pebbles, bridges, awnings, remove) use squares
 }
 function paintOK(x, y) {
@@ -649,7 +665,7 @@ function applyUIStyle() {
   const o = UILAY.opt, st = UI_STYLES[o.style] || UI_STYLES.glass, a = clamp(o.op, 30, 100) / 100, r = document.documentElement.style;
   r.setProperty('--glass', `rgba(${st[0]},${st[1]},${st[2]},${a.toFixed(2)})`); r.setProperty('--glass2', `rgba(${st[0] + 8},${st[1] + 6},${st[2] + 4},${Math.min(1, a + 0.29).toFixed(2)})`); r.setProperty('--line', st[3]);
   const z = { small: 0.86, normal: 1, large: 1.14, xl: 1.3 }[o.size] || 1;
-  document.documentElement.classList.toggle('bigtext', false);
+  document.documentElement.classList.toggle('bigtext', ideaOn('bigtext', false));
   UILAY.z = z; for (const id of ['clock', 'chips', 'speed', 'goals', 'minimap', 'inspect', 'side', 'toasts']) { const el = $(id); if (el) el.style.zoom = z === 1 ? '' : z; }
   document.documentElement.classList.toggle('uilock', !!o.lock);
   applyLayout();
@@ -725,3 +741,8 @@ function foodGravity() {
     if (y !== e.y) { e.y = y; if (e.py !== undefined) e.py = y; e._dc = null; S.roomsDirty = true; }
   }
 }
+
+// tapping an off-screen soldier arrow glides the camera to the nearest of those soldiers
+function offArrowAt(sx, sy) { if (tool !== 'flag') return null; return (window._offArrows || []).find(o => Math.hypot(o.x - sx, o.y - sy) < 22) || null; }
+function glideCam(x, y) { const x0 = cam.x, y0 = cam.y, t0 = performance.now(); S.follow = null;
+  const step = () => { const u = Math.min(1, (performance.now() - t0) / 500), k = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; cam.x = x0 + (x - x0) * k; cam.y = y0 + (y - y0) * k; if (u < 1) requestAnimationFrame(step); }; step(); }

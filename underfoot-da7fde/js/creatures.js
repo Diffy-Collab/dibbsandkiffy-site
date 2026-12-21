@@ -173,7 +173,7 @@ function cWalk(c, x, y) { bfsCreature = true; bfsBig = BIG_THORNED.has(c.kind); 
 function cMove(c, dt) {
   const k = c.path[c.pi], tx = KX(k), ty = KY(k);
   if (!c.def.fly && !cWalk(c, tx, ty)) { c.path = null; return; }
-  const sp = c.def.spd * (winter() ? 0.5 : 1) * (c.fast || 1);
+  const sp = c.def.spd * (winter() ? 0.5 : 1) * (c.fast || 1) * (c.slowUntil > S.t ? (c.slowK ?? 0.3) : 1); // traps and resin slow enemies
   const dx = tx - c.px, dy = ty - c.py, d = Math.hypot(dx, dy), st = sp * dt;
   if (d > 0.001) c.ang = Math.atan2(dy, dx);
   if (d <= st) { c.px = tx; c.py = ty; c.x = tx; c.y = ty; c.pi++; if (c.pi >= c.path.length) c.path = null; }
@@ -242,7 +242,7 @@ function updateCreatures(dt) {
         c.cd = c.kind === 'frog' ? 3.5 : 1;
         if (c.kind === 'frog') { S.fx.push({ tongue: true, x: c.px, y: c.py, x2: a.px, y2: a.py, t: 0.35 }); killAnt(a, 'eaten'); unlock('frog'); continue; }
         if (typeof upgDodge === 'function' && upgDodge(a, c)) continue;
-        a.hp -= c.def.atk * (c.def.hostile ? dmod() : 1); a.hurtBy = c;
+        a.hp -= c.def.atk * (c.def.hostile ? dmod() : 1) * perkM('def') * (typeof antDefMul === 'function' ? antDefMul(a) : 1); a.hurtBy = c;
         if (a.hp <= 0 && typeof upgLastStand === 'function') upgLastStand(a, c);
         if (a.caste === 'soldier' && !a.target) a.target = c;
         if (a.hp <= 0) { const eats = c.kind === 'spider' || c.kind === 'centipede' || c.kind === 'antlion'; killAnt(a, eats ? 'eaten' : 'killed'); if (eats) { c.full = S.t + DAY * (c.kind === 'antlion' ? 0.5 : 0.35); c.path = null; } }

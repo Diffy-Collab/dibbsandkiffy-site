@@ -143,25 +143,32 @@ function artFrog(c, z) {
 
 // ---------- ladybug (flying) ----------
 function artLadybug(c, z) {
-  const fl = Math.sin(S.t * 55 + c.id);
-  // see-through flight wings, beating
-  ctx.fillStyle = 'rgba(235,245,255,.55)'; ctx.strokeStyle = 'rgba(160,180,200,.5)'; ctx.lineWidth = 1;
-  for (const s of [0, 1]) { ctx.save(); ctx.translate(-z * 0.05, -z * 0.18); ctx.rotate(-0.9 - fl * 0.6 - s * 0.35); ctx.beginPath(); ctx.ellipse(-z * 0.32, 0, z * 0.36, z * 0.12, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore(); }
-  // legs tucked under
-  for (let i = 0; i < 3; i++) line([-z * 0.1 + i * z * 0.12, z * 0.05, -z * 0.14 + i * z * 0.12, z * 0.16, -z * 0.18 + i * z * 0.12, z * 0.18], Math.max(1, z * 0.03), '#1a1414');
-  // wing cases lifted a little, red and glossy
-  ctx.save(); ctx.rotate(-0.12);
-  gEll(-z * 0.04, -z * 0.02, z * 0.34, z * 0.24, 0, '#ff5a4f', '#a8121b', -0.2, -0.6);
-  ctx.fillStyle = '#121010';
-  for (const [sx, sy, r] of [[-0.2, -0.1, 0.06], [0.02, -0.15, 0.055], [-0.1, 0.06, 0.05], [0.12, 0.02, 0.045], [-0.28, 0.04, 0.035]]) { ctx.beginPath(); ctx.arc(sx * z, sy * z, r * z, 0, TAU); ctx.fill(); }
-  line([-z * 0.36, -z * 0.03, z * 0.28, -z * 0.03], Math.max(1, z * 0.02), 'rgba(60,0,0,.6)');
-  shine(-z * 0.1, -z * 0.17, z * 0.13, z * 0.05, 0.6);
-  ctx.restore();
-  // black head shield with white patches, little head
-  gEll(z * 0.3, -z * 0.04, z * 0.12, z * 0.11, 0, '#2b2625', '#050404');
-  ctx.fillStyle = '#f4f1ea'; ctx.beginPath(); ctx.ellipse(z * 0.29, -z * 0.1, z * 0.04, z * 0.03, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(z * 0.35, -z * 0.02, z * 0.03, z * 0.025, 0, 0, TAU); ctx.fill();
-  gEll(z * 0.41, z * 0.02, z * 0.06, z * 0.055, 0, '#2b2625', '#050404');
-  line([z * 0.45, -z * 0.01, z * 0.52, -z * 0.08], Math.max(1, z * 0.015), '#1a1414');
+  // in flight a ladybug lifts its red wing cases and flies on thin, amber-tinted wings that unfold from underneath
+  const beat = S.t * 52 + c.id, fl = Math.sin(beat), px = z * 0.12, py = -z * 0.12; // the shoulder, where wings and cases hinge
+  const memWing = (ang, len, wid, far) => { ctx.save(); ctx.translate(px - z * 0.04, py); ctx.rotate(ang); ctx.scale(1, -1); const L = len * z, Wd = wid * z;
+    ctx.fillStyle = far ? 'rgba(200,185,160,.32)' : 'rgba(235,222,195,.48)'; ctx.beginPath(); ctx.moveTo(0, -Wd * 0.2); ctx.bezierCurveTo(L * 0.3, -Wd * 1.1, L * 0.85, -Wd * 1.05, L, -Wd * 0.15); ctx.bezierCurveTo(L * 0.92, Wd * 0.7, L * 0.4, Wd * 0.9, 0, Wd * 0.2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = far ? 'rgba(90,70,50,.3)' : 'rgba(90,70,50,.55)'; ctx.lineWidth = Math.max(0.7, z * 0.012); ctx.beginPath(); ctx.moveTo(0, -Wd * 0.2); ctx.bezierCurveTo(L * 0.3, -Wd * 1.1, L * 0.85, -Wd * 1.05, L, -Wd * 0.15); ctx.stroke();
+    ctx.lineWidth = Math.max(0.5, z * 0.006); for (const v of [-0.35, 0.15]) { ctx.beginPath(); ctx.moveTo(L * 0.05, Wd * v * 0.5); ctx.quadraticCurveTo(L * 0.5, Wd * v, L * 0.88, Wd * v * 0.9); ctx.stroke(); }
+    ctx.strokeStyle = far ? 'rgba(90,70,50,.15)' : 'rgba(90,70,50,.28)'; ctx.beginPath(); ctx.moveTo(L * 0.55, -Wd * 0.9); ctx.lineTo(L * 0.62, Wd * 0.7); ctx.stroke(); // the fold line
+    ctx.restore(); };
+  const up = -Math.PI * 0.5 - 0.35;
+  memWing(up + fl * 0.7 + 0.22, 0.66, 0.2, true); // far wing, behind
+  // the far wing case, lifted high behind the body
+  ctx.save(); ctx.translate(px, py); ctx.rotate(0.95 + fl * 0.04); gEll(-z * 0.25, -z * 0.03, z * 0.28, z * 0.12, 0, '#d8433a', '#7a0c12', -0.2, -0.5); ctx.fillStyle = 'rgba(20,10,10,.85)'; for (const [sx, r] of [[-0.3, 0.035], [-0.15, 0.03]]) { ctx.beginPath(); ctx.arc(sx * z, -z * 0.07, r * z, 0, TAU); ctx.fill(); } ctx.restore();
+  // legs hanging down in flight
+  for (let i = 0; i < 3; i++) line([-z * 0.06 + i * z * 0.11, z * 0.06, -z * 0.1 + i * z * 0.13, z * 0.17, -z * 0.12 + i * z * 0.14, z * 0.26], Math.max(1, z * 0.026), '#1a1414');
+  // the dark underside and the near wing case, lifted a little so the body shows
+  gEll(-z * 0.04, z * 0.02, z * 0.3, z * 0.15, 0, '#2a2220', '#0a0707');
+  ctx.save(); ctx.translate(px, py); ctx.rotate(0.16 + fl * 0.02); ctx.translate(-px, -py);
+  gEll(-z * 0.06, -z * 0.06, z * 0.32, z * 0.2, -0.05, '#ff5a4f', '#a8121b', -0.2, -0.6);
+  ctx.fillStyle = '#121010'; for (const [sx, sy, r] of [[-0.24, -0.1, 0.055], [-0.02, -0.16, 0.05], [-0.13, 0.03, 0.045], [0.1, -0.03, 0.04], [-0.32, -0.01, 0.032]]) { ctx.beginPath(); ctx.arc(sx * z, sy * z, r * z, 0, TAU); ctx.fill(); }
+  shine(-z * 0.12, -z * 0.19, z * 0.12, z * 0.045, 0.6); ctx.restore();
+  memWing(up + fl * 0.7, 0.7, 0.22, false); // near wing, in front
+  // black head shield with white patches, little head and clubbed antennae
+  gEll(z * 0.24, -z * 0.06, z * 0.11, z * 0.1, 0, '#2b2625', '#050404');
+  ctx.fillStyle = '#f4f1ea'; ctx.beginPath(); ctx.ellipse(z * 0.23, -z * 0.11, z * 0.035, z * 0.026, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(z * 0.29, -z * 0.04, z * 0.028, z * 0.022, 0, 0, TAU); ctx.fill();
+  gEll(z * 0.35, -z * 0.01, z * 0.058, z * 0.052, 0, '#2b2625', '#050404');
+  line([z * 0.38, -z * 0.04, z * 0.46, -z * 0.1], Math.max(1, z * 0.014), '#1a1414'); ctx.fillStyle = '#1a1414'; ctx.beginPath(); ctx.ellipse(z * 0.465, -z * 0.105, z * 0.018, z * 0.012, -0.6, 0, TAU); ctx.fill();
 }
 
 // ---------- caterpillar ----------

@@ -263,9 +263,9 @@ function lateDaily() {
     S.drought = null;
     startRain(DAY * 0.6, false); S.rain.heavy = 2.2;
     toast('The drought breaks with a huge storm! Watch for floods and cave-ins.', 'bad');
-  } else if (!S.drought && sea === 1 && S.day >= 8 && tierOf() >= 4 && !S.cfg.noRain && (S.day - (S.lastDrought || -99)) > 14 && R() < 0.3) {
-    S.drought = { until: S.day + 3 }; S.lastDrought = S.day; S.rain = null;
-    toast('Drought! No rain for days. Flowers dry up, so stock up on seeds and meat.', 'bad'); unlock('drought');
+  } else if (!S.drought && sea === 1 && S.day >= 8 && tierOf() >= 4 && !S.cfg.noRain && (S.day - (S.lastDrought || -99)) > 14 && (window._drLV = (typeof droughtDue === 'function' ? droughtDue() : (R() < 0.3 ? 3 : 0)))) {
+    S.drought = { until: S.day + 1 + Math.round(window._drLV * 0.7), lv: window._drLV }; if (typeof threatBegin === 'function') threatBegin('drought', window._drLV); S.lastDrought = S.day; S.rain = null;
+    toast('Level ' + window._drLV + ' drought! No rain for days. Flowers dry up, so stock up on seeds and meat.', 'bad'); unlock('drought');
   }
 }
 function disasterTick() {
@@ -273,18 +273,19 @@ function disasterTick() {
   const nW = workers().length;
   // the anteater
   if (S.day >= S.nextBoss && nW >= 45 && !isNight() && !S.ents.some(e => e.kind === 'anteater' && !e.dead)) {
-    S.nextBoss = S.day + 10 + Math.floor(R() * 5);
-    const side = R() < 0.5 ? -1 : 1, x = S.home.x + side * 80;
+    const LV = threatLv('boss', S.nextBoss), LM = lvMul(LV), SIDE = threatSide('boss', S.nextBoss); S.nextBoss = S.day + 10 + Math.floor(R() * 5);
+    const side = SIDE, x = S.home.x + side * 80;
     const ae = mkCreature('anteater', x, surf(x) - 1, { found: true, state: 'walk', ate: 0, feedT: 0 });
-    toast('A giant anteater is coming for your nest! Gather soldiers at the entrance. Anteaters flee when ants fight back hard.', 'bad', undefined, ae);
+    if (ae) { ae.maxHp = Math.round(ae.maxHp * LM); ae.hp = ae.maxHp; threatBegin('boss', LV); }
+    toast('Level ' + LV + ' anteater! A giant anteater is coming for your nest! Gather soldiers at the entrance. Anteaters flee when ants fight back hard.', 'bad', undefined, ae);
   }
   // mega-colony invasion
   if (S.day >= S.nextInvasion && nW >= 35) {
-    S.nextInvasion = S.day + 9 + Math.floor(R() * 4);
-    const side = R() < 0.5 ? -1 : 1, x = S.home.x + side * 150;
-    for (let i = 0; i < 18; i++) mkCreature('raider', x + (i % 5) - 2, surf(x) - 1, { nestX: x, think: i * 0.4, found: true });
-    for (let i = 0; i < 3; i++) mkCreature('rmajor', x + i - 1, surf(x) - 1, { nestX: x, think: 2 + i, found: true });
-    toast('A mega-colony is invading with ' + 21 + ' raiders and 3 huge majors! Rally your soldiers.', 'bad', undefined, S.ents.find(e => e.kind === 'rmajor' && !e.dead) || { x, y: surf(x) - 1 }); unlock('supercolony', 0.5);
+    const LV = threatLv('raid', S.nextInvasion), LM = lvMul(LV), SIDE = threatSide('raid', S.nextInvasion); S.nextInvasion = S.day + 9 + Math.floor(R() * 4);
+    const side = SIDE, x = S.home.x + side * 150;
+    for (let i = 0; i < Math.round(18 * LM); i++) mkCreature('raider', x + (i % 5) - 2, surf(x) - 1, { nestX: x, think: i * 0.4, found: true });
+    for (let i = 0; i < Math.max(1, Math.round(3 * LM)); i++) mkCreature('rmajor', x + i - 1, surf(x) - 1, { nestX: x, think: 2 + i, found: true });
+    threatBegin('raid', LV); toast('Level ' + LV + ' invasion! A mega-colony is marching on your nest with huge majors. Rally your soldiers.', 'bad', undefined, S.ents.find(e => e.kind === 'rmajor' && !e.dead) || { x, y: surf(x) - 1 }); unlock('supercolony', 0.5);
   }
 }
 function anteaterAI(c) {

@@ -1062,11 +1062,21 @@ function drawStoreRoom(L, z) {
     // each kind of food makes its own rounded heap, as tall as its share of the room allows
     const za = x0 + Z.a * span - (Z.a > 0 ? 0.25 : 0), zb = x0 + Z.b * span + (Z.b < 1 ? 0.25 : 0), zw = zb - za, share = (cnt[Z.c] / tot) * fillP * nAir, pts = [];
     const hMax = Math.max(0.35, share / Math.max(0.6, zw) * 1.3);
-    for (let i = 0; i <= Math.ceil(zw * 5); i++) { const wx = za + (i / Math.ceil(zw * 5)) * zw, c = cols.get(clamp(Math.floor(wx), x0, x1)) || cols.get(xs[0]); if (!c) continue;
+    // the floor under a heap is smoothed between column centers, so a stepped floor gives a sloping heap, not pink stairs
+    // on a stepped or sloping floor, find the level this much food reaches when it slides to the low end, like sand
+    let lvZ = null; { const zc = []; for (let x = Math.floor(za); x <= Math.floor(zb - 0.01); x++) { const c = cols.get(clamp(x, x0, x1)); if (c) zc.push(c); }
+      if (zc.length && Math.max(...zc.map(c => c.b)) - Math.min(...zc.map(c => c.b)) >= 1) { const vol = Math.max(0.3, share * (zc.length / Math.max(1, zw))); let lo = Math.min(...zc.map(c => c.t)), hi = Math.max(...zc.map(c => c.b)) + 1;
+        for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; let v = 0; for (const c of zc) v += clamp(c.b + 1 - m, 0, (c.b + 1 - c.t) * 0.8); if (v > vol) lo = m; else hi = m; } lvZ = (lo + hi) / 2; } }
+    const colAt = wx => { const xa = Math.floor(wx - 0.5), f = wx - 0.5 - xa, A = cols.get(clamp(xa, x0, x1)), B = cols.get(clamp(xa + 1, x0, x1)), P = A || B, Q = B || A; if (!P) return null; return { b: P.b + (Q.b - P.b) * f, t: P.t + (Q.t - P.t) * f, cb: (cols.get(clamp(Math.floor(wx), x0, x1)) || P).b }; };
+    for (let i = 0; i <= Math.ceil(zw * 5); i++) { const wx = za + (i / Math.ceil(zw * 5)) * zw, c = colAt(wx); if (!c) continue;
       const u = (wx - za) / zw, bump = Math.pow(Math.sin(Math.PI * u), 0.75), lump = (hash(Math.floor(wx * 4), L.x, 971) - 0.5) * 0.14 + Math.sin(wx * 3.1 + L.x) * 0.05;
-      const room = (c.b + 1 - c.t) * 0.8, hf = holeFactor(cols, wx), h = room * Math.tanh(hMax * bump / room) * hf, top = c.b + 1 - Math.max(0, (h + lump * bump) * (hf > 0 ? 1 : 0)); // a soft dome, never a flat slab, slumping away from openings
-      pts.push([wsx(wx), wsy(top), wsy(c.b + 1)]); const ck = K(Math.floor(wx), c.b), prev = S._crest.get(ck); if (prev === undefined || top < prev) S._crest.set(ck, top); }
+      const room = (c.b + 1 - c.t) * 0.8, hf = holeFactor(cols, wx); let h = room * Math.tanh(hMax * bump / room) * hf;
+      if (lvZ !== null) h = Math.min(room, Math.max(0, c.b + 1 - lvZ) + bump * 0.35 * Math.min(1, Math.max(0, c.b + 1 - lvZ) * 2)) * hf; // uneven floor: it settles into the low end, with a soft mound on top
+      const top = c.b + 1 - Math.max(0, (h + lump * bump * (h > 0.05 ? 1 : 0)) * (hf > 0 ? 1 : 0)); // a soft dome, never a flat slab, slumping away from openings
+      pts.push([wsx(wx), wsy(top), wsy(c.b + 1), c.cb, wx, top < c.b + 1 - 0.04]); }
     if (pts.length < 2) continue;
+    { const tops = pts.map(q => q[1]); for (let i = 0; i < pts.length; i++) { if (!pts[i][5]) { pts[i][1] = pts[i][2]; continue; } let s = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(pts.length - 1, i + 2); j++) if (pts[j][5]) { s += tops[j]; n++; } pts[i][1] = Math.min(pts[i][2], s / n); } } // round off the crest; bare floor stays bare
+    for (const q of pts) { const ck = K(Math.floor(q[4]), q[3]), top = (q[1] - CHh / 2) / z + cam.y, prev = S._crest.get(ck); if (prev === undefined || top < prev) S._crest.set(ck, top); }
     const yTop = Math.min(...pts.map(q => q[1])), yBot = Math.max(...pts.map(q => q[2])), col = tint[Z.c] || ['#a08060', '#4a3020'];
     ctx.save(); ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][2]); for (const q of pts) ctx.lineTo(q[0], q[1]); for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][2]); ctx.closePath();
     const g = ctx.createLinearGradient(0, yTop, 0, yBot); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); ctx.fillStyle = g; ctx.fill(); ctx.clip();

@@ -33,7 +33,7 @@ X50.orders.push({ id: 'school', title: 'School license', html: () => localStorag
 
 // ---------- 48. Diffy Cast cross-promotion ----------
 (() => { const ts = window.titleScreen; window.titleScreen = function () { const r = ts.apply(this, arguments); try { const t = document.getElementById('title'); if (t && !t.querySelector('.t-more')) { const d = document.createElement('div'); d.className = 't-more';
-  d.innerHTML = `<button class="btn ghost" onclick="shopScreen()">Colony looks</button><a class="btn ghost" href="https://dibbsandkiffy.com/#books" target="_blank" rel="noopener">From the makers of the Diffy Cast books</a>`; t.appendChild(d); } } catch (e) { } return r; }; })();
+  d.innerHTML = `<button class="btn ghost" onclick="optionsScreen()">Options</button>`; t.appendChild(d); } } catch (e) { } return r; }; })();
 
 // ---------- 49. streamer mode: Twitch chat votes on what happens next ----------
 const VOTES = [['rain', 'Rainstorm', () => { startRain(DAY * 0.3, false); }], ['spiders', 'Spider attack', () => { for (const dx of [-14, 15]) mkCreature('spider', S.home.x + dx, surf(S.home.x + dx) - 1, { found: true }); }], ['food', 'Food drop', () => { for (let i = 0; i < 3; i++) { const x = S.home.x + 8 + i * 2; mkFood('berries', x, surf(x) - 1, { found: true, amt: 6 }); } }],

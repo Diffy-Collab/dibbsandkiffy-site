@@ -368,7 +368,7 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
 @media (max-width:640px){.pcard>span{padding:4px 6px 5px;font-size:11.5px}}
 
 /* city-builder top bar: framed panels with a brass inner line and corner studs; icon wells, big numbers, small labels */
-#chips,#speed,#goals,#dock,#minimap,#inspect{background:var(--tex-grain) 0 0/300px,radial-gradient(circle at 7px 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at 7px calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),linear-gradient(180deg,rgba(255,236,200,.07),rgba(0,0,0,.12)),var(--glass2);
+#chips,#speed,#goals,#dock,#minimap,#inspect,#trials{background:var(--tex-grain) 0 0/300px,radial-gradient(circle at 7px 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) 7px,#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at 7px calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),radial-gradient(circle at calc(100% - 7px) calc(100% - 7px),#f0c983 0 1.6px,#7a5a2c 2.2px,transparent 2.8px),linear-gradient(180deg,rgba(255,236,200,.07),rgba(0,0,0,.12)),var(--glass2);
   border:1px solid rgba(0,0,0,.65);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(232,186,110,.42),inset 0 0 0 3px rgba(0,0,0,.28),inset 0 1px 0 3px rgba(255,236,200,.05),0 6px 18px rgba(0,0,0,.45);-webkit-font-smoothing:antialiased}
 #top{align-items:flex-start!important}
 #chips{gap:0;padding:6px 8px 7px;flex:0 0 auto!important;flex-direction:column;align-items:stretch}
@@ -445,7 +445,7 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
   background:linear-gradient(180deg,#fff3b8 0%,#ffd060 30%,#f09a1c 62%,#a8540c 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;
   -webkit-text-stroke:7px #2a1406;paint-order:stroke fill;text-shadow:none!important;filter:drop-shadow(0 6px 0 #5a2e0c) drop-shadow(0 14px 18px rgba(0,0,0,.55));transform:rotate(-2deg)}
 #title .t-ant{position:absolute;width:34px;height:34px;top:-6px;left:0;animation:tant 14s linear infinite;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6));pointer-events:none}
-@keyframes tant{0%{left:6%;transform:scaleX(-1)}46%{left:84%;transform:scaleX(-1)}50%{left:84%;transform:scaleX(1)}96%{left:6%;transform:scaleX(1)}100%{left:6%;transform:scaleX(-1)}}
+@keyframes tant{0%{left:6%}46%{left:84%}50%{left:84%}96%{left:6%}100%{left:6%}}
 #title .t-ribbon{position:relative;display:inline-block;margin:10px auto 22px;padding:8px 28px;background:linear-gradient(180deg,#b23a24,#7e2414);color:#ffeedd;font:600 16px Fredoka,Nunito,sans-serif;letter-spacing:.2px;text-shadow:0 1px 0 #3a0a04;box-shadow:0 4px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,200,180,.35),inset 0 -2px 0 rgba(0,0,0,.25)}
 #title .t-ribbon::before,#title .t-ribbon::after{content:'';position:absolute;top:8px;width:26px;height:100%;background:#6a1c0e;z-index:-1;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,30% 50%)}
 #title .t-ribbon::before{left:-20px}#title .t-ribbon::after{right:-20px;transform:scaleX(-1)}
@@ -663,6 +663,9 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
 <script src="js/species2.js"></script>
 <script src="js/polish.js"></script>
 <script src="js/biz.js"></script>
+<script src="js/options.js"></script>
+<script src="js/progression.js"></script>
+<script src="js/combat.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

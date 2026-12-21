@@ -1,7 +1,7 @@
 // The 50-idea expansion, part 8: feel and polish. Raid drums under the music, crickets at night and the crunch of digging,
 // phone vibration, colorblind and slow modes, Pip the guide ant, and a photo mode with filters and a share card.
 'use strict';
-const feel = k => !S || !S.x50 || S.x50['f_' + k] !== 0; // all on unless switched off
+const feel = k => ideaOn('f_' + k, true); // device settings (Options → Sound), all on unless switched off
 // ---------- 39 + 40. raid drums, crickets, digging crunch (synthesized, no files) ----------
 let drumT = 0, chirpT = 0, digSeen = 0;
 function sfxTone(f, dur, vol, type = 'sine', f2) { const c = SFX.ctx; if (!c || !SFX.master || (typeof ideaOn === 'function' && !ideaOn('sfx'))) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
@@ -22,7 +22,7 @@ setInterval(() => { try { if (!S || S.demo || S.paused || !SFX.ctx) return; cons
 
 // ---------- 42. accessibility: colorblind squads and a slow mode ----------
 const SQ_STD = SQUADS.map(s => ({ ...s })), SQ_CB = [['#0072b2', '0,114,178'], ['#e69f00', '230,159,0'], ['#f0e442', '240,228,66'], ['#cc79a7', '204,121,167'], ['#56b4e9', '86,180,233'], ['#d55e00', '213,94,0'], ['#009e73', '0,158,115'], ['#ffffff', '255,255,255']];
-function applyAccess() { const cb = S && S.x50 && S.x50.cb; SQUADS.forEach((s, i) => { s.c = cb ? SQ_CB[i][0] : SQ_STD[i].c; s.rgb = cb ? SQ_CB[i][1] : SQ_STD[i].rgb; }); document.documentElement.classList.toggle('cbmode', !!cb); }
+function applyAccess() { const cb = ideaOn('cb', false); SQUADS.forEach((s, i) => { s.c = cb ? SQ_CB[i][0] : SQ_STD[i].c; s.rgb = cb ? SQ_CB[i][1] : SQ_STD[i].rgb; }); document.documentElement.classList.toggle('cbmode', !!cb); }
 (() => { const res = window.restore; window.restore = function () { const r = res.apply(this, arguments); applyAccess(); return r; }; })();
 X50.orders.push({ id: 'access', title: 'Accessibility and feel', html: () => { const X = x50(); return `Colorblind-friendly squad colors, a slow mode for younger players (the game runs at 60% speed), and the new sounds and vibration.<br>
   ${ordBtn('Colorblind colors ' + (X.cb ? 'on' : 'off'), !!X.cb, 'x50().cb=x50().cb?0:1;applyAccess()')}${ordBtn('Slow mode ' + (X.slow ? 'on' : 'off'), !!X.slow, 'x50().slow=x50().slow?0:1')}
@@ -40,8 +40,8 @@ const PIP = [
   ['soldier', () => fighters().length >= 1, 'A soldier hatched! Pick Rally to send squads where they\'re needed. Tap Squads there to see their levels.'],
   ['orders', () => workers().length >= 6, 'Big colonies need plans. Check Orders for shifts, room upgrades and the weather radio, and the Journal for your colony\'s story.'],
 ];
-X50.ticks.push(() => { const X = x50(); if (S.mode !== 'sandbox' || X.pipOff) return; X.pip ||= {}; for (const [k, f, line] of PIP) { if (X.pip[k]) continue; if (!f()) break; X.pip[k] = 1; hostSay('pip', line); break; } });
-X50.orders.push({ id: 'pip', title: 'Pip the guide', show: () => S.mode === 'sandbox', html: () => `Pip pops up with tips as your sandbox colony grows.<br>${ordBtn('Pip on', !x50().pipOff, 'x50().pipOff=0')}${ordBtn('Pip off', !!x50().pipOff, 'x50().pipOff=1')}${ordBtn('Replay the tips', false, 'x50().pip={};x50().pipOff=0')}` });
+X50.ticks.push(() => { const X = x50(); if (S.mode !== 'sandbox' || !ideaOn('pip', true)) return; X.pip ||= {}; for (const [k, f, line] of PIP) { if (X.pip[k]) continue; if (!f()) break; X.pip[k] = 1; hostSay('pip', line); break; } });
+X50.orders.push({ id: 'pip', title: 'Pip the guide', show: () => S.mode === 'sandbox', html: () => `Pip pops up with tips as your sandbox colony grows.<br>${ordBtn('Pip on', ideaOn('pip', true), "ideaSet('pip', true)")}${ordBtn('Pip off', !ideaOn('pip', true), "ideaSet('pip', false)")}${ordBtn('Replay the tips', false, "x50().pip={};ideaSet('pip', true)")}` });
 
 // ---------- 44. photo mode ----------
 const PFILT = [['none', 'Natural', ''], ['warm', 'Golden hour', 'saturate(1.25) sepia(.18) brightness(1.05)'], ['story', 'Storybook', 'sepia(.55) saturate(1.2) contrast(1.05)'], ['night', 'Moonlight', 'hue-rotate(195deg) saturate(.7) brightness(.85)'], ['bw', 'Black and white', 'grayscale(1) contrast(1.15)'], ['vivid', 'Vivid', 'saturate(1.6) contrast(1.1)']];
@@ -59,3 +59,52 @@ async function photoSave() { const src = $('cv'), w = src.width, h = src.height,
   try { const a = document.createElement('a'); a.href = data; a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved ' + name, 'good'); } catch (e) { toastless('This browser blocked the download.'); } }
 addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && S && !S.demo && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) photoMode(); if (e.key === 'Escape' && photoOn) photoMode(false); });
 X50.orders.push({ id: 'photo', title: 'Photo mode', html: () => `Hide the menus, pick a filter and save a picture of your colony with its name and day on a card. Shortcut: P.<br><button class="btn sun" style="padding:6px 12px;min-height:0;font-size:13px;margin-top:4px" onclick="closeModal();photoMode(true)">Open photo mode</button>` });
+
+// ---------- the ant walking along the title logo: drawn live so its legs step as it goes ----------
+(() => { const ts = window.titleScreen; let raf = 0;
+  window.titleScreen = function () { const r = ts.apply(this, arguments); try { cancelAnimationFrame(raf); const img = document.querySelector('#title img.t-ant'); if (!img) return r;
+    const cv = document.createElement('canvas'), d = Math.min(3, window.devicePixelRatio || 1); cv.className = 't-ant'; cv.width = cv.height = Math.round(34 * d); img.replaceWith(cv); const g = cv.getContext('2d');
+    let lastX = null, still = 0, face = 1, prevT = 0;
+    const loop = t => { if (!cv.isConnected) return; const x = cv.getBoundingClientRect().left, dt = prevT ? t - prevT : 16; prevT = t; if (lastX !== null) { const dx = x - lastX; if (Math.abs(dx) < 0.02) still += dt; else { still = 0; face = dx > 0 ? 1 : -1; } } lastX = x;
+      g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, 34, 34); if (still > 90) titleAntFront(g, t / 1000); else { g.save(); if (face > 0) { g.translate(34, 0); g.scale(-1, 1); } titleAnt(g, t / 1000); g.restore(); } raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop); } catch (e) { } return r; }; })();
+
+// a crisp little side-view ant, facing left, walking with the alternating tripod gait real ants use
+function titleAnt(g, t) {
+  const w = t * 11, body = '#2e1c12', hi = 'rgba(255,220,180,.35)', bob = Math.abs(Math.sin(w)) * 0.6;
+  const leg = (x, y, phase, far) => { const s = Math.sin(w + phase), lift = Math.max(0, Math.cos(w + phase)) * 2.2, kx = x - 1 + s * 1.5, ky = y + 4.5 - lift * 0.5, fx = x + s * 4.2, fy = 27.5 - lift;
+    g.strokeStyle = far ? '#5a3a26' : body; g.lineWidth = far ? 1.1 : 1.4; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(kx, ky); g.lineTo(fx, fy); g.stroke(); };
+  // far legs first (opposite phase), then the body, then near legs
+  [[13, 0], [16, Math.PI], [19, 0]].forEach(([x, p]) => leg(x, 19 - bob, p + Math.PI, true));
+  g.save(); g.translate(0, -bob);
+  g.fillStyle = body; g.beginPath(); g.ellipse(25, 16.5, 6.2, 4.6, -0.25, 0, TAU); g.fill(); // gaster
+  g.fillStyle = hi; g.beginPath(); g.ellipse(24, 14.4, 3, 1.3, -0.3, 0, TAU); g.fill();
+  g.fillStyle = body; g.beginPath(); g.ellipse(19.2, 18.4, 1.4, 1.6, 0, 0, TAU); g.fill(); // waist
+  g.beginPath(); g.ellipse(15.5, 17.6, 3.8, 2.4, 0.15, 0, TAU); g.fill(); // thorax
+  g.fillStyle = hi; g.beginPath(); g.ellipse(15, 16.3, 2, 0.8, 0.1, 0, TAU); g.fill();
+  g.fillStyle = body; g.beginPath(); g.ellipse(9.2, 16.2, 3.6, 3.1, -0.2, 0, TAU); g.fill(); // head
+  g.fillStyle = '#0c0705'; g.beginPath(); g.arc(8.2, 15.4, 1, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(7.9, 15.1, 0.35, 0, TAU); g.fill();
+  g.strokeStyle = body; g.lineWidth = 1.1; g.lineCap = 'round'; g.beginPath(); g.moveTo(5.8, 17.6); g.lineTo(4.4, 19); g.stroke(); // mandible
+  const aw = Math.sin(t * 6) * 1.2, aw2 = Math.sin(t * 6 + 1.3) * 1.2; // antennae: elbowed, waving
+  g.lineWidth = 0.9; g.beginPath(); g.moveTo(9, 13.4); g.lineTo(7.4, 9.6); g.lineTo(3.2 + aw, 8.8 + aw * 0.4); g.stroke();
+  g.strokeStyle = '#5a3a26'; g.beginPath(); g.moveTo(10, 13.6); g.lineTo(9.2, 9.4); g.lineTo(5.6 + aw2, 7.6 + aw2 * 0.4); g.stroke();
+  g.restore();
+  [[13, Math.PI], [16, 0], [19, Math.PI]].forEach(([x, p]) => leg(x, 19 - bob, p, false));
+}
+
+// the same ant seen head-on, for the moment it turns around: antennae up, legs stepping in place
+function titleAntFront(g, t) {
+  const w = t * 11, body = '#2e1c12', far = '#5a3a26', hi = 'rgba(255,220,180,.35)', bob = Math.abs(Math.sin(w)) * 0.5;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const side of [-1, 1]) for (let i = 0; i < 3; i++) { const lift = Math.max(0, Math.sin(w + (i % 2 ? Math.PI : 0) + (side > 0 ? Math.PI : 0))) * 2, ax = 17 + side * 2.5, ay = 19 + i * 0.8 - bob, kx = 17 + side * (6 + i), ky = 17 + i * 1.6 - lift, fx = 17 + side * (9 + i * 1.4), fy = 27.5 - lift;
+    g.strokeStyle = i === 1 ? body : far; g.lineWidth = i === 1 ? 1.4 : 1.1; g.beginPath(); g.moveTo(ax, ay); g.lineTo(kx, ky); g.lineTo(fx, fy); g.stroke(); }
+  g.save(); g.translate(0, -bob);
+  g.fillStyle = far; g.beginPath(); g.ellipse(17, 21, 5.6, 4, 0, 0, TAU); g.fill(); // the gaster, peeking out behind
+  g.fillStyle = body; g.beginPath(); g.ellipse(17, 19.5, 3.2, 2.6, 0, 0, TAU); g.fill(); // thorax
+  g.beginPath(); g.ellipse(17, 14.5, 4.4, 4, 0, 0, TAU); g.fill(); // head
+  g.fillStyle = hi; g.beginPath(); g.ellipse(16, 12.6, 2, 0.9, -0.2, 0, TAU); g.fill();
+  g.fillStyle = '#0c0705'; for (const s of [-1, 1]) { g.beginPath(); g.arc(17 + s * 2.6, 14.2, 1.1, 0, TAU); g.fill(); } g.fillStyle = 'rgba(255,255,255,.6)'; for (const s of [-1, 1]) { g.beginPath(); g.arc(17 + s * 2.6 - 0.3, 13.9, 0.35, 0, TAU); g.fill(); }
+  g.strokeStyle = body; g.lineWidth = 1.1; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(17 + s * 1.2, 17.8); g.lineTo(17 + s * 0.4, 19.4); g.stroke(); } // mandibles
+  g.lineWidth = 0.9; for (const s of [-1, 1]) { const aw = Math.sin(t * 6 + (s > 0 ? 1.3 : 0)) * 1.2; g.beginPath(); g.moveTo(17 + s * 1.6, 11); g.lineTo(17 + s * 3.4, 7.4); g.lineTo(17 + s * (6.6 + aw), 6 + aw * 0.4); g.stroke(); } // antennae
+  g.restore();
+}

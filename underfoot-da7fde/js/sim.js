@@ -44,6 +44,7 @@ function newState(cfg) {
   lateInit(); nestInit(); S.tier = 0; S.miles = {}; S.decor = []; S.hist = []; S.daily = []; S.litter = new Map(); S.humus = {}; S.humusProg = {}; S.trees = {}; S.bushes = {}; S.fall = null; if (typeof rebuildLogIn === "function") rebuildLogIn();
   return S;
 }
+function perkM(k) { const m = S && S.x50 && S.x50.pm; return (m && m[k]) || 1; } // progression perks multiply these
 const dmod = () => ({ relaxed: 0.7, normal: 1, hard: 1.3 })[S.cfg.diff] || 1;
 const season = () => Math.floor((S.day % 24) / 6);
 const tod = () => (S.t % DAY) / DAY;
@@ -184,17 +185,17 @@ function updateAnts(dt) {
     // needs
     const rmA = S.rooms.get(K(a.x, a.y));
     const fat = (typeof upgOn === 'function' && upgOn('fat')), hungerRate = 100 / (2.3 * DAY) * dmod() * (hasTrait('thrifty') ? 0.85 : 1) * (winter() ? (fat ? 0.7 : 0.4) : 1) * (fat ? 1.25 : 1) * (a.caste === 'queen' ? 0.6 : 1) * (winter() && rmA === 'winterhall' ? 0.5 : 1) * (a.caste === 'alate' && rmA === 'court' ? 0.4 : 1);
-    if (!(a.caste === 'queen' && S.colony.reserve > 0 && nW === 0)) a.hunger -= hungerRate * dt;
+    if (!(a.caste === 'queen' && S.colony.reserve > 0 && nW === 0)) a.hunger -= hungerRate * dt * perkM('hunger');
     a.age += dt / DAY * (S.colony.health < 40 ? 1.6 : 1);
     if (a.hunger <= 0) { a.hunger = 0; a.hp -= dt * 0.25; if (a.hp <= 0) { killAnt(a, 'starved'); continue; } }
     if (a.age > a.life) { killAnt(a, 'old'); continue; }
     if (tAt(a.x, a.y) === T.WATER && !a.raft && !S.bridges.has(K(a.x, a.y))) { a.hp -= dt * 0.18; a.goal = 'Swimming for it!'; if (a.hp <= 0) { killAnt(a, 'drowned'); continue; } }
-    if (a.hp < a.maxHp && a.hunger > 30) a.hp = Math.min(a.maxHp, a.hp + dt * (rmA === 'barracks' ? 1.5 : rmA === 'rest' ? 0.45 : 0.15));
+    if (a.hp < a.maxHp && a.hunger > 30) a.hp = Math.min(a.maxHp, a.hp + dt * (rmA === 'barracks' ? 1.5 : rmA === 'rest' ? 0.45 : 0.15) * perkM('heal'));
     // combat with current target
     if (a.target) {
       const c = a.target;
       if (c.dead || c.hp <= 0) a.target = null;
-      else if (dist(a.px, a.py, c.px, c.py) < 1.1 + 0.5 * csz(c)) { c.hp -= a.atk * dt * skillMul(a, 'fight') * (typeof sqPower === 'function' ? sqPower(a) : 1); c.lastHit = a; if (c.hp <= 0) creatureDie(c, a); }
+      else if (dist(a.px, a.py, c.px, c.py) < 1.1 + 0.5 * csz(c)) { c.hp -= a.atk * dt * skillMul(a, 'fight') * (typeof sqPower === 'function' ? sqPower(a) : 1) * perkM('atk'); c.lastHit = a; if (c.hp <= 0) creatureDie(c, a); }
     }
     if (antBusy(a)) continue; // falling or dazed
     if (a.act) { if (a.act.dig && R() < dt * 7) emitCrumbs(a.act.dig[0] + (a.x - a.act.dig[0]) * 0.4, a.act.dig[1] + (a.y - a.act.dig[1]) * 0.4, 1, crumbCol(a.act.dig[0], a.act.dig[1])); a.act.t -= dt * (winter() && !(typeof upgOn === 'function' && upgOn('fat')) ? 0.6 : 1); if (a.act.t <= 0) { const f = a.act.f; a.act = null; if (f) f(); } continue; }
@@ -210,7 +211,7 @@ function updateAnts(dt) {
 function stepMove(a, dt) {
   const k = a.path[a.pi], tx = KX(k), ty = KY(k);
   if (!walk(tx, ty, a.raft) && !(a.wings && a.flying)) { a.path = null; a.next = null; a.think = 0; return; }
-  let sp = a.spd * (winter() ? ((typeof upgOn === 'function' && upgOn('fat')) ? 0.92 : 0.55) : 1) * (isNight() ? (typeof upgNightSpeed === 'function' ? upgNightSpeed(a) : 0.85) : 1) * (a.carry && (typeof upgOn === 'function' && upgOn('trap')) ? 0.5 : 1) * (a.jam && !(S.hw && S.hw.has(K(a.x, a.y))) ? 0.6 : 1) * (a.caste === 'worker' && S.dietK ? S.dietK : 1);
+  let sp = a.spd * (winter() ? ((typeof upgOn === 'function' && upgOn('fat')) ? 0.92 : 0.55) : 1) * (isNight() ? (typeof upgNightSpeed === 'function' ? upgNightSpeed(a) : 0.85) : 1) * (a.carry && (typeof upgOn === 'function' && upgOn('trap')) ? 0.5 : 1) * (a.jam && !(S.hw && S.hw.has(K(a.x, a.y))) ? 0.6 : 1) * (a.caste === 'worker' && S.dietK ? S.dietK : 1) * (a.caste === 'worker' ? perkM('spd') : 1);
   const ph = S.pher.get(K(a.x, a.y)); if (ph > 0.2) sp *= (typeof upgOn === 'function' && upgOn('scent')) ? 1.6 : 1.35;
   if (a.carry === 'c' || a.carry === 'p') sp *= 0.85;
   if (S.pebbles.size && S.pebbles.has(k)) sp *= 0.6;
@@ -446,7 +447,7 @@ function doDig(a) {
   }
   S.busy.set(k, S.t + 25); a.ang = Math.atan2(y - a.y, x - a.x);
   a.goal = 'Digging ' + TNAME[t].toLowerCase();
-  const speed = (sm('dig') || 1) * (a.caste === 'queen' ? 0.6 : a.nanitic ? 0.8 : 1) * (a.caste === 'soldier' ? 1.2 : a.caste === 'chewer' ? 1.5 : 1) * (1 + 0.6 * wetAt(x, y)) * (hasTrait('digger') ? 1.2 : 1) * skillMul(a, 'dig') * wormLoose(x, y); // wet soil digs easier
+  const speed = (sm('dig') || 1) * perkM('dig') * (a.caste === 'queen' ? 0.6 : a.nanitic ? 0.8 : 1) * (a.caste === 'soldier' ? 1.2 : a.caste === 'chewer' ? 1.5 : 1) * (1 + 0.6 * wetAt(x, y)) * (hasTrait('digger') ? 1.2 : 1) * skillMul(a, 'dig') * wormLoose(x, y); // wet soil digs easier
   a.act = { dig: [x, y], t: DIGT[t] * 2.2 / speed, f: () => {
     S.busy.delete(k);
     if (!S.digs.has(k) || !DIGT[tAt(x, y)]) return;
@@ -594,12 +595,12 @@ function queenBrain(a) {
   if (a.layT0 === undefined) a.layT0 = S.t;
   const el = S.t - a.layT0; a.layT0 = S.t;
   if (a.y >= surf(a.x) && (!winter() || (typeof upgOn === 'function' && upgOn('fat')))) {
-    a.lay -= el * 5 / DAY * (winter() ? 0.5 : 1) * (sm('lay') || 1) * (hasTrait('fertile') ? 1.25 : 1) * (qroom ? 1.3 : 1) * (S.cfg.layMul || 1);
+    a.lay -= el * 5 / DAY * (winter() ? 0.5 : 1) * (sm('lay') || 1) * (hasTrait('fertile') ? 1.25 : 1) * (qroom ? 1.3 : 1) * (S.cfg.layMul || 1) * perkM('lay');
     const cap = 6 + S.nurseryCap + Math.floor(workers().length / 4);
     const founding = workers().length === 0 && S.colony.reserve > 0;
     const famine = !founding && workers().length > 6 && S.tot.food < Math.max(3, S.ants.length * 0.15);
     if (famine) a.lay = Math.max(a.lay, 0.5); // real queens cut back laying when food runs short
-    if (a.lay <= 0 && S.brood.length < cap && (a.hunger > 35 || founding)) {
+    if (a.lay <= 0 && S.brood.length < cap && (a.hunger > 35 || founding) && !(typeof growthBlocked === 'function' && growthBlocked())) {
       a.lay = 1;
       if (founding) S.colony.reserve -= 9;
       S.brood.push({ id: nextId++, stage: 'egg', x: a.x, y: a.y, t: 0, hunger: 80, fed: 0, carried: null, royal: S.colony.royals > 0 });
@@ -651,7 +652,7 @@ function updateBrood(dt) {
   for (const b of S.brood) {
     if (b.dead) continue;
     const bm = broodMult(b.stage, S.rooms.get(K(b.x, b.y)), b.x, b.y);
-    let rate = dt / DAY * bm * mod * (winter() ? ((typeof upgOn === 'function' && upgOn('fat')) ? 0.5 : S.thatch && S.thatch.length ? 0.3 : 0) : 1) * (S.colony.health < 40 ? 0.7 : 1);
+    let rate = dt / DAY * bm * mod * (winter() ? ((typeof upgOn === 'function' && upgOn('fat')) ? 0.5 : S.thatch && S.thatch.length ? 0.3 : 0) : 1) * (S.colony.health < 40 ? 0.7 : 1) * perkM('brood');
     if (nW === 0) rate *= 1.5;
     if (b.stage === 'egg') { b.t += rate; if (b.t > 0.6) { b.stage = 'larva'; b.t = 0; b.hunger = 70; unlock('larva'); } }
     else if (b.stage === 'larva') {

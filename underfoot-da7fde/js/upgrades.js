@@ -71,15 +71,24 @@ AI.dragonfly = c => {
 function artDragonfly(c, z) {
   const fl = Math.sin(S.t * 70 + c.id), bob = Math.sin(S.t * 5 + c.id) * z * 0.06;
   ctx.translate(0, bob);
-  for (const [ox, a0] of [[-0.02, -0.35], [0.12, -0.2]]) for (const s of [1, -1]) { // four glassy wings
-    ctx.fillStyle = `rgba(210,235,255,${(0.32 + 0.18 * fl * s).toFixed(2)})`; ctx.strokeStyle = 'rgba(120,150,180,.5)'; ctx.lineWidth = Math.max(0.6, z * 0.008);
-    ctx.beginPath(); ctx.ellipse(ox * z, -z * 0.04, z * 0.36, z * 0.07, a0 * s + fl * 0.08 * s, 0, TAU); ctx.fill(); ctx.stroke(); }
+  const wing = (bx, by, ang, len, wid, far) => { // one slender wing hinged at the thorax: veins, a dark spot near the tip, a faint shimmer
+    ctx.save(); ctx.translate(bx, by); ctx.rotate(ang); ctx.scale(1, -1); const L = len * z, Wd = wid * z; // leading edge toward the head
+    const gr = ctx.createLinearGradient(0, 0, L, 0); gr.addColorStop(0, far ? 'rgba(170,190,210,.32)' : 'rgba(215,238,255,.42)'); gr.addColorStop(0.6, far ? 'rgba(180,200,220,.22)' : 'rgba(225,245,255,.3)'); gr.addColorStop(1, far ? 'rgba(200,210,230,.18)' : 'rgba(240,230,255,.26)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(0, -Wd * 0.15); ctx.bezierCurveTo(L * 0.25, -Wd * 1.05, L * 0.8, -Wd * 1.15, L, -Wd * 0.35); ctx.quadraticCurveTo(L * 1.03, Wd * 0.2, L * 0.9, Wd * 0.55); ctx.bezierCurveTo(L * 0.6, Wd * 0.95, L * 0.25, Wd * 0.8, 0, Wd * 0.18); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = far ? 'rgba(60,80,100,.35)' : 'rgba(50,70,90,.6)'; ctx.lineWidth = Math.max(0.7, z * 0.012); ctx.beginPath(); ctx.moveTo(0, -Wd * 0.15); ctx.bezierCurveTo(L * 0.25, -Wd * 1.05, L * 0.8, -Wd * 1.15, L, -Wd * 0.35); ctx.stroke(); // leading edge
+    ctx.lineWidth = Math.max(0.5, z * 0.006); ctx.beginPath(); ctx.moveTo(L * 0.05, 0); ctx.quadraticCurveTo(L * 0.5, -Wd * 0.25, L * 0.92, -Wd * 0.1); ctx.stroke(); // main vein
+    if (z >= 14) { ctx.strokeStyle = far ? 'rgba(60,80,100,.18)' : 'rgba(60,80,100,.3)'; for (let i = 1; i < 8; i++) { const u = i / 8; ctx.beginPath(); ctx.moveTo(L * u, -Wd * (0.75 - Math.abs(u - 0.5) * 0.5)); ctx.lineTo(L * (u + 0.03), Wd * (0.6 - Math.abs(u - 0.5) * 0.4)); ctx.stroke(); } } // cross veins
+    ctx.fillStyle = far ? 'rgba(40,30,30,.4)' : 'rgba(30,20,20,.75)'; ctx.beginPath(); ctx.ellipse(L * 0.84, -Wd * 0.72, L * 0.05, Wd * 0.16, -0.08, 0, TAU); ctx.fill(); // pterostigma
+    ctx.restore(); };
+  const beat = S.t * 46 + c.id, fore = Math.sin(beat) * 0.6, hind = Math.sin(beat + 1.9) * 0.6, up = -Math.PI * 0.5 - 0.55; // fore and hind wings beat out of step
+  wing(z * 0.07, -z * 0.05, up + hind + 0.18, 0.6, 0.12, true); wing(z * 0.15, -z * 0.06, up + fore + 0.18, 0.56, 0.11, true); // the far pair, behind the body
   const g = ctx.createLinearGradient(-z * 0.7, 0, z * 0.2, 0); g.addColorStop(0, '#1d6f8a'); g.addColorStop(0.6, '#2bb3c9'); g.addColorStop(1, '#1d6f8a');
   ctx.strokeStyle = g; ctx.lineCap = 'round'; ctx.lineWidth = z * 0.07; ctx.beginPath(); ctx.moveTo(-z * 0.72, z * 0.03); ctx.lineTo(z * 0.05, 0); ctx.stroke(); // the long tail
   ctx.strokeStyle = 'rgba(10,40,50,.6)'; ctx.lineWidth = Math.max(0.6, z * 0.01); for (let i = 1; i < 8; i++) { const x = -z * 0.72 + i * z * 0.1; ctx.beginPath(); ctx.moveTo(x, -z * 0.03); ctx.lineTo(x, z * 0.06); ctx.stroke(); }
   gEll(z * 0.12, -z * 0.01, z * 0.1, z * 0.08, 0, '#3cc6a0', '#145a48'); // thorax
   gEll(z * 0.25, -z * 0.02, z * 0.08, z * 0.08, 0, '#5ad1ff', '#0e4a6a'); // big eyes
   ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(z * 0.23, -z * 0.05, z * 0.025, 0, TAU); ctx.fill();
+  wing(z * 0.07, -z * 0.05, up + hind, 0.62, 0.13, false); wing(z * 0.15, -z * 0.06, up + fore, 0.58, 0.12, false); // the near pair, in front
 }
 
 // ---------- hooks called from the core game ----------
@@ -209,12 +218,31 @@ function drawUpgrades(tx0, tx1, ty0, ty1) {
       ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x + sway, top + z * 0.1, w, z * 0.36, 0, Math.PI, 0); ctx.quadraticCurveTo(x + sway + w * 0.5, top + z * 0.02, x + sway, top + z * 0.1); ctx.quadraticCurveTo(x + sway - w * 0.5, top + z * 0.02, x + sway - w, top + z * 0.1); ctx.fill();
       ctx.strokeStyle = 'rgba(150,160,175,.6)'; ctx.lineWidth = Math.max(0.5, z * 0.012); for (const s of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.moveTo(x + sway + s * w, top + z * 0.1); ctx.quadraticCurveTo(x + sway + s * w * 0.6, top - z * 0.2, x + sway, top - z * 0.26); ctx.stroke(); }
     }
-    if (a.replete && z >= 5) { // a swollen amber belly
-      const dir = Math.cos(a.ang || 0) < 0 ? 1 : -1, r = z * (0.26 + Math.min(10, a.belly || 0) * 0.022), x = wsx(a.px + 0.5) + dir * z * 0.28, y = wsy(a.py + 0.62);
-      const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); g.addColorStop(0, 'rgba(255,236,150,.95)'); g.addColorStop(0.6, 'rgba(240,160,40,.9)'); g.addColorStop(1, 'rgba(150,80,10,.9)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r * 1.1, r, 0, 0, TAU); ctx.fill();
-      ctx.strokeStyle = 'rgba(90,50,10,.45)'; ctx.lineWidth = Math.max(0.6, z * 0.015); for (const s of [-0.4, 0, 0.4]) { ctx.beginPath(); ctx.ellipse(x + s * r, y, r * 0.12, r * 0.92, 0, 0, TAU); ctx.stroke(); }
-      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.45, r * 0.3, r * 0.16, -0.4, 0, TAU); ctx.fill();
+    if (a.replete && z >= 5) { // a honeypot ant: small head and thorax in front, a swollen see-through amber belly behind with its dark plates stretched apart
+      const dir = Math.cos(a.ang || 0) < 0 ? 1 : -1, cx = wsx(a.px + 0.5), cy = wsy(a.py + 0.6), full = Math.min(10, a.belly || 0) / 10, r = z * (0.2 + full * 0.14), bx = cx + dir * (z * 0.12 + r * 0.95), by = cy - r * 0.15;
+      ctx.save(); ctx.lineCap = 'round';
+      // legs: thin, splayed under the thorax (the belly is too heavy to lift)
+      ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = Math.max(0.8, z * 0.035); const step = Math.sin(S.t * 6 + a.id) * z * 0.03;
+      for (const k of [-1, 0, 1]) { const lx = cx - dir * k * z * 0.07; ctx.beginPath(); ctx.moveTo(lx, cy); ctx.lineTo(lx - dir * k * z * 0.12 + step * k, cy + z * 0.14); ctx.lineTo(lx - dir * k * z * 0.2, cy + z * 0.24); ctx.stroke(); }
+      // the swollen belly
+      const g = ctx.createRadialGradient(bx - r * 0.3, by - r * 0.35, r * 0.08, bx, by, r * 1.1); g.addColorStop(0, 'rgba(255,240,170,.97)'); g.addColorStop(0.45, 'rgba(244,176,52,.93)'); g.addColorStop(1, 'rgba(150,78,12,.95)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(bx, by, r * 1.05, r * 0.95, 0, 0, TAU); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.ellipse(bx, by, r * 1.05, r * 0.95, 0, 0, TAU); ctx.clip();
+      ctx.fillStyle = 'rgba(48,28,14,.82)'; // the hard plates, now small islands on the stretched skin
+      for (let i = 0; i < 4; i++) { const px = bx + dir * r * (-0.62 + i * 0.42); ctx.beginPath(); ctx.ellipse(px, by - r * 0.62, r * 0.13, r * 0.3, 0, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = 'rgba(255,220,120,.25)'; ctx.beginPath(); ctx.ellipse(bx + dir * r * 0.2, by + r * 0.35, r * 0.7, r * 0.35, 0, 0, TAU); ctx.fill(); // glow of the honey inside
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(110,56,10,.55)'; ctx.lineWidth = Math.max(0.6, z * 0.02); ctx.beginPath(); ctx.ellipse(bx, by, r * 1.05, r * 0.95, 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(bx - dir * r * 0.3, by - r * 0.45, r * 0.32, r * 0.14, -0.4 * dir, 0, TAU); ctx.fill();
+      // waist, thorax, head and antennae, drawn over the belly so the ant always reads as an ant
+      const th = cx - dir * z * 0.06, hx = cx - dir * z * 0.27, hy = cy - z * 0.08;
+      ctx.fillStyle = '#4a2c18'; ctx.beginPath(); ctx.arc(cx + dir * z * 0.08, cy - z * 0.02, z * 0.05, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(th, cy - z * 0.03, z * 0.13, z * 0.08, -0.15 * dir, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#3a2212'; ctx.beginPath(); ctx.ellipse(hx, hy, z * 0.11, z * 0.1, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,220,180,.35)'; ctx.beginPath(); ctx.arc(hx + dir * z * 0.02, hy - z * 0.04, z * 0.03, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = Math.max(0.7, z * 0.025); const wv = Math.sin(S.t * 4 + a.id) * z * 0.03;
+      ctx.beginPath(); ctx.moveTo(hx - dir * z * 0.06, hy - z * 0.06); ctx.lineTo(hx - dir * z * 0.12, hy - z * 0.2 + wv); ctx.lineTo(hx - dir * z * 0.24, hy - z * 0.2 + wv); ctx.stroke();
+      ctx.restore();
     }
   }
   // the moment an ant dies: she flips onto her back and fades; swallowed ants leave a little puff

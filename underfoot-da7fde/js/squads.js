@@ -41,7 +41,7 @@ X50.ticks.push(() => {
   if (!S.squads) return; sqInit();
   S.squads.forEach((q, i) => { const mem = sqMembers(i); const base = 50 + sqLvl(q) * 3; q.morale += (base - q.morale) * 0.01; if (mem.some(a => a.hunger < 25)) q.morale -= 0.2; q.morale = clamp(q.morale, 0, 100);
     const lv = sqLvl(q); if (lv > (q.lvShown || 1)) { q.lvShown = lv; toast(SQUADS[i].n + ' reached level ' + lv + '!', 'good'); }
-    const busy = !!q.flag || mem.some(a => /Attack|Fight|Defend|Hunting/.test(a.goal || ''));
+    const busy = !!q.flag || (q.duty && q.duty.k && q.duty.k !== 'free') || mem.some(a => /Attack|Fight|Defend|Hunting/.test(a.goal || ''));
     for (const a of mem) { if (/Attack|Fight|Defend|Hunting/.test(a.goal || '')) { a.cxp = (a.cxp || 0) + 0.08; q.xp += 0.05; if (R() < 0.008) { const k = randomArt(a); if (k) learnArt(a, k, 'battle'); } }
       const lvl = antLvl(a); if (lvl > (a.clvl || 1)) { a.maxHp += 3 * (lvl - (a.clvl || 1)); a.clvl = lvl; }
       if (q.stance === 'careful' && underground(a.x, a.y) && a.hp < a.maxHp) a.hp = Math.min(a.maxHp, a.hp + 0.6); }
@@ -86,7 +86,7 @@ X50.draws.push((tx0, tx1, ty0, ty1) => {
 // ---------- the squad picker on the Rally tool ----------
 function sqPickFill() {
   const el = $('sqpick'); if (!el || !S || S.demo) return; sqInit();
-  const n = sqCounts(), st = i => { const q = S.squads[i], f = q.flag; if (!f) return sqMembers(i).some(a => a.spar) ? 'Sparring' : q.stance === 'defend' ? 'Holding the nest' : 'Guarding the nest'; return f.on !== undefined ? 'Hunting the ' + (f.name || 'enemy') : 'At its rally flag'; };
+  const n = sqCounts(), st = i => { const q = S.squads[i], f = q.flag; if (!f && q.duty && q.duty.k && q.duty.k !== 'free' && typeof DUTIES !== 'undefined') return DUTIES[q.duty.k][0]; if (!f) return sqMembers(i).some(a => a.spar) ? 'Sparring' : q.stance === 'defend' ? 'Holding the nest' : 'Guarding the nest'; return f.on !== undefined ? 'Hunting the ' + (f.name || 'enemy') : 'At its rally flag'; };
   const card = (i, name, col, cnt, s, q) => `<button class="sqc ${S.sqSel === i ? 'on' : ''}" style="--sqc:${col}" data-sq="${i}"><b><span class="shield"></span>${name}</b><small>${q ? 'Lv ' + sqLvl(q) + ' · ' : ''}${cnt} soldier${cnt === 1 ? '' : 's'}</small>${q ? `<i class="mor"><i style="width:${Math.round(q.morale)}%"></i></i>` : ''}<small>${s}</small></button>`;
   const h = S.squads.map((q, i) => card(i, SQUADS[i].n, SQUADS[i].c, n[i], st(i), q)).join('') + card(SQ_ALL, 'All squads', '#f6ecdc', n.reduce((a, b) => a + b, 0), S.squads.some(q => q.flag) ? 'Flags out' : 'Everyone together')
     + (S.squads.length < SQ_MAX ? '<button class="sqc sqadd" data-add="1"><b>+ New squad</b><small>Up to 8</small></button>' : '')

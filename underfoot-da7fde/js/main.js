@@ -7,7 +7,7 @@ const keys = new Set();
 function frame(now) {
   const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
   if (S && !S.paused && !S.over) {
-    acc += dt * S.speed * (S.x50 && S.x50.slow ? 0.6 : 1); let n = 0;
+    acc += dt * S.speed * (ideaOn('slow', false) ? 0.6 : 1); let n = 0;
     while (acc >= STEP && n < 16) { simStep(STEP); acc -= STEP; n++; }
     if (S.demo && tod() > 0.5) S.t -= DAY * 0.4;
     if (n >= 16) acc = 0;
@@ -106,6 +106,7 @@ function initInput() {
   cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('pointerdown', e => {
     if (!S || S.demo) return;
+    if (e.button === 0 && ptrs.size === 0 && typeof offArrowAt === 'function') { const r0 = cv.getBoundingClientRect(), oa = offArrowAt(e.clientX - r0.left, e.clientY - r0.top); if (oa) { glideCam(oa.ant.px + 0.5, oa.ant.py + 0.5); if (typeof sfx === 'function') try { sfx('tap'); } catch (er) {} return; } }
     cv.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
     if (ptrs.size === 2) {

@@ -15,12 +15,12 @@ X50.ticks.push(() => {
   const X = x50(); if (!colonyReady(4)) return; const se = season();
   if (!X.wx) { const opts = se === 0 ? ['flood', 'hail'] : se === 1 ? ['heat', 'hail', 'heat'] : se === 2 ? ['flood'] : []; if (opts.length) X.wx = { k: opts[Math.floor(R() * opts.length)], at: S.t + DAY * (3 + R() * 4), told: 0 }; }
   const w = X.wx; if (!w) return;
-  if (!w.told && w.at - S.t < DAY) { w.told = 1; toast('Weather radio: ' + WX[w.k][0].toLowerCase() + ' expected tomorrow. ' + WX[w.k][1], 'bad', 'weather'); unlock('weather'); }
-  if (S.t >= w.at && !X.wxOn) { X.wxOn = { k: w.k, until: S.t + (w.k === 'heat' ? DAY : w.k === 'hail' ? DAY * 0.12 : DAY * 0.3) }; X.wx = null;
-    if (w.k === 'flood') { startRain(DAY * 0.3, false); if (S.rain) S.rain.heavy = 3; }
-    toast(WX[w.k][0] + '! ' + WX[w.k][1], 'bad', 'weather'); }
+  if (!w.told && w.at - S.t < DAY) { w.told = 1; toast('Weather radio: level ' + threatLv(w.k, w.at) + ' ' + WX[w.k][0].toLowerCase() + ' expected tomorrow. ' + WX[w.k][1], 'bad', 'weather'); unlock('weather'); }
+  if (S.t >= w.at && !X.wxOn) { const LV = threatLv(w.k, w.at), LM = lvMul(LV); X.wxOn = { k: w.k, lv: LV, until: S.t + (w.k === 'heat' ? DAY : w.k === 'hail' ? DAY * 0.12 : DAY * 0.3) * LM }; X.wx = null;
+    if (w.k === 'flood') { startRain(DAY * 0.3 * LM, false); if (S.rain) S.rain.heavy = 1.6 + LV * 0.45; }
+    threatBegin(w.k, LV); toast('Level ' + LV + ' ' + WX[w.k][0].toLowerCase() + '! ' + WX[w.k][1], 'bad', 'weather'); }
   const on = X.wxOn; if (!on) return; if (S.t > on.until) { X.wxOn = null; toast('The ' + WX[on.k][0].toLowerCase() + ' is over.', 'good'); return; }
-  if (on.k === 'hail') { for (const a of surfAnts()) if (!sheltered(a) && R() < 0.08) { a.hp -= 3; if (a.hp <= 0) killAnt(a, 'hail'); } for (const e of S.ents) if (e.kind === 'flower' && !e.dead && R() < 0.05) e.amt = Math.max(0, (e.amt || 0) - 1); }
+  if (on.k === 'hail') { for (const a of surfAnts()) if (!sheltered(a) && R() < 0.08 * lvMul(on.lv)) { a.hp -= 3; if (a.hp <= 0) killAnt(a, 'hail'); } for (const e of S.ents) if (e.kind === 'flower' && !e.dead && R() < 0.05) e.amt = Math.max(0, (e.amt || 0) - 1); }
   if (on.k === 'heat' && tod() > 0.22 && tod() < 0.5) for (const a of surfAnts()) if (!sheltered(a)) { a.hunger -= 0.6; if (R() < 0.04) { a.hp -= 1; if (a.hp <= 0) killAnt(a, 'heat'); } }
 });
 (() => { const br = window.brain; window.brain = function (a) { const on = S.x50 && S.x50.wxOn; if (on && a.caste === 'worker' && a.y < surf(a.x) && !sheltered(a) && (on.k === 'hail' || (on.k === 'heat' && tod() > 0.2 && tod() < 0.52))) { if (goTo(a, (x, y) => underground(x, y), null, 2500)) { a.goal = on.k === 'hail' ? 'Running from the hail' : 'Waiting out the heat'; return; } } return br.apply(this, arguments); }; })();
