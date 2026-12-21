@@ -62,6 +62,7 @@ function optionsScreen(tab) {
       optRow('Numbers on health bars', barNumsOn(), 'setBarNums(this.checked)') +
       optRow('Show the minimap', ideaOn('minimap', innerWidth > 640), "ideaSet('minimap', this.checked)") +
       optRow('Show the Coming up panel', ideaOn('trials', true), "ideaSet('trials', this.checked)", 'Threat forecasts, readiness and colony size.') +
+      optRow('Job outfits', ideaOn('jobgear', false), "ideaSet('jobgear', this.checked);antSpr.clear()", 'Ants wear a little something for their job: nurse caps, hard hats, leaf satchels, baskets, helmets and more.') +
       optRow('Larger text', ideaOn('bigtext', false), "ideaSet('bigtext', this.checked)") +
       optRow('Colorblind-friendly squad colors', ideaOn('cb', false), "ideaSet('cb', this.checked);applyAccess()") +
       optRow('Leafy title screen', ideaOn('leafmenu', true), "ideaSet('leafmenu', this.checked)"); }

@@ -66,12 +66,14 @@ function applyOne(x, y) {
   }
   if (tool === 'dig') { if (DIGT[t] && y > -40) { if (S.qDigs) sitePlayerDug(); S.digs.add(k); S.fills.delete(k); } }
   else if (tool === 'fill') { if ((t === T.AIR || t === T.WATER || t === T.LEAF) && !S.ants.some(a => a.caste === 'queen' && a.x === x && a.y === y)) { S.fills.add(k); S.digs.delete(k); } }
-  else if (tool === 'erase') { S.digs.delete(k); S.fills.delete(k); S.chews.delete(k); S.hw.delete(k); S.lift.delete(k); if (S.rooms.delete(k)) { dirtyTile(x, y); S.roomsDirty = true; } }
+  else if (tool === 'erase') { S.digs.delete(k); S.fills.delete(k); S.chews.delete(k); S.hw.delete(k); S.lift.delete(k); if (typeof planDel === 'function') planDel(k); if (S.rooms.delete(k)) { dirtyTile(x, y); S.roomsDirty = true; } }
   else if (tool === 'room') {
     if (y < surf(x)) return;
     if (t !== T.AIR && !DIGT[t]) return;
     if (t === T.WATER) return;
-    S.rooms.set(k, roomType); dirtyTile(x, y); S.roomsDirty = true;
+    if (S.rooms.get(k) === roomType || (typeof planAt === 'function' && planAt(k) === roomType)) return;
+    if (typeof planSet === 'function') { if (S.rooms.delete(k)) { dirtyTile(x, y); S.roomsDirty = true; } planSet(k, roomType); } // a plan: it becomes a working room once dug, big enough and set up
+    else { S.rooms.set(k, roomType); dirtyTile(x, y); S.roomsDirty = true; }
     if (t !== T.AIR) S.digs.add(k);
   }
 }

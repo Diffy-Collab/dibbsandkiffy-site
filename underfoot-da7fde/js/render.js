@@ -389,12 +389,26 @@ function drawOverlays(tx0, tx1, ty0, ty1) {
   // room labels
   if (z >= 12 && S.roomLabels) {
     ctx.font = '600 ' + Math.round(clamp(z * 0.55, 10, 15)) + 'px Gluten, Nunito, sans-serif'; ctx.textAlign = 'center';
+    const fs = Math.round(clamp(z * 0.55, 10, 15));
     for (const L of S.roomLabels) { if (L.x < tx0 || L.x > tx1 || L.y < ty0 || L.y > ty1) continue;
-      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillText(ROOMS[L.r].name, wsx(L.x + 0.5) + 1, wsy(L.y) + 1);
-      ctx.fillStyle = ROOMS[L.r].col; ctx.fillText(ROOMS[L.r].name, wsx(L.x + 0.5), wsy(L.y));
-      if (ROOMS[L.r].cap && L.keys) { const f = roomFill(L), w = clamp(z * 2.4, 34, 70), bx = wsx(L.x + 0.5) - w / 2, by = wsy(L.y) + 4, col = f.p >= 0.9 ? '#ff5b5b' : f.p >= 0.7 ? '#ffb547' : L.r === 'midden' ? '#b8a27a' : '#7fd36a';
-        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.roundRect(bx - 1, by - 1, w + 2, 6, 3); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(bx, by, Math.max(2, w * f.p), 4, 2); ctx.fill();
-        if (z >= 18) { ctx.font = '700 10px Nunito, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(Math.round(f.p * 100) + '% full', wsx(L.x + 0.5), by + 15); ctx.font = '600 ' + Math.round(clamp(z * 0.55, 10, 15)) + 'px Gluten, Nunito, sans-serif'; } } }
+      const R = ROOMS[L.r], cx = wsx(L.x + 0.5), y = wsy(L.y), cap = R.cap && L.keys, bw = clamp(z * 2.4, 34, 70), big = z >= 18;
+      // a little carved wooden plaque behind the name (and the fill bar)
+      const m = ctx.measureText(R.name), tw = m.width, asc = m.actualBoundingBoxAscent || fs * 0.72, desc = m.actualBoundingBoxDescent || fs * 0.2, pv = fs * 0.3, w = Math.max(tw, cap ? bw : 0) + fs * 1.3, top = y - asc - pv, bot = cap ? y + (big ? 19 : 9) + 2 : y + desc + pv, h = bot - top, x0 = cx - w / 2; // padded evenly around the letters themselves
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.roundRect(x0 + 1.5, top + 2, w, h, 5); ctx.fill();
+      const wg = ctx.createLinearGradient(0, top, 0, bot); wg.addColorStop(0, '#6e4a2a'); wg.addColorStop(0.5, '#4e321c'); wg.addColorStop(1, '#3a2412');
+      ctx.fillStyle = wg; ctx.beginPath(); ctx.roundRect(x0, top, w, h, 5); ctx.fill();
+      ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(20,10,4,.35)'; ctx.lineWidth = 1; for (let i = 1; i < 4; i++) { const gy = top + h * i / 4 + Math.sin(L.x + i) * 1.5; ctx.beginPath(); ctx.moveTo(x0, gy); ctx.bezierCurveTo(x0 + w * 0.3, gy - 1.5, x0 + w * 0.7, gy + 1.5, x0 + w, gy); ctx.stroke(); } // wood grain
+        ctx.fillStyle = 'rgba(255,230,190,.14)'; ctx.fillRect(x0, top, w, Math.max(1.5, h * 0.18)); ctx.restore(); // lit top edge
+      ctx.strokeStyle = '#1e1208'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x0, top, w, h, 5); ctx.stroke();
+      ctx.strokeStyle = R.col; ctx.globalAlpha = 0.6; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(x0 + 2.5, top + 2.5, w - 5, h - 5, 3); ctx.stroke(); ctx.globalAlpha = 1; // inlay in the room's color
+      for (const nx of [x0 + 5, x0 + w - 5]) { ctx.fillStyle = '#c8a060'; ctx.beginPath(); ctx.arc(nx, top + h / 2, 1.6, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(nx - 0.5, top + h / 2 - 0.5, 0.6, 0, TAU); ctx.fill(); } // brass pins
+      ctx.restore();
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(R.name, cx + 1, y + 1);
+      ctx.fillStyle = mixHex(R.col, '#fff6e6', 0.35); ctx.fillText(R.name, cx, y);
+      if (cap) { const f = roomFill(L), bx = cx - bw / 2, by = y + 4, col = f.p >= 0.9 ? '#ff5b5b' : f.p >= 0.7 ? '#ffb547' : L.r === 'midden' ? '#b8a27a' : '#7fd36a';
+        ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.roundRect(bx - 1, by - 1, bw + 2, 6, 3); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(bx, by, Math.max(2, bw * f.p), 4, 2); ctx.fill();
+        if (big) { ctx.font = '700 10px Nunito, sans-serif'; ctx.fillStyle = 'rgba(255,240,215,.9)'; ctx.fillText(Math.round(f.p * 100) + '% full', cx, by + 14); ctx.font = '600 ' + fs + 'px Gluten, Nunito, sans-serif'; } } }
   }
   sqInit(); const onC = {};
   S.squads.forEach((sq, i) => { const f = sq.flag; if (!f) return; RFC = SQUADS[i];
@@ -497,7 +511,7 @@ function antColor(a) {
 const antSpr = new Map();
 // big ant sizes snap to a few steps, so zooming doesn't redraw every ant every frame
 function antSprite(a, L, col, frame) {
-  const lk = lookOf(a.caste), Lq = L < 24 ? Math.max(4, Math.round(L / 2) * 2) : Math.round(Math.pow(2, Math.round(Math.log2(L) * 5) / 5)), key = a.caste + (a.wings ? 'w' : '') + '|' + col + '|' + Lq + '|' + frame + (lk ? '|' + lk.p + lk.a : '');
+  const lk = lookOf(a.caste), Lq = L < 24 ? Math.max(4, Math.round(L / 2) * 2) : Math.round(Math.pow(2, Math.round(Math.log2(L) * 5) / 5)), key = a.caste + (a.wings ? 'w' : '') + '|' + col + '|' + Lq + '|' + frame + (lk ? '|' + lk.p + lk.a : '') + (typeof gearKind === 'function' && ideaOn('jobgear', false) ? '|g' + (gearKind(a) || '') : '');
   let s = antSpr.get(key); if (s) return s;
   if (antSpr.size > 700) antSpr.clear();
   const W = 1.45, H = 0.9, ox = 0.74, oy = 0.52, d = DPR;
@@ -620,6 +634,7 @@ function antBody(g, a, L, col, ph) {
     g.beginPath(); g.ellipse(L * gx, -L * 0.01, L * grx * 0.96, L * gry * 0.94, 0, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
     g.beginPath(); g.ellipse(hx, hy, L * hs * 0.94, L * hs * 0.8, 0, Math.PI * 1.15, Math.PI * 1.8); g.stroke();
   }
+  if (det && !a.enemy && typeof drawJobGear === 'function' && ideaOn('jobgear', false)) drawJobGear(g, a, L, { hx, hy, hs, gx, grx, gry, th }); // job outfits, when switched on
   // the queen's crown: small, gold, with three gems
   if (q) {
     const cx = hx - L * 0.01, cy = hy - L * hs * 0.95, cw = L * 0.085, chh = L * 0.06;
@@ -875,7 +890,7 @@ const SEL_RING = { spider: [0.78, 0], frog: [1.0, -0.32], caterpillar: [0.5, 0],
 // outline, and laid with its back on the ground.
 function deadSprite(e, z, f) {
   const k = e.from, key = Math.round(z * 4) + '|' + Math.round(f * 10);
-  if (e._dc && e._dc.key === key) return e._dc;
+  if (e._dc && e._dc.key === key && e._dc.cv && e._dc.cv.getContext) return e._dc; // (a sprite that came back from a save file is not a picture any more)
   const S2 = Math.ceil(z * 9), cvs = document.createElement('canvas'); cvs.width = cvs.height = S2; const g2 = cvs.getContext('2d');
   const gh = { kind: k, id: e.id, def: CDEF[k], hp: 1, maxHp: 1, path: null, found: true, t0: -1e9, ang: Math.cos(e.dang || 0) < 0 ? Math.PI : 0, px: 0, py: 0, x: 0, y: 0 };
   if (k === 'centipede') { gh.tr = []; for (let i = 0; i < 22; i++) { const a = 0.2 + i * 0.24, r = 1.15 - i * 0.03; gh.tr.push([Math.cos(a) * r, -Math.abs(Math.sin(a)) * r * 0.32]); } gh.px = gh.tr[0][0] - 0.5; gh.py = gh.tr[0][1] - 0.5; }
