@@ -164,7 +164,7 @@ function bushLeafy(g, b, X, Y, P, pal, thin, sea, sick, sK, r) {
   const cx = b.cx, base = b.s + 0.1, hw = b.hw, hh = b.hh, sp = b.sp, R = k => r(1000 + k);
   const lk = sp === 'hazel' ? { s: 0.27, w: 0.62, n: 26 } : sp === 'thorn' ? { s: 0.15, w: 0.4, n: 46 } : { s: 0.21, w: 0.5, n: 34 }; // leaf size, width and density by kind
   const dark = shadeCol(pal[0], 0.55), deep = shadeCol(pal[0], 0.38), lite = mixPal([pal[2]], ['#f4f0a0'], 0.25)[0];
-  const vis = thin < 0.6 ? 1 - thin / 0.6 : 0;
+  const vis = thin < 0.6 ? 1 - thin / 0.6 : 0, gk = vis < 0.5 ? 0 : 0.72 + 0.28 * (vis - 0.5) / 0.5; // in spring the leafy mass grows out from the stems as solid domes, it never fades in like a ghost
   // contact shadow on the ground
   g.fillStyle = 'rgba(20,14,6,.28)'; g.beginPath(); g.ellipse(X(cx), Y(base), hw * 1.05 * P, 0.32 * P, 0, 0, TAU); g.fill();
   // the domes: a wide low row in front, a taller crown behind
@@ -176,20 +176,18 @@ function bushLeafy(g, b, X, Y, P, pal, thin, sea, sick, sK, r) {
     lobes.push([cx + (u - 0.5) * hw * 1.1, base - hh * (0.45 + m * 0.3) - rr * 0.35 + R(60 + i) * 0.3, rr, 0]); }
   lobes.push([cx, base - hh * 0.42, Math.min(hh * 0.5, hw * 0.62), -1], [cx - hw * 0.35, base - hh * 0.32, Math.min(hh * 0.42, hw * 0.5), -1], [cx + hw * 0.35, base - hh * 0.32, Math.min(hh * 0.42, hw * 0.5), -1]); // a solid core joins crown and front row
   lobes.sort((a, c) => a[3] - c[3] || a[1] - c[1]); // back crown first, then the front row
-  const lobePath = (L, k) => { g.beginPath(); g.ellipse(X(L[0]), Y(L[1]), L[2] * 1.15 * k * P, L[2] * k * P, 0, 0, TAU); };
+  const lobePath = (L, k) => { k *= gk; g.beginPath(); g.ellipse(X(L[0]), Y(L[1] + L[2] * (1 - gk) * 0.5), L[2] * 1.15 * k * P, L[2] * k * P, 0, 0, TAU); };
   if (vis > 0) {
-    g.globalAlpha = vis;
     // the whole mass in deep shade first, so gaps between domes read as depth
     g.fillStyle = deep; for (const L of lobes) { lobePath(L, 0.84); g.fill(); }
     for (const L of lobes) { const [lx, ly, lr] = L;
       const gr = g.createLinearGradient(0, Y(ly - lr), 0, Y(ly + lr)); gr.addColorStop(0, pal[1]); gr.addColorStop(0.55, pal[0]); gr.addColorStop(1, dark);
       g.fillStyle = gr; lobePath(L, 0.8); g.fill();
-      g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(X(lx), Y(ly + lr * 0.62), lr * 0.95 * P, lr * 0.34 * P, 0, 0, TAU); g.fill(); } // shade under each dome
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(X(lx), Y(ly + lr * 0.62), lr * 0.95 * gk * P, lr * 0.34 * gk * P, 0, 0, TAU); g.fill(); } // shade under each dome
     // dark hollows with twigs showing through
     g.strokeStyle = shadeCol(pal[0], 0.3); g.lineWidth = Math.max(1, P * 0.05);
-    for (let i = 0; i < 3 + hw; i++) { const L = lobes[Math.floor(R(80 + i) * lobes.length)], hx = L[0] + (R(90 + i) - 0.5) * L[2], hy = L[1] + R(100 + i) * L[2] * 0.4, hr = (0.07 + R(110 + i) * 0.08) * P;
+    if (gk > 0.7) for (let i = 0; i < 3 + hw; i++) { const L = lobes[Math.floor(R(80 + i) * lobes.length)], hx = L[0] + (R(90 + i) - 0.5) * L[2], hy = L[1] + R(100 + i) * L[2] * 0.4, hr = (0.07 + R(110 + i) * 0.08) * P;
       g.fillStyle = deep; g.beginPath(); g.ellipse(X(hx), Y(hy), hr * 1.3, hr, 0, 0, TAU); g.fill(); g.beginPath(); g.moveTo(X(hx) - hr, Y(hy) + hr * 0.6); g.lineTo(X(hx) + hr * 0.8, Y(hy) - hr * 0.5); g.stroke(); }
-    g.globalAlpha = 1;
   }
   // single leaves, dome by dome; light comes from above, so upper leaves are paler
   const det = Math.min(1, P / 14), leaf = (x, y, s, a, col) => { const ca = Math.cos(a), sa = Math.sin(a), l = s * P, w = l * lk.w * 0.5, bx = X(x), by = Y(y), tx = bx + ca * l, ty = by + sa * l;
@@ -203,10 +201,10 @@ function bushLeafy(g, b, X, Y, P, pal, thin, sea, sick, sK, r) {
       const tone = hv + (R(6000 + k) - 0.5) * 0.9, col = sick ? pal[tone > 0.2 ? 2 : tone > -0.4 ? 1 : 0] : tone > 0.55 ? lite : tone > 0.05 ? pal[2] : tone > -0.45 ? pal[1] : pal[0];
       const out = Math.atan2(py - ly, (px - lx) / 1.15), ang = out + (R(7000 + k) - 0.5) * 1.6 - (rd < 0.6 ? Math.PI * 0.5 : 0), s = lk.s * (0.75 + R(8000 + k) * 0.5);
       leaf(px - Math.cos(ang) * s * 0.4, py - Math.sin(ang) * s * 0.4, s, ang, col); } }
-  crownVolume(g, lobes.map(L => [X(L[0]), Y(L[1]), L[2] * 1.15 * P, L[2] * P]), lightCode(), 0.7);
+  if (gk > 0) crownVolume(g, lobes.map(L => [X(L[0]), Y(L[1]), L[2] * 1.15 * gk * P, L[2] * gk * P]), lightCode(), 0.7 * gk);
   // snow resting on the top of each dome
   if (sK > 0.3 && vis > 0) { g.fillStyle = 'rgba(246,249,255,.92)'; for (const L of lobes) { g.beginPath(); g.ellipse(X(L[0]), Y(L[1] - L[2] * 0.72), L[2] * 0.85 * P, L[2] * 0.26 * sK * P, 0, Math.PI, 0); g.fill(); } }
-  if (b.grow <= 0.6) return;
+  if (b.grow <= 0.6 || thin > 0.45) return; // flowers and fruit need leaves to hang among
   // spots on the outer, sunnier part of the bush
   const spot = (n2, f) => { for (let i = 0; i < n2; i++) { const L = lobes[Math.floor(R(9000 + i) * lobes.length)], a = -Math.PI * (0.1 + R(9100 + i) * 0.8) + (R(9150 + i) < 0.3 ? Math.PI * 0.9 : 0), rd = 0.35 + R(9200 + i) * 0.55;
     f(L[0] + Math.cos(a) * rd * L[2] * 1.1, L[1] + Math.sin(a) * rd * L[2], i); } };

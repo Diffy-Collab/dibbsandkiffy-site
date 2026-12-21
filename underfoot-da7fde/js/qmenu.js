@@ -31,8 +31,8 @@ function qmItems(x, y, wx, wy) {
   }
   const builds = Object.entries(BUILDS).filter(([b, B]) => b !== 'rm' && (!B[1] || hasTech(B[1])) && buildOK(b));
   if (builds.length && uiOK('build')) out.push(['Build here', builds.map(([b, B]) => [B[0], () => qmDo('build', () => { if (buildTap()) buildTapAt(x, y); else applyBuild(x, y, false); }, { build: b })])]);
-  if (!uiOK('flag')) {} else if (S.flag && dist(S.flag.x, S.flag.y, x, y) < 2) out.push(['Remove the rally flag', () => { S.flag = null; toast('Rally flag removed. Soldiers return to guard the nest.'); qmClose(); }]);
-  else out.push(['Rally soldiers here', () => { S.flag = { x, y }; toast('Soldiers are marching to the rally flag.', 'good'); qmClose(); }]);
+  if (!uiOK('flag')) {} else if ((sqInit(), S.squads.some(s => s.flag && s.flag.on === undefined && dist(s.flag.x, s.flag.y, x, y) < 2))) out.push(['Remove the rally flag', () => { const o = S.sqSel; S.sqSel = 3; sqRemoveNear(x, y, null); S.sqSel = o; qmClose(); }]);
+  else out.push(['Rally ' + sqLabel(sqIds()).replace('All squads', 'all squads') + ' here', () => { plantFlag(x, y, null); qmClose(); }]);
   if (S.digs.has(k) || S.fills.has(k) || S.hw.has(k) || S.lift.has(k) || room) out.push(['Erase all marks here', () => qmDo('erase', () => applyOne(x, y))]);
   if (S.mode === 'sandbox') {
     const sp = [['flower', 'Flower'], ['carcass', 'Dead beetle'], ['seeds', 'Seeds'], ['aphids', 'Aphids'], ['caterpillar', 'Caterpillar'], ['butterfly', 'Butterfly'], ['worm', 'Earthworm'], ['spider', 'Spider'], ['ladybug', 'Ladybug'], ['centipede', 'Centipede'], ['antlion', 'Antlion'], ['raider', 'Red raiders'], ['water', 'Water'], ['rock', 'Rock']];

@@ -20,7 +20,7 @@ const BUILD_TIER = { pebble: 1, beacon: 1, awning: 2, gate: 3, chimney: 4, thatc
 const TECH_TIER = { highway: 2, wheel: 2, glow: 3, weaver: 3, tapper: 3, lift: 4, bricks: 4, beetle: 5, glowant: 5, chewer: 5, sat: 6, super: 8 };
 const tierOf = () => (S && S.mode === 'challenge') ? TIERS.length - 1 : (S.tier || 0);
 const roomOK = k => tierOf() >= (ROOM_TIER[k] ?? 0);
-const buildOK = k => tierOf() >= (BUILD_TIER[k] ?? 0);
+const buildOK = k => (k === 'leafnest' && S && S.sp && S.sp.m.leafnest) || tierOf() >= (BUILD_TIER[k] ?? 0); // weavers stitch leaf nests from the start
 const techTierOK = id => tierOf() >= (TECH_TIER[id] ?? 0);
 const traitSlots = () => 1 + (tierOf() >= 3) + (tierOf() >= 6) + (tierOf() >= 9);
 

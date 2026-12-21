@@ -444,12 +444,18 @@ function treeSprite(t, sea, P) {
       }
       g.fill();
     }
-    // buds and the first little leaves sitting on the twigs
+    // buds and the first little leaves sitting on the twigs (outside spring, a young tree's new branches get proper leaves instead)
+    const realSpring = sea === 0 && f < 1;
     if (spring) {
       const bk = young ? Math.min(1, f * 2) : clamp(f / 0.35, 0, 1), fade = young ? 1 - sstep(0.7, 1, t.grow) : 1 - sstep(0.7, 1, f);
       for (const b of t.skel) { if (b.d < 2) continue; const L = Math.hypot(b.x1 - b.x0, b.y1 - b.y0), n = Math.max(1, Math.round(L / 0.9));
         for (let i = 1; i <= n; i++) { const u = i / n, bx = b.x0 + (b.x1 - b.x0) * u, by = b.y0 + (b.y1 - b.y0) * u, h = hash(Math.floor(bx * 5), Math.floor(by * 5), 31);
           if (h > 0.35 + bk * 0.65) continue;
+          if (!realSpring) { // a growing tree's new branches carry the same leaves as its crown, in the season's colors, and lose them with it
+            if (f < 1 && hash(Math.floor(bx * 7), Math.floor(by * 7), 12) > f) continue;
+            const rr2 = (0.55 + h * 0.35) * (b.d >= 4 ? 1 : 0.85); g.globalAlpha = 0.55 + 0.45 * fade;
+            for (let L = 1; L < 4; L++) { if (L === 3 && h > 0.45) continue; g.fillStyle = pal[L]; g.beginPath(); leafClump(g, X(bx + (h - 0.5) * 0.3), Y(by - rr2 * 0.35 - (L - 1) * 0.08), rr2 * P * [1, 1, 0.85, 0.55][L], Math.floor(bx * 31 + by * 17 + L * 7), L === 3 ? 5 : 4); g.fill(); }
+            continue; }
           const rr = (0.14 + 0.42 * bk) * (0.7 + h * 0.6) * (b.d >= 4 ? 1.1 : 0.85);
           g.globalAlpha = 0.4 + 0.6 * fade; g.fillStyle = bk < 0.4 ? '#9fcf5a' : h < 0.5 ? '#5bb33c' : '#86d65e';
           g.beginPath(); g.ellipse(X(bx + (h - 0.5) * 0.3), Y(by - rr * 0.4), rr * P, rr * 0.7 * P, h * 3, 0, 7); g.fill();

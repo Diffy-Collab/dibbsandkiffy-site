@@ -48,6 +48,16 @@ function buildTools() {
   $('spawnpick').querySelectorAll('button').forEach(b => b.onclick = () => { spawnType = b.dataset.p; refreshTools(); });
   refreshTools();
 }
+// the Rally tool's squad picker: pick a squad (or all), then tap the map or an enemy
+function sqPickFill() {
+  const el = $('sqpick'); if (!el || !S || S.demo) return; sqInit();
+  const n = sqCounts(), st = i => { const f = S.squads[i].flag; if (!f) return 'Guarding the nest'; if (f.on !== undefined) return 'Hunting the ' + (f.name || 'enemy'); return 'At its rally flag'; };
+  const card = (i, name, col, cnt, s) => `<button class="sqc ${S.sqSel === i ? 'on' : ''}" style="--sqc:${col}" data-sq="${i}"><b><span class="shield"></span>${name}</b><small>${cnt} soldier${cnt === 1 ? '' : 's'}</small><small>${s}</small></button>`;
+  const h = SQUADS.map((s, i) => card(i, s.n, s.c, n[i], st(i))).join('') + card(3, 'All squads', '#f6ecdc', n[0] + n[1] + n[2], S.squads.some(q => q.flag) ? 'Flags out' : 'Everyone together')
+    + `<div class="sqrow"><span>Tap the map or an enemy to send the picked squad. Tap its flag to call it back. Move one soldier from its info panel.</span><button data-bal="1">Even out</button></div>`;
+  if (el._h !== h) { el._h = h; el.innerHTML = h; el.querySelectorAll('[data-sq]').forEach(b => b.onclick = () => { S.sqSel = +b.dataset.sq; sqPickFill(); }); el.querySelector('[data-bal]').onclick = () => sqBalance(); }
+}
+setInterval(() => { try { if (typeof tool !== 'undefined' && tool === 'flag' && $('sqpick') && !$('sqpick').classList.contains('hidden')) sqPickFill(); } catch (e) { } }, 800);
 function fillBuildPick() {
   const bpHTML = buildPickHTML(); if ($('buildpick')._h !== bpHTML) { $('buildpick')._h = bpHTML; $('buildpick').innerHTML = bpHTML; }
   $('buildpick').querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -92,7 +102,7 @@ const TOOL_HINT = {
   dig: 'Dig: drag over soil to mark tunnels. Workers dig them out and carry the soil away.',
   fill: 'Wall: drag over open space (tunnels, water or air above ground) and workers pack soil into it. Walls seal off tunnels, slow floods, keep raiders out, and brace soaked ceilings so they don\'t cave in.',
   room: 'Rooms: pick a room type, then drag over dug-out space. Ants use each room for its job.',
-  flag: 'Rally: tap a spot and your soldiers march there to guard it, or tap an enemy to plant the flag on it and send them all after it. Your soldiers glow while this tool is picked.',
+  flag: 'Rally: your soldiers are split into Red, Blue and Gold squads. Pick a squad, then tap a spot to guard or an enemy to hunt. Each squad keeps its own flag, so you can hold two places at once.',
   erase: 'Erase: drag to cancel marked digs, walls and rooms.',
 };
 // small pictures of each stored item, so the counters at the top match what you see in the rooms
@@ -109,7 +119,7 @@ function refreshTools() {
     b.classList.toggle('on', b.dataset.t === tool || (b.dataset.t === 'brush' && brush > 1));
     if (b.dataset.t === 'brush') b.querySelector('span').textContent = 'Brush ' + brush;
   });
-  $('roompick').classList.toggle('hidden', tool !== 'room');
+  $('roompick').classList.toggle('hidden', tool !== 'room'); if ($('sqpick')) { $('sqpick').classList.toggle('hidden', tool !== 'flag'); if (tool === 'flag') sqPickFill(); }
   if (typeof hideCardTip === 'function' && !['room', 'spawn', 'build'].includes(tool)) hideCardTip();
   $('spawnpick').classList.toggle('hidden', tool !== 'spawn');
   if (typeof fillMenuArt === 'function') requestAnimationFrame(() => { for (const id of ['roompick', 'spawnpick', 'buildpick']) fillMenuArt($(id)); });
@@ -227,6 +237,7 @@ function inspect(o, refresh) {
       h += `<div class="row"><span>Job</span><b>${({ forage: 'Forager', dig: 'Digger', nurse: 'Nurse', haul: 'Hauler' })[o.job]}${o.lock ? ' (locked)' : ''}</b></div>`;
       h += `<div class="jobpick">${Object.keys(JOBNAME).map(j => `<button class="${o.lock && o.job === j ? 'on' : ''}" onclick="setAntJob(${o.id},'${j}')">${JOBNAME[j]}</button>`).join('')}<button class="${o.lock ? '' : 'on'}" onclick="setAntJob(${o.id},'auto')">Auto</button></div>`;
     }
+    if ((o.caste === 'soldier' || o.caste === 'major') && !o.enemy && typeof SQUADS !== 'undefined') { const q = sqOf(o); h += `<div class="row"><span>Squad</span><b style="color:${SQUADS[q].c}">${SQUADS[q].n}${typeof sqLeader === 'function' && sqLeader(q) === o ? ' ★ leader' : ''}</b></div>${typeof antLvl === 'function' ? `<div class="row"><span>Combat level</span><b>${antLvl(o)}</b></div>${(o.arts || []).length ? `<div style="font-size:12.5px;margin:2px 0 4px">Arts: ${(o.arts).map(k => ARTS[k] ? ARTS[k].n : k).join(', ')}</div>` : ''}` : ''}<div class="sqpick-ins">${S.squads.map((s0, j) => `<button class="${j === q ? 'on' : ''}" style="--sqc:${SQUADS[j].c}" onclick="sqMove(${o.id},${j})"><i></i>${SQUADS[j].n.split(' ')[0]}</button>`).join('')}</div>`; }
     if (CASTES[o.caste]) h += `<div style="font-size:13px">${({ tapper: 'Taps big tree roots for sap and brings it home as sugar. Needs tunnels beside roots.', weaver: 'Braces damp tunnels with silk. Helps haul when there is nothing to brace.', glow: 'Lights up the tunnels. Ants near it move faster.', chewer: 'Chews through rock you mark with Dig. Digs soil fast too.' })[o.caste]}</div>`;
     h += `<div class="row"><span>Age</span><b>${o.age.toFixed(1)} days${o.life < 1e8 ? ' of about ' + Math.round(o.life) : ''}</b></div>`;
     h += `Hunger${bar(o.hunger, o.hunger > 35 ? '#ffc53d' : '#ff5b5b', o.hunger, 100)}Health${bar(o.hp / o.maxHp * 100, '#5cc94a', o.hp, o.maxHp)}`;

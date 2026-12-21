@@ -193,7 +193,7 @@ function serialize() {
     ants: S.ants.filter(a => !a.flying).map(a => strip(a, ['path', 'next', 'act', 'target', 'hurtBy', 'cb', 'pi'])),
     brood: S.brood.map(b => ({ ...b, carried: null, feeder: 0 })),
     ents: S.ents.filter(e => !e.dead).map(e => strip(e, ['def', 'path', 'lastHit', 'back', 'pi'])),
-    items: [...S.items], rooms: [...S.rooms], digs: [...S.digs], fills: [...S.fills], mounds: S.mounds, flag: S.flag,
+    items: [...S.items], rooms: [...S.rooms], digs: [...S.digs], fills: [...S.fills], mounds: S.mounds, flag: null, squads: S.squads, sqSel: S.sqSel, sqV2: S.sqV2,
     rain: S.rain, colony: S.colony, stats: S.stats, facts: [...S.facts], rival: S.rival, nextRaid: S.nextRaid, raidEvery: S.raidEvery,
     chapter: S.chapter, chBase: S.chBase, chDone: S.chDone, firstFood: S.firstFood, warned: S.warned, cam: { x: cam.x, y: cam.y, z: cam.z },
     wet: [...S.wet].map(([k, w]) => [k, Math.round(w * 100) / 100]), hw: [...S.hw], lift: [...S.lift], silk: [...S.silk], chews: [...S.chews],
@@ -216,7 +216,7 @@ function restore(d) {
   S.ants = d.ants.map(a => ({ ...a, path: null, pi: 0, next: null, act: null, target: null, hurtBy: null, cb: null, think: R() }));
   S.brood = d.brood; S.ents = d.ents.map(e => e.kind in CDEF ? { ...e, def: CDEF[e.kind], path: null } : e);
   S.items = new Map(d.items); S.rooms = new Map(d.rooms); S.digs = new Set(d.digs); S.fills = new Set(d.fills);
-  S.mounds = d.mounds || {}; S.flag = d.flag; S.rain = d.rain; S.colony = d.colony; S.stats = d.stats; S.facts = new Set(d.facts);
+  S.mounds = d.mounds || {}; S.flag = d.flag; S.squads = d.squads || null; S.sqSel = d.sqSel; S.sqV2 = d.sqV2; sqInit(); S.rain = d.rain; S.colony = d.colony; S.stats = d.stats; S.facts = new Set(d.facts);
   S.rival = d.rival || []; S.nextRaid = d.nextRaid; S.raidEvery = d.raidEvery; S.chapter = d.chapter; S.chBase = d.chBase; S.chDone = d.chDone || [];
   S.firstFood = d.firstFood; S.warned = d.warned; S.newFacts = 0; S.parts = [];
   S.wet = new Map(d.wet || []); S.hw = new Set(d.hw || []); S.lift = new Set(d.lift || []); S.silk = new Set(d.silk || []); S.chews = new Set(d.chews || []);

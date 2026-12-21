@@ -521,18 +521,27 @@ function drawBrushPreview() {
 // and soldiers off screen show as arrows at the edge
 function drawSoldierMarks() {
   const z = cam.z, pu = 0.5 + 0.5 * Math.sin(performance.now() / 220), sol = S.ants.filter(a => !a.dead && (a.caste === 'soldier' || a.caste === 'major'));
-  const fl = S.flag ? (S.flag.on !== undefined ? S.ents.find(e => e.id === S.flag.on && !e.dead) : null) : null, fx = S.flag ? (fl ? (fl._sx ?? wsx(fl.px + 0.5)) : wsx(S.flag.x + 0.5)) : 0, fy = S.flag ? (fl ? (fl._sy ?? wsy(fl.py + 0.5)) : wsy(S.flag.y + 0.5)) : 0;
+  sqInit(); const sel = sqIds(), fpos = S.squads.map(sq => { const f = sq.flag; if (!f) return null; const fl = f.on !== undefined ? S.ents.find(e => e.id === f.on && !e.dead) : null; return fl ? [fl._sx ?? wsx(fl.px + 0.5), fl._sy ?? wsy(fl.py + 0.5)] : [wsx(f.x + 0.5), wsy(f.y + 0.5)]; });
   ctx.save(); const off = { l: 0, r: 0, t: 0, b: 0 };
   for (const a of sol) {
     const x = wsx(a.px + 0.5), y = wsy(a.py + 0.5);
     if (x < -10 || x > CW + 10 || y < -10 || y > CHh + 10) { if (x < 0) off.l++; else if (x > CW) off.r++; else if (y < 0) off.t++; else off.b++; continue; }
-    const going = S.flag && /rally|marked/i.test(a.goal || '');
-    if (going) { ctx.strokeStyle = 'rgba(255,120,110,.45)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(fx, fy); ctx.stroke(); ctx.setLineDash([]); }
-    const r = Math.max(7, z * 0.75) * (a.caste === 'major' ? 1.4 : 1);
-    const gl = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 1.4); gl.addColorStop(0, `rgba(255,90,80,${(0.25 + pu * 0.2).toFixed(2)})`); gl.addColorStop(1, 'rgba(255,90,80,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, r * 1.4, 0, TAU); ctx.fill();
-    ctx.strokeStyle = `rgba(255,110,100,${(0.7 + pu * 0.3).toFixed(2)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
-    // a small shield above
-    const sx = x, sy = y - r - Math.max(6, z * 0.35), s = Math.max(4, z * 0.22); ctx.fillStyle = '#ff5b5b'; ctx.strokeStyle = '#2a0a06'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx - s, sy - s * 0.8); ctx.lineTo(sx + s, sy - s * 0.8); ctx.quadraticCurveTo(sx + s, sy + s * 0.6, sx, sy + s); ctx.quadraticCurveTo(sx - s, sy + s * 0.6, sx - s, sy - s * 0.8); ctx.fill(); ctx.stroke();
+    const sq = sqOf(a), SC = SQUADS[sq], mine = sel.includes(sq), fp = fpos[sq], going = fp && /rally|marked/i.test(a.goal || ''), fx = fp ? fp[0] : 0, fy = fp ? fp[1] : 0;
+    ctx.globalAlpha = mine ? 1 : 0.35;
+    if (going) { ctx.strokeStyle = `rgba(${SC.rgb},.5)`; ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(fx, fy); ctx.stroke(); ctx.setLineDash([]); }
+    const r = Math.max(7, z * 0.72) * (a.caste === 'major' ? 1.4 : 1), gy = y + r * 0.42, rx = r * 1.05, ry = r * 0.34, rot = performance.now() / 900;
+    // RTS-style selection: a flat ellipse on the ground under the soldier, drawn as four turning corner brackets
+    ctx.fillStyle = `rgba(${SC.rgb},.14)`; ctx.beginPath(); ctx.ellipse(x, gy, rx, ry, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; for (let q = 0; q < 4; q++) { const a0 = rot + q * Math.PI / 2; ctx.beginPath(); ctx.ellipse(x, gy, rx, ry, 0, a0, a0 + 0.75); ctx.stroke(); }
+    ctx.strokeStyle = `rgba(${SC.rgb},${(0.8 + pu * 0.2).toFixed(2)})`; ctx.lineWidth = 1.8; for (let q = 0; q < 4; q++) { const a0 = rot + q * Math.PI / 2; ctx.beginPath(); ctx.ellipse(x, gy, rx, ry, 0, a0, a0 + 0.75); ctx.stroke(); }
+    // a little squad pennant above, waving
+    const s = Math.max(4, z * 0.2), px = x - s * 0.3, top = y - r - s * 1.6 + Math.sin(performance.now() / 300 + a.id) * 1.2, wv = Math.sin(performance.now() / 160 + a.id);
+    ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = Math.max(1.2, s * 0.18); ctx.beginPath(); ctx.moveTo(px, top + s * 1.7); ctx.lineTo(px, top); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.moveTo(px, top - 0.5); ctx.quadraticCurveTo(px + s * 0.9, top + s * 0.1 + wv * s * 0.12, px + s * 1.8, top + s * 0.45 + wv * s * 0.2); ctx.quadraticCurveTo(px + s * 0.9, top + s * 0.75 + wv * s * 0.12, px, top + s * 1.0 + 0.5); ctx.fill();
+    ctx.fillStyle = SC.c; ctx.beginPath(); ctx.moveTo(px, top); ctx.quadraticCurveTo(px + s * 0.9, top + s * 0.1 + wv * s * 0.12, px + s * 1.7, top + s * 0.45 + wv * s * 0.2); ctx.quadraticCurveTo(px + s * 0.9, top + s * 0.72 + wv * s * 0.12, px, top + s * 0.95); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(px, top); ctx.quadraticCurveTo(px + s * 0.8, top + s * 0.1 + wv * s * 0.12, px + s * 1.5, top + s * 0.4 + wv * s * 0.2); ctx.lineTo(px, top + s * 0.3); ctx.fill();
+    ctx.fillStyle = '#f2c26a'; ctx.beginPath(); ctx.arc(px, top, Math.max(1.2, s * 0.16), 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1;
   }
   // arrows at the screen edge for soldiers out of view
   const arrow = (x, y, ang, n) => { ctx.save(); ctx.translate(x, y); ctx.fillStyle = 'rgba(20,13,8,.85)'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.fill(); ctx.strokeStyle = '#ff6b5b'; ctx.lineWidth = 2; ctx.stroke(); ctx.rotate(ang); ctx.fillStyle = '#ff6b5b'; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(2, -6); ctx.lineTo(2, 6); ctx.fill(); ctx.restore(); ctx.fillStyle = '#ffd5cf'; ctx.font = '800 11px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n, x - Math.cos(ang) * 4, y - Math.sin(ang) * 4); };
@@ -543,11 +552,11 @@ function drawSoldierMarks() {
 function drawFlagPreview() {
   const z = cam.z, w = worldAt(hoverPt.x, hoverPt.y), c = typeof creatureAtPoint === 'function' ? creatureAtPoint(w.x, w.y) : null;
   ctx.save();
-  if (c) { const cx = c._sx ?? wsx(c.px + 0.5), cy = c._sy ?? wsy(c.py + 0.5), rr = (c._sr || z * (0.6 + csz(c) * 0.4)) * 1.2, on = S.flag && S.flag.on === c.id;
-    ctx.strokeStyle = 'rgba(255,61,90,.9)'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  if (c) { const cx = c._sx ?? wsx(c.px + 0.5), cy = c._sy ?? wsy(c.py + 0.5), rr = (c._sr || z * (0.6 + csz(c) * 0.4)) * 1.2, on = (sqInit(), sqIds().some(j => S.squads[j].flag && S.squads[j].flag.on === c.id));
+    ctx.strokeStyle = `rgba(${(SQUADS[S.sqSel] || SQUADS[0]).rgb},.9)`; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     const txt = on ? 'Take the flag off the ' + c.def.name.toLowerCase() : (c.def.hostile ? 'Attack the ' : 'Hunt the ') + c.def.name.toLowerCase();
-    ctx.font = '700 12px Nunito, sans-serif'; const tw = ctx.measureText(txt).width + 16; ctx.fillStyle = 'rgba(20,13,8,.88)'; ctx.beginPath(); ctx.roundRect(cx - tw / 2, cy - rr - 30, tw, 22, 8); ctx.fill(); ctx.strokeStyle = 'rgba(255,61,90,.8)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#ffd5cf'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, cx, cy - rr - 18.5); }
-  else { const x = Math.floor(w.x), y = Math.floor(w.y), fx = wsx(x + 0.5), fy = wsy(y + 1); ctx.globalAlpha = 0.5; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - z * 2); ctx.stroke(); ctx.fillStyle = '#ff3d5a'; ctx.beginPath(); ctx.moveTo(fx, fy - z * 2); ctx.lineTo(fx + z * 1.1, fy - z * 1.6); ctx.lineTo(fx, fy - z * 1.2); ctx.fill(); }
+    ctx.font = '700 12px Nunito, sans-serif'; const tw = ctx.measureText(txt).width + 16; ctx.fillStyle = 'rgba(20,13,8,.88)'; ctx.beginPath(); ctx.roundRect(cx - tw / 2, cy - rr - 30, tw, 22, 8); ctx.fill(); ctx.strokeStyle = `rgba(${(SQUADS[S.sqSel] || SQUADS[0]).rgb},.8)`; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#ffd5cf'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, cx, cy - rr - 18.5); }
+  else { const x = Math.floor(w.x), y = Math.floor(w.y), fx = wsx(x + 0.5), fy = wsy(y + 1); ctx.globalAlpha = 0.5; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - z * 2); ctx.stroke(); ctx.fillStyle = (SQUADS[S.sqSel] || SQUADS[0]).c; ctx.beginPath(); ctx.moveTo(fx, fy - z * 2); ctx.lineTo(fx + z * 1.1, fy - z * 1.6); ctx.lineTo(fx, fy - z * 1.2); ctx.fill(); }
   ctx.restore();
 }
 // Build tool: a ghost of the building where it will actually go (chimneys and dew collectors snap to the ground),

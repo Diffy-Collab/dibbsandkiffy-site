@@ -7,7 +7,7 @@ const keys = new Set();
 function frame(now) {
   const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
   if (S && !S.paused && !S.over) {
-    acc += dt * S.speed; let n = 0;
+    acc += dt * S.speed * (S.x50 && S.x50.slow ? 0.6 : 1); let n = 0;
     while (acc >= STEP && n < 16) { simStep(STEP); acc -= STEP; n++; }
     if (S.demo && tod() > 0.5) S.t -= DAY * 0.4;
     if (n >= 16) acc = 0;
@@ -79,9 +79,7 @@ function dirtyTile(x, y) { markTile(x, y); }
 function tapTool(x, y) {
   if (tool === 'flag') {
     const cre = creatureAtPoint(x + 0.5, y + 0.5);
-    if (S.flag && !cre && dist(S.flag.x, S.flag.y, x, y) < 2) { S.flag = null; toast('Rally flag removed. Soldiers return to guard the nest.'); }
-    else if (cre && S.flag && S.flag.on === cre.id) { S.flag = null; toast('Flag taken off the ' + cre.def.name.toLowerCase() + '. Soldiers return to guard the nest.'); }
-    else plantFlag(x, y, cre);
+    if (!sqRemoveNear(x, y, cre)) plantFlag(x, y, cre);
   } else if (tool === 'build') { buildTapAt(x, y);
   } else if (tool === 'spawn') {
     const t = getT(x, y);

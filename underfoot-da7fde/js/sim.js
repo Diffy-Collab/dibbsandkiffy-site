@@ -194,7 +194,7 @@ function updateAnts(dt) {
     if (a.target) {
       const c = a.target;
       if (c.dead || c.hp <= 0) a.target = null;
-      else if (dist(a.px, a.py, c.px, c.py) < 1.1 + 0.5 * csz(c)) { c.hp -= a.atk * dt * skillMul(a, 'fight'); c.lastHit = a; if (c.hp <= 0) creatureDie(c, a); }
+      else if (dist(a.px, a.py, c.px, c.py) < 1.1 + 0.5 * csz(c)) { c.hp -= a.atk * dt * skillMul(a, 'fight') * (typeof sqPower === 'function' ? sqPower(a) : 1); c.lastHit = a; if (c.hp <= 0) creatureDie(c, a); }
     }
     if (antBusy(a)) continue; // falling or dazed
     if (a.act) { if (a.act.dig && R() < dt * 7) emitCrumbs(a.act.dig[0] + (a.x - a.act.dig[0]) * 0.4, a.act.dig[1] + (a.y - a.act.dig[1]) * 0.4, 1, crumbCol(a.act.dig[0], a.act.dig[1])); a.act.t -= dt * (winter() && !(typeof upgOn === 'function' && upgOn('fat')) ? 0.6 : 1); if (a.act.t <= 0) { const f = a.act.f; a.act = null; if (f) f(); } continue; }
@@ -210,7 +210,7 @@ function updateAnts(dt) {
 function stepMove(a, dt) {
   const k = a.path[a.pi], tx = KX(k), ty = KY(k);
   if (!walk(tx, ty, a.raft) && !(a.wings && a.flying)) { a.path = null; a.next = null; a.think = 0; return; }
-  let sp = a.spd * (winter() ? ((typeof upgOn === 'function' && upgOn('fat')) ? 0.92 : 0.55) : 1) * (isNight() ? (typeof upgNightSpeed === 'function' ? upgNightSpeed(a) : 0.85) : 1) * (a.carry && (typeof upgOn === 'function' && upgOn('trap')) ? 0.5 : 1);
+  let sp = a.spd * (winter() ? ((typeof upgOn === 'function' && upgOn('fat')) ? 0.92 : 0.55) : 1) * (isNight() ? (typeof upgNightSpeed === 'function' ? upgNightSpeed(a) : 0.85) : 1) * (a.carry && (typeof upgOn === 'function' && upgOn('trap')) ? 0.5 : 1) * (a.jam && !(S.hw && S.hw.has(K(a.x, a.y))) ? 0.6 : 1) * (a.caste === 'worker' && S.dietK ? S.dietK : 1);
   const ph = S.pher.get(K(a.x, a.y)); if (ph > 0.2) sp *= (typeof upgOn === 'function' && upgOn('scent')) ? 1.6 : 1.35;
   if (a.carry === 'c' || a.carry === 'p') sp *= 0.85;
   if (S.pebbles.size && S.pebbles.has(k)) sp *= 0.6;
@@ -479,26 +479,55 @@ function creatureAtPoint(tx, ty) {
   for (const c of S.ents) { if (!flagWorthy(c)) continue; const dd = typeof drawnDist === 'function' ? drawnDist(c, tx, ty) : null, d0 = dist(tx, ty, c.px + 0.5, c.py + 0.5) - (csz(c) - 1) * 0.45, d = dd !== null ? Math.min(dd, d0) : d0; if (d < bd) { bd = d; best = c; } }
   return bd < 1.1 ? best : null;
 }
-function flagTarget() {
-  const f = S.flag; if (!f || f.on === undefined) return null;
+// ---------- squads: soldiers split into squads (3 to start, up to 8), each with its own rally flag ----------
+const SQUADS = [{ n: 'Red squad', c: '#e8453a', rgb: '232,69,58' }, { n: 'Blue squad', c: '#3d8ef0', rgb: '61,142,240' }, { n: 'Gold squad', c: '#f2b630', rgb: '242,182,48' }, { n: 'Green squad', c: '#4fbf5a', rgb: '79,191,90' },
+  { n: 'Purple squad', c: '#a66be0', rgb: '166,107,224' }, { n: 'Teal squad', c: '#2fb8b0', rgb: '47,184,176' }, { n: 'Orange squad', c: '#f2803a', rgb: '242,128,58' }, { n: 'White squad', c: '#e8e4dc', rgb: '232,228,220' }];
+const SQ_ALL = 99, SQ_MAX = 8;
+const newSquad = () => ({ flag: null, xp: 0, morale: 60, wins: 0, kills: 0, losses: 0, arts: [], stance: 'attack' });
+function sqInit() {
+  if (!S.squads) S.squads = [{ flag: S.flag || null }, { flag: null }, { flag: null }];
+  for (const q of S.squads) for (const [k, v] of Object.entries(newSquad())) if (q[k] === undefined) q[k] = Array.isArray(v) ? [] : v;
+  if (!S.sqV2) { S.sqV2 = 1; if (S.sqSel === 3) S.sqSel = SQ_ALL; }
+  if (S.sqSel === undefined || (S.sqSel !== SQ_ALL && !S.squads[S.sqSel])) S.sqSel = 0; S.flag = null;
+}
+const fighters = () => S.ants.filter(a => !a.dead && (a.caste === 'soldier' || a.caste === 'major'));
+function sqCounts() { sqInit(); const n = S.squads.map(() => 0); for (const o of fighters()) if (o.sq >= 0 && o.sq < n.length) n[o.sq]++; return n; }
+function sqOf(a) { sqInit(); if (!(a.sq >= 0 && a.sq < S.squads.length)) { const n = sqCounts(); a.sq = n.indexOf(Math.min(...n)); } return a.sq; } // new soldiers join the smallest squad
+function sqFlag(i) { sqInit(); return S.squads[i] ? S.squads[i].flag : null; }
+function sqIds(i = S.sqSel) { sqInit(); return i === SQ_ALL ? S.squads.map((q, j) => j) : [i]; }
+function sqLabel(ids) { return ids.length > 1 && ids.length === S.squads.length ? 'All squads' : SQUADS[ids[0]].n; }
+function flagTarget(i = 0) {
+  const f = sqFlag(i); if (!f || f.on === undefined) return null;
   const c = S.ents.find(e => e.id === f.on);
-  if (!flagWorthy(c)) { const nm = f.name || 'enemy'; S.flag = null; if (S.mode && !S.demo) toast(c && c.dead ? 'The ' + nm + ' is beaten! Soldiers return to guard the nest.' : 'The ' + nm + ' got away. Soldiers return to guard the nest.', c && c.dead ? 'good' : ''); return null; }
+  if (!flagWorthy(c)) { const nm = f.name || 'enemy'; S.squads[i].flag = null; if (c && c.dead) { S.squads[i].wins++; S.squads[i].morale = Math.min(100, S.squads[i].morale + 12); }
+    if (S.mode && !S.demo) toast(SQUADS[i].n + ': ' + (c && c.dead ? 'the ' + nm + ' is beaten! Back to guarding the nest.' : 'the ' + nm + ' got away. Back to guarding the nest.'), c && c.dead ? 'good' : ''); return null; }
   f.x = c.x; f.y = c.y; return c;
 }
-function plantFlag(x, y, c) {
-  if (c) { S.flag = { x: c.x, y: c.y, on: c.id, name: c.def.name.toLowerCase() }; toast('Flag planted on the ' + c.def.name.toLowerCase() + '. Soldiers are going after it!', 'good', undefined, c); }
-  else { S.flag = { x, y }; toast('Soldiers are marching to the rally flag.', 'good'); }
+function plantFlag(x, y, c, i = S.sqSel) {
+  sqInit(); const ids = sqIds(i), who = sqLabel(ids), n = sqCounts(), cnt = ids.reduce((s, j) => s + n[j], 0);
+  for (const j of ids) S.squads[j].flag = c ? { x: c.x, y: c.y, on: c.id, name: c.def.name.toLowerCase() } : { x, y };
+  const none = cnt ? '' : ' (it has no soldiers yet)';
+  if (c) toast(who + ' flag planted on the ' + c.def.name.toLowerCase() + '. Going after it!' + none, 'good', undefined, c);
+  else toast(who + ' is marching to its rally flag.' + none, 'good');
 }
+function sqRemoveNear(x, y, cre) { // tapping a flag (or the marked animal) takes it down
+  sqInit(); const ids = sqIds(), hit = ids.filter(j => { const f = S.squads[j].flag; return f && (cre ? f.on === cre.id : (f.on === undefined && dist(f.x, f.y, x, y) < 2)); });
+  for (const j of hit) S.squads[j].flag = null; if (hit.length) toast(sqLabel(hit) + ': flag removed. Back to guarding the nest.'); return hit.length > 0;
+}
+function sqMove(id, j) { const a = S.ants.find(o => o.id === id); if (!a) return; a.sq = j; a.path = null; if (typeof inspect === 'function') inspect(a, true); if (typeof sqPickFill === 'function') sqPickFill(); }
+function sqBalance() { sqInit(); const f = fighters().sort((p, q) => (q.clvl || 1) - (p.clvl || 1) || p.id - q.id); f.forEach((a, i) => { a.sq = i % S.squads.length; a.path = null; }); toast('Soldiers split evenly across ' + S.squads.length + ' squads.', 'good'); if (typeof sqPickFill === 'function') sqPickFill(); }
+function sqAdd() { sqInit(); if (S.squads.length >= SQ_MAX) return toast('Eight squads is the most you can have.'); S.squads.push(newSquad()); S.sqSel = S.squads.length - 1; toast(SQUADS[S.sqSel].n + ' formed. Move soldiers into it from their info panel, or tap Even out.', 'good'); if (typeof sqPickFill === 'function') sqPickFill(); }
+function sqDisband(i) { sqInit(); if (S.squads.length <= 1) return; const nm = SQUADS[S.squads.length - 1].n; S.squads.splice(i, 1); for (const a of fighters()) { if (a.sq === i) a.sq = undefined; else if (a.sq > i) a.sq--; } for (const a of fighters()) sqOf(a); S.sqSel = 0; toast('Squad disbanded. Its soldiers joined the other squads.'); if (typeof sqPickFill === 'function') sqPickFill(); }
 // soldiers
 function soldierBrain(a) {
-  const mark = flagTarget(); if (mark && chase(a, mark, 'Attacking the marked ' + mark.def.name.toLowerCase())) return; // a flagged enemy comes first
+  const sq = sqOf(a), mark = flagTarget(sq); if (mark && chase(a, mark, 'Attacking the marked ' + mark.def.name.toLowerCase())) return; // a flagged enemy comes first
   if (mark && goTo(a, (x, y) => dist(x, y, mark.x, mark.y) < 3, null, 16000)) { a.goal = 'Hunting the marked ' + mark.def.name.toLowerCase(); return; }
   const c = nearestCreature(a.px, a.py, 16, c => !c.dead && (c.def.hostile || (c.kind === 'ladybug' && c.nearAphids) || (c.def.prey && c.kind !== 'termite' && (c.kind !== 'worm' || c.exposed))));
   if (c) { chase(a, c, 'Attacking ' + c.def.name.toLowerCase()); return; }
   const near = nearestCreature(S.home.x, S.home.y, 30, c => !c.dead && c.def.hostile);
   if (near && chase(a, near, 'Defending the nest')) return;
-  if (S.flag) {
-    const f = S.flag;
+  if (sqFlag(sq)) {
+    const f = sqFlag(sq);
     const fc = nearestCreature(f.x, f.y, 10, c => !c.dead && (c.def.hostile || (c.def.prey && (c.kind !== 'worm' || c.exposed))));
     if (fc && chase(a, fc, 'Fighting at the rally flag')) return;
     if (dist(a.x, a.y, f.x, f.y) > 4) { if (goTo(a, (x, y) => dist(x, y, f.x, f.y) < 3, null, 16000)) { a.goal = 'Marching to the rally flag'; return; } }
