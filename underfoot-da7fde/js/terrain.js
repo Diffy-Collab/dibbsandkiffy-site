@@ -469,7 +469,9 @@ function treeSprite(t, sea, P) {
     const AUT = t.vr === 'beech' ? ['#5a2410', '#8a4218', '#b8682a', '#d8964a'] : t.vr === 'aspen' || t.vr === 'willow' ? ['#8a6a10', '#c09a1a', '#ecc736', '#fae27a'] : t.sp === 'maple' ? ['#6e1410', '#a8241a', '#d8402c', '#f2783e'] : t.sp === 'birch' ? ['#7a5a10', '#b88e1a', '#e2bc36', '#f6dc78'] : ['#7a3212', '#b5531c', '#e08a2e', '#f6c04a'];
     const SUM = t.vr === 'beech' ? ['#2a6a2e', '#3f8f3a', '#5fb04a', '#9fd876'] : t.vr === 'aspen' ? ['#3a7a2c', '#58a03e', '#7ec458', '#bfe68a'] : t.vr === 'willow' ? ['#3e6e2a', '#5e9440', '#86b85a', '#c0dc8a'] : TREE_SP[t.sp] && TREE_SP[t.sp].jungle ? (t.sp === 'kapok' ? ['#123f1e', '#1f5f2a', '#2f7d34', '#5aa548'] : ['#0e3a1c', '#185a2a', '#257838', '#4e9e44']) : t.sp === 'birch' ? ['#33702a', '#4f9c3a', '#74c456', '#b0e486'] : sea === 0 && f < 1 ? ['#3d8a2c', '#5bb33c', '#86d65e', '#c2ef84'] : ['#1d5e2a', '#2f8f3d', '#45b04a', '#86d65e'];
     const akE = TREE_SP[t.sp] && TREE_SP[t.sp].ever ? 0 : ak;
-    const pal = stg === 'sick' && akE < 3 ? ['#5f6a24', '#8a9431', '#b3b94a', '#d9d987'] : mixPal(SUM, AUT, akE / 6); // green slides into autumn colors a little at a time
+    const akV = clamp(akE + (akE > 0 && akE < 6 ? (rnd(992) - 0.5) * 2.4 : 0), 0, 6); // some trees turn earlier than others
+    const tintC = rnd(990) < 0.45 ? '#d8e050' : rnd(990) < 0.75 ? '#1a5a52' : '#5a6a20', tintK = 0.05 + rnd(991) * 0.13; // each tree a slightly different green
+    const pal = (stg === 'sick' && akE < 3 ? ['#5f6a24', '#8a9431', '#b3b94a', '#d9d987'] : mixPal(SUM, AUT, akV / 6)).map(c => c[0] === '#' ? mixHex(c, tintC, tintK) : c); // green slides into autumn colors a little at a time
     const leaves = [];
     for (let y = y0; y < t.s; y++) for (let x = x0; x < x1; x++) if (treeTile(t, x, y) === T.LEAF) leaves.push([x + 0.5 + (hash(x, y, 9) - 0.5) * 0.7, y + 0.5 + (hash(x, y, 8) - 0.5) * 0.7, 0.9 + hash(x, y, 7) * 0.7]);
     // spring: leaves start as buds on the twigs and the foliage grows outward from the branches

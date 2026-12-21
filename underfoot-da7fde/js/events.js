@@ -13,7 +13,9 @@ x50fact('bughotel', 'Plants', 'Bug hotels', 'A bug hotel is a stack of hollow st
 // ---------- 13 + 19. storms with a weather radio ----------
 X50.ticks.push(() => {
   const X = x50(); if (!colonyReady(4)) return; const se = season();
-  if (!X.wx) { const opts = se === 0 ? ['flood', 'hail'] : se === 1 ? ['heat', 'hail', 'heat'] : se === 2 ? ['flood'] : []; if (opts.length) X.wx = { k: opts[Math.floor(R() * opts.length)], at: S.t + DAY * (3 + R() * 4), told: 0 }; }
+  const WXSEA = { heat: [1], hail: [0, 1], flood: [0, 2] }, left = 6 - ((S.t / DAY) % 6); // weather belongs to its season: no heat waves in the fall
+  if (X.wx && !X.wxOn && S.t >= X.wx.at && !WXSEA[X.wx.k].includes(se)) X.wx = null;
+  if (!X.wx && left > 2) { const opts = se === 0 ? ['flood', 'hail'] : se === 1 ? ['heat', 'hail', 'heat'] : se === 2 ? ['flood'] : []; if (opts.length) X.wx = { k: opts[Math.floor(R() * opts.length)], at: S.t + DAY * Math.min(3 + R() * 4, left - 0.8), told: 0 }; }
   const w = X.wx; if (!w) return;
   if (!w.told && w.at - S.t < DAY) { w.told = 1; toast('Weather radio: level ' + threatLv(w.k, w.at) + ' ' + WX[w.k][0].toLowerCase() + ' expected tomorrow. ' + WX[w.k][1], 'bad', 'weather'); unlock('weather'); }
   if (S.t >= w.at && !X.wxOn) { const LV = threatLv(w.k, w.at), LM = lvMul(LV); X.wxOn = { k: w.k, lv: LV, until: S.t + (w.k === 'heat' ? DAY : w.k === 'hail' ? DAY * 0.12 : DAY * 0.3) * LM }; X.wx = null;

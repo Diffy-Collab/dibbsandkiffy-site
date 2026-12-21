@@ -127,7 +127,7 @@ function forecast() {
 // ---------- the threat director: keeps threats apart so there is time to prepare ----------
 const rivalNear = () => S.rival && S.rival.find(r => r.alive && Math.abs(r.fx - S.home.x) < 260);
 const rivalOn = () => !S.cfg.peaceful && season() !== 3 && (S.mode !== 'campaign' || S.chapter >= 5);
-function threatGap() { return ({ relaxed: 4, normal: 3, hard: 2.2 })[S.cfg.diff] || 3; } // in-game days between threats
+function threatGap() { return ({ relaxed: 9, normal: 7, hard: 5 })[S.cfg.diff] || 7; } // in-game days between threats (a week on normal) // in-game days between threats
 function moveKey(kind, from, to) { const X = x50(), a = kind + '@' + Math.round(from * 100) / 100, b = kind + '@' + Math.round(to * 100) / 100; for (const m of [X.lv, X.sd]) if (m && m[a] !== undefined && m[b] === undefined) { m[b] = m[a]; delete m[a]; } }
 function spaceThreats() {
   const X = x50(); if (X.classMode || S.mode === 'challenge') return; const nW = workers().length, ba = typeof bossesAllowed === 'function' && bossesAllowed(), items = [];
@@ -144,8 +144,14 @@ function spaceThreats() {
   if (X.drAt != null) tItem('drought', () => X.drAt, v => X.drAt = v);
   if (!items.length) return;
   const gap = threatGap() * DAY, calm = 1.5 * DAY, busy = (X.inc || []).some(i => i.kind !== 'winter');
-  let cursor = Math.max((X.lastStartT ?? -1e9) + gap, (X.lastEndT ?? -1e9) + calm, busy ? S.t + calm : -1e9);
-  for (const it of items.sort((a, b) => (b.fixed || 0) - (a.fixed || 0) || a.t - b.t)) { if (!it.fixed && it.t < cursor) { it.set(cursor); it.t = cursor; } cursor = Math.max(cursor, it.t + gap); }
+  // winter counts as a threat too: nothing else lands close to the day it starts
+  if (lateOn()) { const y0 = Math.floor(S.day / 24) * 24, ws = (y0 + 18) * DAY; items.push({ kind: 'winter', t: S.t <= ws + gap ? ws : ws + 24 * DAY, fixed: 1 }); }
+  const start = Math.max((X.lastStartT ?? -1e9) + gap, (X.lastEndT ?? -1e9) + calm, busy ? S.t + calm : -1e9);
+  const taken = items.filter(i => i.fixed).map(i => i.t);
+  for (const it of items.filter(i => !i.fixed).sort((a, b) => a.t - b.t)) { // each one takes the first free slot at least a full gap from every other
+    let tt = Math.max(it.t, start), guard = 0;
+    while (guard++ < 40) { const hit = taken.find(o => Math.abs(o - tt) < gap); if (hit === undefined) break; tt = hit + gap; }
+    if (tt !== it.t) { it.set(tt); it.t = tt; } taken.push(it.t); }
 }
 
 // ---------- incidents and report cards ----------
@@ -297,10 +303,11 @@ function drawTrials(force) {
   const rdp = w => `<span class="rd">${[0, 1, 2].map(i => `<i style="background:${i <= w ? ['#e5533d', '#e8b45a', '#7bd389'][w] : ''}"></i>`).join('')} ${READY_W[w]}</span>`;
   const rows = [];
   for (const i of X.inc || []) rows.push(`<button class="trow now" data-k="now-${i.kind}"><div class="tl">${lvp(i.lv)} Now: level ${i.lv} ${esc(TH[i.kind].n)}</div><div class="ts"><span>Hold on!</span><span>Lost so far: ${i.lost}</span></div></button>`);
-  for (const f of forecast()) { if ((X.inc || []).some(i => i.kind === f.kind)) continue;
+  const WIN = scoutSees() ? 4 : 3; // only the next threat shows, and only once it is close
+  for (const f of (X.inc && X.inc.length ? [] : forecast().filter(f => f.days <= WIN).sort((a, b) => a.days - b.days).slice(0, 1))) { if ((X.inc || []).some(i => i.kind === f.kind)) continue;
     const key = f.kind + Math.round(f.lv), r = readiness(f.kind, f.lv), wob = hash(f.lv * 7 + f.kind.length, 3, 91) - 0.5, w = readyWord(r, wob), open = X.trOpen === f.kind;
     const side = scoutSees() && f.side ? (f.side < 0 ? ' · from the left' : ' · from the right') : '';
-    rows.push(`<button class="trow" data-k="${f.kind}"><div class="tl">${lvp(f.lv)} Level ${f.lv} ${esc(TH[f.kind].n)}</div><div class="ts"><span>${whenWord(f.days)}${side}</span>${rdp(w)}</div>${open || rows.length === 0 ? `<ul class="tips">${r.f.slice().sort((a, b) => b.w - a.w).map(x => `<li class="${x.v >= 0.7 ? 'ok' : ''}">${esc(x.t)}</li>`).join('')}</ul>` : ''}</button>`); }
+    rows.push(`<button class="trow" data-k="${f.kind}"><div class="tl">${lvp(f.lv)} ${f.kind === 'winter' ? `Level ${f.lv} winter ahead` : `Level ${f.lv} ${esc(TH[f.kind].n)}`}</div><div class="ts"><span>${f.kind === 'winter' ? (f.days < 1 ? 'winter starts tomorrow' : `winter starts in ${Math.ceil(f.days)} days`) : whenWord(f.days)}${side}</span>${rdp(w)}</div>${open || rows.length === 0 ? `<ul class="tips">${r.f.slice().sort((a, b) => b.w - a.w).map(x => `<li class="${x.v >= 0.7 ? 'ok' : ''}">${esc(x.t)}</li>`).join('')}</ul>` : ''}</button>`); }
   const gi = growthInfo(), gp = gi.cap === Infinity ? 1 : Math.min(1, gi.n / gi.cap);
   const grow = gi.cap === Infinity ? '' : `<div class="grow"><div style="display:flex;justify-content:space-between"><span>Ants and brood</span><b>${gi.n} / ${gi.cap}</b></div><div class="gbar ${gp >= 1 ? 'full' : ''}"><i style="width:${(gp * 100).toFixed(0)}%"></i></div><span style="color:var(--dim)">${gp >= 1 ? 'Full! ' : ''}Build ${esc(gi.need)} to grow past ${gi.cap}.${gi.locked ? ' It unlocks at your next colony tier.' : ''}</span></div>`;
   const pk = X.picks > 0 ? `<button class="btn pk">★ Choose a perk${X.picks > 1 ? ' (' + X.picks + ')' : ''}</button>` : '';

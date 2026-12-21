@@ -735,18 +735,25 @@ function drawEnts(tx0, tx1, ty0, ty1) {
   }
 }
 
+// stems and leaves vary plant to plant: four greens, two to four leaves of different lengths and angles
+const STEMPAL = [['#2f7a2c', '#4cab44', '#6cc55a', '#2f8a34'], ['#2a6a3a', '#3f9a5a', '#62b878', '#2a7a44'], ['#4a7a24', '#6aa83a', '#9ccc5a', '#4a8a2a'], ['#365e2a', '#5a8a3c', '#86b062', '#3a6a2c']];
+const flowerLeavesC = new Map();
+function flowerLeaves(id) { let L = flowerLeavesC.get(id); if (L) return L; const n = 2 + Math.floor(hash(id, 23, 1) * 3); L = []; for (let i = 0; i < n; i++) L.push([0.12 + (i + hash(id, 30 + i, 1) * 0.6) / n * 0.55, (i + Math.floor(hash(id, 24, 1) * 2)) % 2 ? 1 : -1, 0.65 + hash(id, 40 + i, 1) * 0.5, 0.35 + hash(id, 50 + i, 1) * 0.45]); if (flowerLeavesC.size > 4000) flowerLeavesC.clear(); flowerLeavesC.set(id, L); return L; }
 // daisy, tulip, bluebell, sunflower, poppy, clover, dandelion, lavender. Each head is painted once into a small picture and reused.
 const flowerSpr = new Map();
 function drawFlowerHead(ft, hx, hy, R, hue, e, full, z) {
-  const Rq = Math.max(6, Math.round(R / 4) * 4), key = ft + '|' + hue + '|' + Rq + '|' + (full ? 1 : 0) + '|' + (S.day % 24 < 6 ? 0 : 1);
+  const vv = Math.floor(hash(e.id, 25, 1) * 4); R *= 0.86 + hash(e.id, 26, 1) * 0.3;
+  const Rq = Math.max(6, Math.round(R / 4) * 4), key = ft + '|' + hue + '|' + Rq + '|' + (full ? 1 : 0) + '|' + (S.day % 24 < 6 ? 0 : 1) + '|' + vv;
   let sp = flowerSpr.get(key);
   if (!sp) {
     const sz = Math.ceil(Rq * 2.8 * DPR), cv = document.createElement('canvas'); cv.width = cv.height = sz;
-    const g = cv.getContext('2d'); g.scale(DPR, DPR); flowerArt(g, ft, Rq * 1.4, Rq * 1.4, Rq, hue, full, e.id);
+    const g = cv.getContext('2d'); g.scale(DPR, DPR);
+    if (vv) { const tmp = document.createElement('canvas'); tmp.width = tmp.height = sz; const g2 = tmp.getContext('2d'); g2.scale(DPR, DPR); flowerArt(g2, ft, Rq * 1.4, Rq * 1.4, Rq, hue, full, e.id * 0 + ft * 31 + vv * 977); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = ['none', 'hue-rotate(-16deg) saturate(1.1)', 'hue-rotate(14deg) brightness(1.06)', 'saturate(0.85) brightness(1.1)'][vv]; g.drawImage(tmp, 0, 0); g.filter = 'none'; }
+    else flowerArt(g, ft, Rq * 1.4, Rq * 1.4, Rq, hue, full, ft * 31);
     sp = { cv, s: Rq * 2.8 }; flowerSpr.set(key, sp); if (flowerSpr.size > 160) flowerSpr.delete(flowerSpr.keys().next().value);
   }
-  const k = R / Rq, wob = Math.sin(S.t * 0.6 + e.id) * 0.06;
-  ctx.save(); ctx.translate(hx, hy); ctx.rotate(wob); ctx.drawImage(sp.cv, -sp.s * k / 2, -sp.s * k / 2, sp.s * k, sp.s * k); ctx.restore();
+  const k = R / Rq, wob = Math.sin(S.t * 0.6 + e.id) * 0.06 + (hash(e.id, 27, 1) - 0.5) * 0.5;
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(wob); if (hash(e.id, 28, 1) < 0.5) ctx.scale(-1, 1); ctx.drawImage(sp.cv, -sp.s * k / 2, -sp.s * k / 2, sp.s * k, sp.s * k); ctx.restore();
 }
 function flowerArt(g, ft, x, y, R, hue, full, id) {
   const rnd = k => hash(id, k, 77), L = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
@@ -828,13 +835,14 @@ function drawFood(e, x, y, z) {
     const ftK = h > 3 ? flowerKind(e) : 0;
     ctx.lineCap = 'round';
     if (ftK === 33 || ftK === 35) plantStem(ftK, x, gy, hy, sway, z, e.id); else {
-    ctx.strokeStyle = '#2f7a2c'; ctx.lineWidth = sw * 1.25; ctx.beginPath(); ctx.moveTo(x, gy); ctx.quadraticCurveTo(mx, my, x + sway, hy); ctx.stroke();
-    ctx.strokeStyle = '#4cab44'; ctx.lineWidth = sw * 0.8; ctx.stroke();
+    const SP = STEMPAL[Math.floor(hash(e.id, 21, 1) * STEMPAL.length)];
+    ctx.strokeStyle = SP[0]; ctx.lineWidth = sw * 1.25; ctx.beginPath(); ctx.moveTo(x, gy); ctx.quadraticCurveTo(mx, my, x + sway, hy); ctx.stroke();
+    ctx.strokeStyle = SP[1]; ctx.lineWidth = sw * 0.8; ctx.stroke();
     ctx.strokeStyle = 'rgba(200,240,160,.5)'; ctx.lineWidth = Math.max(1, sw * 0.25); ctx.beginPath(); ctx.moveTo(x - sw * 0.2, gy); ctx.quadraticCurveTo(mx - sw * 0.2, my, x + sway - sw * 0.2, hy); ctx.stroke();
-    if (h > 3) for (const [f, s] of [[0.3, -1], [0.55, 1], [0.15, 1]]) {
-      const ly = gy + (hy - gy) * f, lx = x + sway * f * 0.5, len = z * (f === 0.15 ? 1 : 1.5), wd = z * 0.38;
-      ctx.save(); ctx.translate(lx, ly); ctx.rotate(s * -0.55 + (s < 0 ? Math.PI : 0));
-      const gr = ctx.createLinearGradient(0, -wd, 0, wd); gr.addColorStop(0, '#6cc55a'); gr.addColorStop(1, '#2f8a34'); ctx.fillStyle = gr;
+    if (h > 3) for (const [f, s, lk, la] of flowerLeaves(e.id)) {
+      const ly = gy + (hy - gy) * f, lx = x + sway * f * 0.5, len = z * 1.5 * lk, wd = z * 0.38 * (0.75 + hash(e.id, 22, 1) * 0.5);
+      ctx.save(); ctx.translate(lx, ly); ctx.rotate(s * -la + (s < 0 ? Math.PI : 0));
+      const gr = ctx.createLinearGradient(0, -wd, 0, wd); gr.addColorStop(0, SP[2]); gr.addColorStop(1, SP[3]); ctx.fillStyle = gr;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(len * 0.3, -wd, len * 0.75, -wd * 0.8, len, 0); ctx.bezierCurveTo(len * 0.75, wd * 0.7, len * 0.3, wd * 0.8, 0, 0); ctx.fill();
       ctx.strokeStyle = 'rgba(220,250,190,.6)'; ctx.lineWidth = Math.max(0.7, z * 0.04); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len * 0.92, 0);
       for (let k = 1; k < 4; k++) { const vx = len * k / 4.2; ctx.moveTo(vx, 0); ctx.lineTo(vx + len * 0.12, -wd * 0.45); ctx.moveTo(vx, 0); ctx.lineTo(vx + len * 0.12, wd * 0.4); } ctx.stroke();
@@ -842,7 +850,7 @@ function drawFood(e, x, y, z) {
     }
     // head: about four ants across; 38 kinds of flower, chosen by biome
     const R = h > 3 ? z * (ftK === 35 ? 1.1 : 1.5) : z * 0.38, hx = x + (ftK === 35 ? 0 : sway), ft = ftK, full = e.amt >= 1;
-    drawFlowerHead(ft, hx, ft === 35 ? Math.max(hy, gy - z * 2.75) : hy, R, hue, e, full, z);
+    drawFlowerHead(ft, hx, ft === 35 ? (typeof cactusTop === 'function' ? cactusTop(e.id, gy, hy, z) : Math.max(hy, gy - z * 2.75)) : hy, R, hue, e, full, z);
   } else if (k === 'carcass' && e.from && CDEF[e.from]) { drawDeadCreature(e, x, y, z);
   } else if (k === 'carcass') {
     // a dead beetle lying on its back, legs up: about four ants long, shrinking as it's eaten

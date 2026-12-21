@@ -150,7 +150,7 @@ function bushSprite(b, sea, P, stage) {
   if (bare) { if (sK > 0.3 && !dead) { g.strokeStyle = 'rgba(246,249,255,.9)'; g.lineWidth = Math.max(1, P * 0.1); for (const [tx, ty] of tips) { g.beginPath(); g.moveTo(X(tx - 0.3), Y(ty)); g.lineTo(X(tx + 0.3), Y(ty)); g.stroke(); } } return { cv, x0, y0, x1, y1 }; }
   // leafy clumps: colors by kind and season
   const AU = b.sp === 'hazel' ? ['#8a6a1a', '#b8902a', '#d8b444'] : ['#7a3a1a', '#a8542a', '#c87a3a'], SU = b.sp === 'thorn' ? ['#1f4a26', '#2f6534', '#477e46'] : b.sp === 'hazel' ? ['#3a7a2e', '#55993e', '#78b85a'] : ['#2a6a2e', '#418a3c', '#62a852'];
-  const pal = sick ? ['#6e6a2a', '#8f8a3a', '#b0a84e'] : mixPal(SU, AU, aK);
+  const tintC = r(77) < 0.4 ? '#d0d848' : r(77) < 0.7 ? '#1a5048' : '#6a5a20', pal = (sick ? ['#6e6a2a', '#8f8a3a', '#b0a84e'] : mixPal(SU, AU, clamp(aK + (aK > 0 && aK < 1 ? (r(78) - 0.5) * 0.4 : 0), 0, 1))).map(c => c[0] === '#' ? mixHex(c, tintC, 0.05 + r(79) * 0.12) : c); // every bush a slightly different shade
   const thin = bK; // leaves thin out as autumn ends and fill in again in spring
   const cy = b.s - b.hh * 0.55, nb = Math.round(14 + b.hw * b.hh * 1.6);
   bushLeafy(g, b, X, Y, P, pal, thin, sea, sick, sK, r);
