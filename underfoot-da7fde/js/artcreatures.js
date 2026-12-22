@@ -101,9 +101,10 @@ window.artJumper = function (c, z) {
 // ---------- chrysalis: jade green, ridged, with a gold band ----------
 window.artChrysalis = function (c, z) {
   const sp = BFLY_SP[bflySp(c)], age = clamp((S.t - (c.t0 || S.t)) / (DAY * BFLY.pupa), 0, 1), body = mixHex('#6fae3c', sp.a, age > 0.75 ? (age - 0.75) * 2.4 : 0), ow = Math.max(0.8, z * 0.015);
-  ctx.rotate(Math.sin(S.t * 1.3 + c.id) * 0.06); ctx.lineCap = 'round';
-  if (c.hang) { line([0, -z * 0.5, 0, -z * 0.38], Math.max(1, z * 0.025), '#2a1a10'); ctx.fillStyle = 'rgba(250,250,240,.9)'; ctx.beginPath(); ctx.ellipse(0, -z * 0.5, z * 0.05, z * 0.02, 0, 0, TAU); ctx.fill(); ctx.translate(0, -z * 0.08); }
-  else { line([-z * 0.05, z * 0.45, -z * 0.03, -z * 0.18], Math.max(1, z * 0.035), '#4e7a2a'); line([-z * 0.13, z * 0.03, z * 0.12, -z * 0.02], Math.max(1, z * 0.012), 'rgba(250,250,240,.85)'); ctx.translate(z * 0.05, 0); ctx.rotate(0.12); }
+  const sway = Math.sin(S.t * 1.3 + c.id) * 0.06; ctx.lineCap = 'round';
+  // the silk pad stays stuck to the branch; the chrysalis swings from it
+  if (c.hang) { ctx.fillStyle = 'rgba(250,250,240,.9)'; ctx.beginPath(); ctx.ellipse(0, -z * 0.5, z * 0.05, z * 0.02, 0, 0, TAU); ctx.fill(); ctx.translate(0, -z * 0.5); ctx.rotate(sway); ctx.translate(0, z * 0.5); line([0, -z * 0.5, 0, -z * 0.38], Math.max(1, z * 0.025), '#2a1a10'); ctx.translate(0, -z * 0.08); }
+  else { line([-z * 0.05, z * 0.45, -z * 0.03, -z * 0.18], Math.max(1, z * 0.035), '#4e7a2a'); line([-z * 0.13, z * 0.03, z * 0.12, -z * 0.02], Math.max(1, z * 0.012), 'rgba(250,250,240,.85)'); ctx.translate(z * 0.05, 0); ctx.rotate(0.12 + sway * 0.3); }
   // the case: a plump teardrop, widest at the shoulders, narrowing to the tail
   ctx.beginPath(); ctx.moveTo(0, -z * 0.36); ctx.bezierCurveTo(z * 0.17, -z * 0.32, z * 0.15, z * 0.1, z * 0.02, z * 0.3); ctx.quadraticCurveTo(0, z * 0.34, -z * 0.02, z * 0.3); ctx.bezierCurveTo(-z * 0.15, z * 0.1, -z * 0.17, -z * 0.32, 0, -z * 0.36); ctx.closePath();
   ctx.fillStyle = lg2(-z * 0.15, 0, z * 0.15, 0, [mixHex(body, '#ffffff', 0.35), body, mixHex(body, '#0a2a08', 0.5)]); ctx.fill(); ink(ow, 'rgba(20,50,10,.7)');

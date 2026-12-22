@@ -151,11 +151,11 @@ X50.draws.push((tx0, tx1, ty0, ty1) => {
     if (f.k === 'cry') { ctx.strokeStyle = `rgba(255,214,90,${k.toFixed(2)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(wsx(f.x + 0.5), wsy(f.y + 0.5), z * (0.5 + f.t * 2.5), 0, TAU); ctx.stroke(); }
     if (f.k === 'pit') { ctx.fillStyle = `rgba(200,160,110,${k.toFixed(2)})`; for (let i = 0; i < 8; i++) { const a = -Math.PI * (0.1 + i * 0.1); ctx.beginPath(); ctx.arc(wsx(f.x + 0.5) + Math.cos(a) * z * f.t * 1.6, wsy(f.y + 0.9) + Math.sin(a) * z * f.t * 1.4, z * 0.07, 0, TAU); ctx.fill(); } }
     ctx.restore(); } }
-  // shields, battle cry glow and falling-back crosses on soldiers
+  // shields, battle cry glow and falling-back leaf marks on soldiers
   if (S.squads && z >= 6) for (const a of S.ants) { if (a.dead || !isFighter(a) || !nearTile(a.x, a.y, tx0, tx1, ty0, ty1)) continue; const q = sqQ(sqOf(a)); if (!q) continue; const x = wsx(a.px + 0.5), y = wsy(a.py + 0.5);
     if (q.wallT > S.t) { ctx.strokeStyle = `rgba(140,200,255,${(0.5 + 0.2 * Math.sin(t * 5)).toFixed(2)})`; ctx.lineWidth = Math.max(1.2, z * 0.05); ctx.beginPath(); ctx.ellipse(x, y, z * 0.62, z * 0.48, 0, 0, TAU); ctx.stroke(); }
     if (q.cryT > S.t) { ctx.fillStyle = 'rgba(255,200,60,.18)'; ctx.beginPath(); ctx.arc(x, y, z * 0.6, 0, TAU); ctx.fill(); }
-    if (a.retreat) { const s = Math.max(3, z * 0.14), yy = y - z * 0.9; ctx.fillStyle = '#e8473a'; ctx.fillRect(x - s * 0.35, yy - s, s * 0.7, s * 2); ctx.fillRect(x - s, yy - s * 0.35, s * 2, s * 0.7); } }
+    if (a.retreat) { const s = Math.max(3, z * 0.14), yy = y - z * 0.9; ctx.beginPath(); ctx.moveTo(x - s * 1.2, yy); ctx.quadraticCurveTo(x, yy - s * 1.3, x + s * 1.2, yy); ctx.quadraticCurveTo(x, yy + s * 1.3, x - s * 1.2, yy); ctx.fillStyle = '#5fc04a'; ctx.fill(); ctx.strokeStyle = '#1e4a12'; ctx.lineWidth = Math.max(1, s * 0.2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - s, yy); ctx.lineTo(x + s, yy); ctx.stroke(); } } /* falling back to heal: a green leaf over the head */
   // patrol lines, while the Rally tool is picked
   if (typeof tool !== 'undefined' && tool === 'flag' && S.squads) S.squads.forEach((q, i) => { const P = q.duty && q.duty.k === 'pline' && q.duty.pts; if (!P || P.length < 2) return; const c = SQUADS[i];
     const x1 = wsx(P[0].x + 0.5), y1 = wsy(P[0].y + 0.5), x2 = wsx(P[1].x + 0.5), y2 = wsy(P[1].y + 0.5); ctx.save(); ctx.strokeStyle = `rgba(${c.rgb},.75)`; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -t * 20; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);

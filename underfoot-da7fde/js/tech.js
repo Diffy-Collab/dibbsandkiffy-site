@@ -4,7 +4,7 @@
 'use strict';
 const TECH = [
   { id: 'highway', br: 'Logistics', name: 'Ant highways', cost: 20, needs: [], real: true, fact: 'trunk', d: 'Paint fast trails with the Build tool. Ants on them move almost twice as fast.' },
-  { id: 'lift', br: 'Logistics', name: 'Silk lifts', cost: 45, needs: ['highway'], real: false, fact: 'lifts', d: 'Paint lifts up deep shafts. Ants ride up and down three times faster.' },
+  { id: 'lift', br: 'Logistics', name: 'Silk lifts', cost: 45, needs: ['highway'], real: false, fact: 'lifts', d: 'Paint lifts up deep shafts. Ants ride up and down three times faster. A lift on a highway tile uses the lift speed only (no stacking), and costs only the difference.' },
   { id: 'beetle', br: 'Logistics', name: 'Beetle carts', cost: 70, needs: ['highway'], real: false, fact: 'myrmecophile', d: 'Hire tame beetles in the Jobs screen. They haul big loads of food from far away into your larder.' },
   { id: 'wheel', br: 'Engineering', name: 'Water wheel and mill', cost: 30, needs: [], real: false, fact: 'wheel', d: 'Build wheels that spin in water or rain. They pump floods away and grind seeds into sugar.' },
   { id: 'bricks', br: 'Engineering', name: 'Mud bricks', cost: 40, needs: ['wheel'], real: true, fact: 'pellets', d: 'Walls go up twice as fast, and each wall braces soaked tunnels twice as far around it.' },
@@ -74,7 +74,7 @@ function spendFood(n) {
 }
 
 // ---------- build tool ----------
-const BUILDS = { hw: ['Ant highway', 'highway', 'Paint over tunnels and paths. Ants on it move almost twice as fast.'], lift: ['Silk lift', 'lift', 'Paint up a shaft. Ants ride it three times faster.'], wheel: ['Water wheel', 'wheel', 'Tap an open spot (6 food). Spins in water or rain, pumps floods away and grinds seeds into sugar.'], sat: ['Satellite nest', 'sat', 'Tap the ground far from home (25 food). Digs a small nest with its own larder.'], rm: ['Remove', null, 'Paint over highways, lifts and wheels to remove them.'] };
+const BUILDS = { hw: ['Ant highway', 'highway', 'Paint over tunnels and paths (1 food a tile). Ants on it move almost twice as fast.'], lift: ['Silk lift', 'lift', 'Paint up a shaft (2 food a tile). Ants ride it three times faster.'], wheel: ['Water wheel', 'wheel', 'Tap an open spot (6 food). Spins in water or rain, pumps floods away and grinds seeds into sugar.'], sat: ['Satellite nest', 'sat', 'Tap the ground far from home (25 food). Digs a small nest with its own larder.'], rm: ['Remove', null, 'Paint over highways, lifts and wheels to remove them.'] };
 const buildTap = () => buildType === 'wheel' || buildType === 'sat' || !!NEST_TAP[buildType] || buildType.startsWith('decor:');
 function anyBuild() { return true; }
 let buildTab = 'build';
@@ -105,22 +105,24 @@ function buildTapAt(x, y) {
     S.wheels.push({ x, y, rot: 0, spin: 0 }); toast('Water wheel built. It spins when water or rain reaches it.', 'good'); unlock('wheel');
   } else if (buildType === 'sat') buildSatellite(x);
 }
+const satReady = s => S.rooms.get(K(s.x, s.y)) === 'store'; // finished once its larder is dug and set up
 function buildSatellite(x) {
   const s = surf(x), hx = S.home.x;
   if (Math.abs(x - hx) < 24) { toast('Build satellite nests at least 24 steps from home.'); return; }
   if (Math.abs(x - hx) > 170) { toast('That\'s too far for your ants to reach.'); return; }
   if (s >= WL || getT(x, s - 1) === T.WATER) { toast('Pick dry ground.'); return; }
+  if (getT(x, s - 1) !== T.AIR) { toast('Pick open ground, not under a rock or a log.'); return; }
   if (S.sats.some(o => Math.abs(o.x - x) < 20)) { toast('Too close to another satellite nest.'); return; }
   if (S.sats.length >= 4) { toast('You can have up to 4 satellite nests.'); return; }
   if (!spendFood(25)) { toast('A satellite nest needs 25 food from your stores.', 'bad'); return; }
-  const carve = (cx, cy) => { const t = getT(cx, cy); if (t !== T.BED && t !== T.WATER) setT(cx, cy, T.AIR); };
-  for (let y = s; y <= s + 4; y++) carve(x, y);
-  for (let y = s + 5; y <= s + 7; y++) for (let dx = -3; dx <= 3; dx++) carve(x + dx, y);
-  for (let dx = -3; dx <= 3; dx++) for (const y of [s + 6, s + 7]) S.rooms.set(K(x + dx, y), 'store');
-  S.mounds[x] = Math.max(S.mounds[x] || 0, 12);
-  reveal(x, s + 5, 7); S.roomsDirty = true; computeRoomLabels();
+  // the nest is marked out, not made: diggers dig the shaft and chamber, then workers set up its larder
+  const mark = (cx, cy) => { const t = getT(cx, cy); if (DIGT[t]) { S.digs.add(K(cx, cy)); S.fills.delete(K(cx, cy)); } };
+  for (let y = s; y <= s + 4; y++) mark(x, y);
+  for (let y = s + 5; y <= s + 7; y++) for (let dx = -3; dx <= 3; dx++) mark(x + dx, y);
+  for (let dx = -3; dx <= 3; dx++) for (const y of [s + 6, s + 7]) { if (typeof planSet === 'function') planSet(K(x + dx, y), 'store'); else S.rooms.set(K(x + dx, y), 'store'); }
+  reveal(x, s + 5, 7); S.roomsDirty = true; if (typeof computeDigReach === 'function') computeDigReach();
   S.sats.push({ x, y: s + 7, eggT: 0 });
-  toast('A satellite nest is ready, with its own larder!', 'good', undefined, { x, y: s + 6 }); unlock('polydomy');
+  toast('Satellite nest marked out. Diggers will dig it, then workers set up its larder.', 'good', undefined, { x, y: s + 6 });
 }
 
 // ---------- each game second ----------
@@ -160,6 +162,7 @@ function lateTick() {
   for (const a of S.ants) if (a.caste === 'glow' && underground(a.x, a.y)) { const cx = a.x >> 2, cy = a.y >> 2; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) S.glowC.add(K(cx + i, cy + j)); }
   // supercolony: daughter queens in satellite nests lay eggs
   if (hasTech('super')) for (const s of S.sats) {
+    if (!satReady(s)) continue;
     s.eggT += 1;
     if (s.eggT > DAY * 0.3 && S.tot.food > 10 && S.brood.length < 40 && !winter()) {
       s.eggT = 0; spendFood(2);
@@ -175,8 +178,9 @@ function lateStep(dt) { if (S.wheels) for (const w of S.wheels) w.rot += w.spin 
 // movement speed bonus for an ant stepping onto tile (tx, ty)
 function moveBonus(a, tx, ty) {
   let m = 1; const k = K(tx, ty);
-  if (S.hw && S.hw.size && S.hw.has(k)) m *= 1.8;
+  // a highway and a lift on the same tile don't stack: climbing uses the lift (3x), walking uses the highway (1.8x)
   if (S.lift && S.lift.size && S.lift.has(k) && ty !== a.y) m *= 3;
+  else if (S.hw && S.hw.size && S.hw.has(k)) m *= 1.8;
   if (S.glowC && S.glowC.size && a.y >= surf(a.x) && S.glowC.has(K(tx >> 2, ty >> 2))) m *= 1.25;
   return m;
 }

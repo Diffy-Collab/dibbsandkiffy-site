@@ -314,7 +314,7 @@ function renderChunk(c, P, rect, tgt) {
   if (tgt) return;
   c.dirty = false; c.full = false; c.dt = null; c.used = performance.now();
   // keep texture memory in check
-  while (pxBudget > (P >= 32 ? 48e6 : 26e6) && rendered.length > (P >= 32 ? 4 : 12)) {
+  while (pxBudget > (TOUCH ? 14e6 : P >= 32 ? 48e6 : 26e6) && rendered.length > (P >= 32 ? 4 : 12)) {
     rendered.sort((a, b) => a.used - b.used);
     const o = rendered.shift(); if (o.cv) { pxBudget -= 2 * o.cv.width * o.cv.width; o.cv = null; o.cvB = null; }
   }
@@ -385,6 +385,7 @@ function treeSprite(t, sea, P) {
   const bark = g.createLinearGradient(X(cx - t.w - 4), 0, X(cx + t.w + 4), 0);
   const BK = t.vr === 'beech' ? ['#5a5246', '#857c6c', '#978e7d', '#4e473c'] : t.vr === 'aspen' ? ['#9ea490', '#d3d9c6', '#e4e9d8', '#959a87'] : t.sp === 'birch' ? ['#bdb5a8', '#ece7dd', '#faf7f0', '#b8afa2'] : t.sp === 'pine' ? ['#4a2614', '#8a4a2a', '#a05e36', '#44210f'] : ['#3e2410', '#7a4a28', '#8d5a33', '#3a210e'];
   bark.addColorStop(0, BK[0]); bark.addColorStop(0.35, BK[1]); bark.addColorStop(0.55, BK[2]); bark.addColorStop(1, BK[3]);
+  t.limbC = mixHex(BK[1], BK[0], 0.3); t.barkG = bark; t.forkY = top; // limbs reuse the trunk's own bark gradient, and are drawn only above the trunk's top
   g.fillStyle = bark; g.beginPath();
   const steps = 40;
   const below = 6; // keep going under the ground line: the soil drawn over it hides the rest, so dips in the ground never show a gap
@@ -439,9 +440,13 @@ function treeSprite(t, sea, P) {
     for (let k = 0; k < Math.round(t.H * 0.25); k++) { const up = 4 + rnd(920 + k) * (t.s - top - 6), hw = trunkHalf(t, up), xx = cx + (rnd(940 + k) - 0.5) * hw * 1.2, w0 = 0.5 + rnd(960 + k) * 0.7; // branch-scar 'eyes'
       g.strokeStyle = 'rgba(45,38,30,.55)'; g.lineWidth = Math.max(1, P * 0.12); g.beginPath(); g.moveTo(X(xx - w0), Y(t.s - up)); g.quadraticCurveTo(X(xx), Y(t.s - up - w0 * 0.55), X(xx + w0), Y(t.s - up)); g.quadraticCurveTo(X(xx), Y(t.s - up + w0 * 0.3), X(xx - w0), Y(t.s - up)); g.stroke(); }
   }
-  // moss near the base
-  g.fillStyle = sk >= 2 ? 'rgba(240,248,255,.85)' : 'rgba(96,150,62,.45)';
-  for (let k = 0; k < 10; k++) { const up = rnd(200 + k) * 7, side = rnd(220 + k) < 0.5 ? -1 : 1, hw = trunkHalf(t, Math.max(0.01, up)); g.beginPath(); g.ellipse(X(cx + side * hw * (0.55 + rnd(240 + k) * 0.4)), Y(t.s - up), P * (0.35 + rnd(260 + k) * 0.6), P * 0.22, 0, 0, 7); g.fill(); }
+  // moss near the base: little cushions of tufts; in snow they only get a thin frosty cap
+  for (let k = 0; k < 7; k++) { const up = rnd(200 + k) * rnd(210 + k) * 3.5, side = rnd(220 + k) < 0.5 ? -1 : 1, hw = trunkHalf(t, Math.max(0.01, up)), mx = cx + side * hw * (0.5 + rnd(240 + k) * 0.42), my = t.s - up, mw = 0.4 + rnd(260 + k) * 0.7, nt = 5 + Math.floor(rnd(270 + k) * 6);
+    g.fillStyle = 'rgba(40,70,30,.45)'; g.beginPath(); g.ellipse(X(mx), Y(my + 0.06), mw * P, P * 0.12, 0, 0, 7); g.fill();
+    for (let j = 0; j < nt; j++) { const tx = mx + (j / (nt - 1 || 1) - 0.5) * mw * 1.7, rr = P * (0.1 + rnd(280 + k * 9 + j) * 0.09), ty = my - rnd(290 + k * 9 + j) * 0.3 - Math.sin(j / (nt - 1 || 1) * Math.PI) * 0.18;
+      g.fillStyle = j % 3 === 0 ? 'rgba(70,118,46,.7)' : j % 3 === 1 ? 'rgba(96,150,62,.7)' : 'rgba(124,172,74,.65)'; g.beginPath(); g.arc(X(tx), Y(ty), rr, 0, 7); g.fill();
+      if (sk >= 2) { g.fillStyle = 'rgba(236,244,255,.8)'; g.beginPath(); g.arc(X(tx), Y(ty) - rr * 0.35, rr * 0.75, Math.PI, 0); g.fill(); }
+      else if (P > 14 && j % 2) { g.fillStyle = 'rgba(200,230,140,.5)'; g.beginPath(); g.arc(X(tx) - rr * 0.3, Y(ty) - rr * 0.35, rr * 0.3, 0, 7); g.fill(); } } }
   // a knot hole
   { const up = t.H * (0.3 + rnd(6) * 0.3), hw = trunkHalf(t, up); // sized to the trunk where it sits, so a thin tree gets a small hole or none
     if (hw > 0.45) { const rx = Math.min(0.9, hw * 0.4), ry = rx * 1.5, hx = cx + (rnd(5) - 0.5) * 2 * Math.max(0, hw - rx) * 0.55, hy = t.s - up;
@@ -466,6 +471,8 @@ function treeSprite(t, sea, P) {
     // no leaves in winter: the bare crown, with snow resting on the branches
   } else {
     // canopy: dense layered clusters over every leaf tile, dark underneath and sunlit on top
+    // the crown is painted on its own (trunk and limbs set aside), so its round shading darkens only leaves, never a band or an oval across the trunk
+    const under = document.createElement('canvas'); under.width = cv.width; under.height = cv.height; under.getContext('2d').drawImage(cv, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
     const AUT = t.vr === 'beech' ? ['#5a2410', '#8a4218', '#b8682a', '#d8964a'] : t.vr === 'aspen' || t.vr === 'willow' ? ['#8a6a10', '#c09a1a', '#ecc736', '#fae27a'] : t.sp === 'maple' ? ['#6e1410', '#a8241a', '#d8402c', '#f2783e'] : t.sp === 'birch' ? ['#7a5a10', '#b88e1a', '#e2bc36', '#f6dc78'] : ['#7a3212', '#b5531c', '#e08a2e', '#f6c04a'];
     const SUM = t.vr === 'beech' ? ['#2a6a2e', '#3f8f3a', '#5fb04a', '#9fd876'] : t.vr === 'aspen' ? ['#3a7a2c', '#58a03e', '#7ec458', '#bfe68a'] : t.vr === 'willow' ? ['#3e6e2a', '#5e9440', '#86b85a', '#c0dc8a'] : TREE_SP[t.sp] && TREE_SP[t.sp].jungle ? (t.sp === 'kapok' ? ['#123f1e', '#1f5f2a', '#2f7d34', '#5aa548'] : ['#0e3a1c', '#185a2a', '#257838', '#4e9e44']) : t.sp === 'birch' ? ['#33702a', '#4f9c3a', '#74c456', '#b0e486'] : sea === 0 && f < 1 ? ['#3d8a2c', '#5bb33c', '#86d65e', '#c2ef84'] : ['#1d5e2a', '#2f8f3d', '#45b04a', '#86d65e'];
     const akE = TREE_SP[t.sp] && TREE_SP[t.sp].ever ? 0 : ak;
@@ -486,8 +493,11 @@ function treeSprite(t, sea, P) {
       grow = young ? (t.leafMax + 0.6) * clamp(((t.grow ?? 1) - 0.3) / 0.7, 0, 1) * Math.min(1, f * 1.4) : sstep(0.18, 1, f) * (t.leafMax + 0.6);
     }
     // solid dark mass behind the clusters so the canopy reads as thick
-    g.fillStyle = pal[0]; g.globalAlpha = spring ? clamp((f - 0.78) * 4.5, 0, 1) : clamp((f - 0.45) * 2, 0, 1);
-    for (const b of t.blobs) { g.beginPath(); g.ellipse(X(b.x), Y(b.y + 0.4), b.rx * 0.88 * P, b.ry * 0.85 * P, 0, 0, 7); g.fill(); }
+    g.fillStyle = pal[0]; g.globalAlpha = spring ? clamp((f - 0.78) * 4.5, 0, 1) : clamp((f - 0.88) * 8.5, 0, 1); // fades out as soon as leaves start to drop, or it shows as a dark blob in a half-bare crown
+    const ga = g.globalAlpha;
+    // drawn as a solid union of discs around each leaf that's actually showing, so it fills the gaps between clusters
+    // but never hangs out past the leaves (big ellipses did: a flat dark blob in thin crowns, a see-through band under young ones)
+    if (ga > 0.01) { g.beginPath(); for (let li = 0; li < leaves.length; li++) { const [lx, ly] = leaves[li]; if (spring ? t.leafDist[li] > grow : f < 1 && hash(Math.floor(lx * 7), Math.floor(ly * 7), 12) > f) continue; g.moveTo(X(lx) + 1.2 * P, Y(ly + 0.3)); g.arc(X(lx), Y(ly + 0.3), 1.2 * P, 0, 7); } g.fill(); }
     g.globalAlpha = 1;
     for (let L = 0; L < 4; L++) {
       g.fillStyle = pal[L]; g.beginPath();
@@ -524,6 +534,7 @@ function treeSprite(t, sea, P) {
     if (t.vr === 'willow') drawWillow(g, t, X, Y, P, pal, f);
     // round, sun-lit volume over the whole crown and each clump
     crownVolume(g, t.blobs.map(b => [X(b.x), Y(b.y), b.rx * P, b.ry * P]), LC);
+    g.save(); g.globalCompositeOperation = 'destination-over'; g.drawImage(under, 0, 0); g.restore(); // trunk and limbs back in, behind the leaves
     // little leaf shapes on the sunny edge
     g.fillStyle = mixHex('#a8e07a', '#ffd56a', ak / 6);
     const sunX = isNightCode(LC) ? 0 : LC * 0.35;
@@ -532,7 +543,11 @@ function treeSprite(t, sea, P) {
   nightTint(g, cv.width, cv.height, LC);
   sp = { cv, x0, y0, x1, y1, P, used: performance.now() };
   treeSpr.set(key, sp); treeLast.set(t.g, sp); if (treeLast.size > 400) treeLast.clear();
-  if (treeSpr.size > (P > 12 ? 8 : 22)) { let old = null; for (const [k, v] of treeSpr) if (!old || v.used < treeSpr.get(old).used) old = k; treeSpr.delete(old); }
+  // tree pictures share one memory limit (they can be huge); ones on screen right now are never thrown away
+  { let px = 0; for (const v of treeSpr.values()) px += v.cv.width * v.cv.height; const cap = TOUCH ? 7e6 : 18e6, now = performance.now();
+    while (px > cap && treeSpr.size > 2) { let old = null; for (const [k, v] of treeSpr) if (v !== sp && now - (v.used || 0) > 600 && (!old || (v.used || 0) < (treeSpr.get(old).used || 0))) old = k; if (!old) break;
+      const o = treeSpr.get(old); px -= o.cv.width * o.cv.height; treeSpr.delete(old); for (const [g, v] of treeLast) if (v === o) treeLast.delete(g); } }
+  if (treeSpr.size > 60) { let old = null; for (const [k, v] of treeSpr) if (!old || v.used < treeSpr.get(old).used) old = k; treeSpr.delete(old); }
   return sp;
 }
 // a pine: tiers of needles, darker underneath, snow on top in winter
@@ -583,10 +598,11 @@ function drawSkel(g, t, X, Y, P, sea, bare, maxD = 9) {
   };
   // body: one shape with round joints, filled with bark
   const body = new Path2D(), joints = new Path2D();
-  for (const b of segs) { const w0 = Math.max(b.w0, 0.45 / P), w1 = Math.max(b.w1, 0.45 / P); quad(body, b, w0, w1); joints.moveTo(X(b.x1) + w1 * P, Y(b.y1)); joints.arc(X(b.x1), Y(b.y1), w1 * P, 0, TAU); joints.moveTo(X(b.x0) + w0 * P, Y(b.y0)); joints.arc(X(b.x0), Y(b.y0), w0 * P, 0, TAU); }
-  g.fillStyle = t.vr === 'beech' ? '#7d7464' : t.vr === 'aspen' ? '#c9cebb' : t.sp === 'birch' ? '#e6e0d4' : t.sp === 'pine' ? '#6b3a20' : '#6e4627'; g.fill(body); g.fill(joints);
-  if (t.sp !== 'birch' && t.vr !== 'beech') { g.save(); g.globalAlpha = 0.85; g.fillStyle = barkPattern(g); g.fill(body); g.fill(joints); g.restore(); }
-  else if (t.vr === 'beech') { g.save(); g.globalAlpha = 0.18; g.fillStyle = barkPattern(g); g.fill(body); g.fill(joints); g.restore(); }
+  g.save(); if (t.forkY !== undefined && t.sp !== 'pine') { const hw = trunkHalf(t, Math.max(0.01, t.s - t.forkY - 0.5)) * 0.98, yy = Y(t.forkY + 0.5); g.beginPath(); g.rect(0, 0, g.canvas.width, g.canvas.height); g.rect(X(t.cx - hw), yy, hw * 2 * P, g.canvas.height - yy); g.clip('evenodd'); } // the limbs start where the trunk ends: nothing of theirs paints over the trunk below
+  for (const b of segs) { const w0 = Math.max(b.w0, 0.45 / P), w1 = Math.max(b.w1, 0.45 / P); quad(body, b, w0, w1); joints.moveTo(X(b.x1) + w1 * P, Y(b.y1)); joints.arc(X(b.x1), Y(b.y1), w1 * P, 0, TAU); if (b.d > 0 || t.sp === 'pine') { joints.moveTo(X(b.x0) + w0 * P, Y(b.y0)); joints.arc(X(b.x0), Y(b.y0), w0 * P, 0, TAU); } } /* no round knob where a main limb leaves the trunk top: it poked out past the trunk's sides */
+  g.fillStyle = t.vr === 'beech' ? '#7d7464' : t.vr === 'aspen' ? '#c9cebb' : t.sp === 'birch' ? '#e6e0d4' : (t.barkG && t.sp !== 'pine' ? t.barkG : t.limbC || (t.sp === 'pine' ? '#6b3a20' : '#6e4627')); g.fill(body); g.fill(joints); /* filled apart: as one path, opposite windings cut holes where limbs overlap */ // limbs take the trunk's own bark color (t.limbC), so the fork doesn't change texture
+  if (t.sp !== 'birch' && t.vr !== 'beech') { g.save(); g.globalAlpha = 0.12; g.fillStyle = barkPattern(g); g.fill(body); g.restore(); }
+  else if (t.vr === 'beech') { g.save(); g.globalAlpha = 0.18; g.fillStyle = barkPattern(g); g.fill(body); g.restore(); }
   // shading: sunlit on the upper-left side, shadow underneath, like the trunk's gradient
   const lit = new Path2D(), shade = new Path2D();
   for (const b of segs) {
@@ -599,11 +615,13 @@ function drawSkel(g, t, X, Y, P, sea, bare, maxD = 9) {
   g.fillStyle = 'rgba(190,140,95,.22)'; g.fill(lit);
   g.fillStyle = 'rgba(25,12,4,.28)'; g.fill(shade);
   // bark furrows running along the thick limbs, continuing the trunk's
-  g.strokeStyle = 'rgba(30,15,5,.35)'; g.lineWidth = Math.max(1, P * 0.14); g.lineCap = 'round';
-  const fur = new Path2D();
-  for (const b of segs) { if (b.w0 < 0.45) continue; const dx = b.x1 - b.x0, dy = b.y1 - b.y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
-    for (const u of [-0.5, 0, 0.5]) { fur.moveTo(X(b.x0 + nx * b.w0 * u), Y(b.y0 + ny * b.w0 * u)); fur.lineTo(X(b.x1 + nx * b.w1 * u), Y(b.y1 + ny * b.w1 * u)); } }
+  g.strokeStyle = t.sp === 'birch' ? 'rgba(0,0,0,0)' : t.vr === 'beech' ? 'rgba(40,36,30,.14)' : 'rgba(30,15,5,.4)'; g.lineWidth = Math.max(1, P * 0.16); g.lineCap = 'round'; g.lineJoin = 'round';
+  const fur = new Path2D(); // the same gently wavy furrows as the trunk, carried along each thick limb
+  for (const b of segs) { if (b.w0 < 0.45) continue; const dx = b.x1 - b.x0, dy = b.y1 - b.y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, n = Math.max(2, Math.round(b.w0 * 1.6)), st = Math.max(3, Math.round(l * 1.2));
+    for (let f = 0; f < n; f++) { const u = ((f + 0.5) / n * 2 - 1) * 0.85;
+      for (let i = 0; i <= st; i++) { const s = i / st, w = b.w0 + (b.w1 - b.w0) * s, wob = Math.sin(i * 0.9 + f * 2.1 + b.x0) * 0.22, px = b.x0 + dx * s + nx * (w * u + wob), py = b.y0 + dy * s + ny * (w * u + wob); if (i) fur.lineTo(X(px), Y(py)); else fur.moveTo(X(px), Y(py)); } } }
   g.stroke(fur);
+  g.restore();
   const snowA = snowK(); if (snowA < 0.05) return;
   // snow: one soft, continuous ridge along the top of each branch (round ends merge into a smooth line)
   const ridge = (alpha, grow, col) => {

@@ -49,12 +49,11 @@ function drawRoomFurnish(L, z) {
       ctx.fillStyle = 'rgba(230,255,190,.7)'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(X + (RH(L, x * 9 + i, 8) - 0.5) * w * 1.6, Y - h * (0.4 + RH(L, x * 9 + i, 13) * 0.7), Math.max(0.6, z * 0.022), 0, TAU); ctx.fill(); }
       if (RH(L, x, 14) < 0.4) { ctx.fillStyle = '#f4f0ff'; for (let p = 0; p < 5; p++) { const a = p / 5 * TAU; ctx.beginPath(); ctx.arc(X + w * 0.4 + Math.cos(a) * z * 0.05, Y - h * 1.15 + Math.sin(a) * z * 0.05, z * 0.035, 0, TAU); ctx.fill(); } ctx.fillStyle = '#f2c84a'; ctx.beginPath(); ctx.arc(X + w * 0.4, Y - h * 1.15, z * 0.03, 0, TAU); ctx.fill(); } }
     const lamps = Math.max(1, Math.floor(xs.length / 4)); for (let i = 0; i < lamps; i++) { const x = xs[Math.floor((i + 0.5) * xs.length / lamps)], c = cols.get(x); mushLamp(cx(x), wsy(c.t + (c.b + 1 - c.t) * 0.35), z, 40, t, i); } }
-  else if (r === 'barracks') { // a trophy wall of beetle horns and old enemy jaws, shields of bark, and pebble weights for training
-    const n = Math.min(5, Math.max(1, Math.floor(xs.length / 2.2))); for (let i = 0; i < n; i++) { const x = xs[Math.floor((i + 0.5) * xs.length / n)], c = cols.get(x), Y = wsy(c.t + (c.b + 1 - c.t) * 0.38), X = cx(x), s = z * 0.7;
-      const pg = ctx.createRadialGradient(X - s * 0.2, Y - s * 0.2, 1, X, Y, s); pg.addColorStop(0, '#9a6a3c'); pg.addColorStop(1, '#4a2c14'); ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(X, Y, s * 0.62, s * 0.5, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#2a1608'; ctx.lineWidth = Math.max(1, z * 0.03); ctx.stroke();
-      ctx.strokeStyle = 'rgba(30,15,5,.5)'; ctx.lineWidth = Math.max(0.6, z * 0.012); for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.ellipse(X, Y, s * 0.55, s * (0.12 + Math.abs(k) * 0.08), 0, 0, Math.PI); ctx.stroke(); }
-      if (i % 2) { const bg = ctx.createLinearGradient(X - s * 0.5, 0, X + s * 0.5, 0); bg.addColorStop(0, '#fff6dc'); bg.addColorStop(1, '#b8a47a'); ctx.strokeStyle = bg; ctx.lineWidth = Math.max(1.5, z * 0.07); for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(X + sd * s * 0.12, Y + s * 0.05); ctx.quadraticCurveTo(X + sd * s * 0.75, Y - s * 0.05, X + sd * s * 0.42, Y - s * 0.75); ctx.stroke(); } }
-      else { const hg = ctx.createLinearGradient(X - s * 0.2, Y - s, X + s * 0.2, Y); hg.addColorStop(0, '#5a5e70'); hg.addColorStop(0.5, '#2a2c38'); hg.addColorStop(1, '#101118'); ctx.fillStyle = hg; ctx.beginPath(); ctx.moveTo(X - s * 0.18, Y + s * 0.1); ctx.quadraticCurveTo(X - s * 0.28, Y - s * 0.55, X + s * 0.12, Y - s * 0.95); ctx.quadraticCurveTo(X + s * 0.02, Y - s * 0.4, X + s * 0.2, Y + s * 0.1); ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(X - s * 0.08, Y - s * 0.45, s * 0.04, s * 0.22, 0.3, 0, TAU); ctx.fill(); } }
+  else if (r === 'barracks') { // a trophy wall: shield-shaped plaques hung from pegs, each mounting a prize from a past fight, and pebble weights for training
+    // only enemies your colony really beat hang here (trophies.js); a spot with nothing earned yet is just an empty peg
+    const n = typeof barracksSlots === 'function' ? barracksSlots(L) : Math.min(5, Math.max(1, Math.floor(xs.length / 2.2))), shown = typeof trophiesFor === 'function' ? trophiesFor(L) : [];
+    for (let i = 0; i < n; i++) { const x = xs[Math.floor((i + 0.5) * xs.length / n)], c = cols.get(x); if (!c) continue; const Y = wsy(c.t + (c.b + 1 - c.t) * 0.42), X = cx(x), s = z * 0.7;
+      if (typeof barracksTrophy === 'function') barracksTrophy(X, Y, s, z, shown[i] || null, RH(L, x, 31)); }
     for (const run of runs) for (let x = run.x0; x <= run.x1; x++) { if (RH(L, x, 15) > 0.45) continue; const X = cx(x), Y = wsy(run.b + 1), rr = z * 0.13; ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = Math.max(1, z * 0.04); ctx.beginPath(); ctx.moveTo(X - z * 0.2, Y - rr); ctx.lineTo(X + z * 0.2, Y - rr); ctx.stroke(); for (const sd of [-1, 1]) blobO(X + sd * z * 0.22, Y - rr, rr, rr, '#c0b8a8', '#868070', '#4a463c', 'rgba(30,28,22,.7)'); } }
   else if (r === 'queen' || r === 'court') { // a soft bed of rose petals; the court adds a red carpet, a crest banner and two lamps
     for (const run of runs) { const Y = wsy(run.b + 1), X0 = wsx(run.x0), X1 = wsx(run.x1 + 1);
@@ -134,3 +133,4 @@ function drawGlowGarden(L, z) {
   ctx.restore();
 }
 (() => { const dg = window.drawGardenRoom; window.drawGardenRoom = function (L, z) { if (L.r === 'glow') return drawGlowGarden(L, z); return dg.apply(this, arguments); }; })();
+

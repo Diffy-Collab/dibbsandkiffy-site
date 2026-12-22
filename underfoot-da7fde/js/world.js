@@ -101,7 +101,7 @@ function treeBase(g, gen = 0, ptx) {
         const depth = 1.6 + hs(130 + q) * (4 + d * 11);
         const r = clamp((2.7 - d * 1.7 - depth * 0.05 + hs(150 + q) * 0.6) * SP.rootR, 0.5, 2.8), x = cx + side * (w * 0.3 + d * (w + 17 * SP.roots)), y = s + depth * (0.6 + 0.4 * SP.roots);
         if (roots.some(o => Math.hypot(o.x - x, o.y - y) < o.r + r + 0.7)) continue;
-        roots.push({ x, y, r, sd: hs(170 + q) }); break;
+        roots.push({ x, y: Math.max(y, surf(Math.floor(x)) + r + 0.4), r, sd: hs(170 + q) }); break; // never poking out of the ground, where it would be cut off flat
       }
       const lats = []; // side roots removed: only end-on round roots
       out = { g, gen, tx, s, H, w: w * Math.sqrt(sv), rx, ry, cx, cy, blobs, br, roots, lats, flare: 4.5 * SP.flare * Math.sqrt(sv), sp, taper: SP.taper, vr, giant };
@@ -131,7 +131,7 @@ function scaleTree(b, G) {
     const k = t.H / b.H, sp2 = Math.max(0.18, q);
     t.blobs = b.blobs.map(o => ({ ...o, x: t.cx + (o.x - b.cx) * sx, y: t.s - (t.s - o.y) * k, rx: Math.max(0.6, o.rx * sp2), ry: Math.max(0.4, o.ry * k) }));
     t.rx = Math.max(0.6, b.rx * sp2); t.cy = t.s - t.H; treeSkel(t); t.skel = t.skel.filter(s => s.d <= 2 + Math.floor(q * 3));
-    t.roots = b.roots.filter((r, i) => i / b.roots.length < q * 1.15 + 0.05).map(r => ({ x: t.cx + (r.x - b.cx) * sx, y: t.s + (r.y - b.s) * sy, r: Math.max(0.4, r.r * sx), sd: r.sd }));
+    t.roots = b.roots.filter((r, i) => i / b.roots.length < q * 1.15 + 0.05).map(r => { const x = t.cx + (r.x - b.cx) * sx, rr = Math.max(0.4, r.r * sx); return { x, y: Math.max(t.s + (r.y - b.s) * sy, surf(Math.floor(x)) + rr + 0.4), r: rr, sd: r.sd }; });
     W.treeY.set(key, t); return t;
   }
   // branches first: the skeleton spreads to its full reach by about 60% grown
@@ -142,7 +142,7 @@ function scaleTree(b, G) {
   const ccy = t.s - t.fork - t.ry * 0.95;
   t.blobs = sC > 0.02 ? b.blobs.map(o => ({ x: t.cx + (o.x - b.cx) * sC, y: ccy + (o.y - b.cy) * sC, rx: o.rx * sC, ry: o.ry * sC })) : [];
   t.cy = Math.min(t.cy, ccy);
-  t.roots = b.roots.filter((r, i) => i / b.roots.length < q * 1.15 + 0.05).map(r => ({ x: t.cx + (r.x - b.cx) * sx, y: t.s + (r.y - b.s) * sy, r: Math.max(0.4, r.r * sx), sd: r.sd }));
+  t.roots = b.roots.filter((r, i) => i / b.roots.length < q * 1.15 + 0.05).map(r => { const x = t.cx + (r.x - b.cx) * sx, rr = Math.max(0.4, r.r * sx); return { x, y: Math.max(t.s + (r.y - b.s) * sy, surf(Math.floor(x)) + rr + 0.4), r: rr, sd: r.sd }; });
   W.treeY.set(key, t);
   return t;
 }

@@ -186,8 +186,8 @@ function hotelArt(z, t) {
   // top shelf: hollow reed stems
   for (let i = 0; i < 7; i++) { const cx = X0 + z * 0.32 + i * z * 0.29, cy = Y0 + z * 0.42; ctx.beginPath(); ctx.arc(cx, cy, z * 0.14, 0, TAU); ctx.fillStyle = rg2(cx, cy, 0.5, z * 0.15, ['#f4e0b0', '#d8b878', '#9a7a40'], -z * 0.04, -z * 0.05); ctx.fill(); ink(Math.max(0.5, z * 0.015), '#5a3a18');
     ctx.beginPath(); ctx.arc(cx, cy, z * 0.075, 0, TAU); ctx.fillStyle = rg2(cx, cy, 0.3, z * 0.08, ['#050302', '#2a1a0a']); ctx.fill();
-    if (i % 3 === 1) { ctx.fillStyle = '#8a6a50'; ctx.beginPath(); ctx.arc(cx, cy, z * 0.07, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(40,25,10,.6)'; ctx.lineWidth = Math.max(0.4, z * 0.01); ctx.stroke(); } } // mud-capped: a bee lives here
-  for (let i = 0; i < 6; i++) { const cx = X0 + z * 0.46 + i * z * 0.29, cy = Y0 + z * 0.66; ctx.beginPath(); ctx.arc(cx, cy, z * 0.12, 0, TAU); ctx.fillStyle = rg2(cx, cy, 0.5, z * 0.13, ['#ecd6a0', '#c8a868', '#8a6a34'], -z * 0.03, -z * 0.04); ctx.fill(); ink(Math.max(0.5, z * 0.015), '#5a3a18'); ctx.beginPath(); ctx.arc(cx, cy, z * 0.06, 0, TAU); ctx.fillStyle = '#0a0604'; ctx.fill(); }
+    if (typeof hotelCap === 'function') hotelCap(cx, cy, i, z * 0.115, z); } // what lives in each tube (hotel.js)
+  for (let i = 0; i < 6; i++) { const cx = X0 + z * 0.46 + i * z * 0.29, cy = Y0 + z * 0.66; ctx.beginPath(); ctx.arc(cx, cy, z * 0.12, 0, TAU); ctx.fillStyle = rg2(cx, cy, 0.5, z * 0.13, ['#ecd6a0', '#c8a868', '#8a6a34'], -z * 0.03, -z * 0.04); ctx.fill(); ink(Math.max(0.5, z * 0.015), '#5a3a18'); ctx.beginPath(); ctx.arc(cx, cy, z * 0.06, 0, TAU); ctx.fillStyle = '#0a0604'; ctx.fill(); if (typeof hotelCap === 'function') hotelCap(cx, cy, 7 + i, z * 0.1, z); }
   ctx.fillStyle = '#8a5a30'; ctx.fillRect(X0 + z * 0.1, Y0 + z * 0.86, W - z * 0.2, z * 0.1); ctx.fillRect(X0 + W * 0.36, Y0 + z * 0.9, z * 0.08, H - z * 0.95); ctx.fillRect(X0 + W * 0.66, Y0 + z * 0.9, z * 0.08, H - z * 0.95);
   // bottom left: a log end drilled with holes
   { const cx = X0 + W * 0.19, cy = Y0 + z * 1.5, r = z * 0.36; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fillStyle = rg2(cx, cy, 0.5, r, ['#f0d8a8', '#d4a868', '#8a5a2a']); ctx.fill(); ink(ow * 0.8, '#4a2a10');
@@ -209,10 +209,11 @@ function hotelArt(z, t) {
     ctx.fillStyle = 'rgba(110,170,60,.8)'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(-z * 1.1 + hash(i, 3, 77) * z * 2.2, -z * 3.4 - hash(i, 4, 77) * z * 0.35, z * (0.05 + hash(i, 5, 77) * 0.06), 0, TAU); ctx.fill(); } ctx.restore();
   ctx.beginPath(); ctx.moveTo(-z * 1.5, -z * 3.3); ctx.lineTo(0, -z * 4.35); ctx.lineTo(z * 1.5, -z * 3.3); ink(ow, '#2a1608');
   // bees going in and out
-  for (let i = 0; i < 3; i++) { const a = t * 2 + i * 2.1, bx = Math.cos(a) * z * 1.8, by = -z * 3.2 + Math.sin(a * 1.3) * z * 0.6; ctx.save(); ctx.translate(bx, by); if (-Math.sin(a) < 0) ctx.scale(-1, 1); artBee({ id: i }, z * 0.85); ctx.restore(); }
+  if (typeof hotelExtras === 'function') hotelExtras(X0, Y0, W, H, z, t);
+  for (let i = 0; i < (typeof HOTEL_CUR !== 'undefined' && HOTEL_CUR ? Math.min(3, HOTEL_CUR.bees || 0) : 3); i++) { const a = t * 2 + i * 2.1, bx = Math.cos(a) * z * 1.8, by = -z * 3.2 + Math.sin(a * 1.3) * z * 0.6; ctx.save(); ctx.translate(bx, by); if (-Math.sin(a) < 0) ctx.scale(-1, 1); artBee({ id: i }, z * 0.85); ctx.restore(); }
 }
 (() => { const i = X50.draws.findIndex(f => String(f).includes('X.hotels')); const fn = (tx0, tx1) => { const X = S.x50; if (!X || !X.hotels) return; const z = cam.z, t = performance.now() / 1000;
-  for (const h of X.hotels) { if (h.x < tx0 - 4 || h.x > tx1 + 4) continue; ctx.save(); ctx.translate(wsx(h.x + 0.5), wsy(surf(h.x))); try { hotelArt(z, t); } finally { ctx.restore(); } } };
+  for (const h of X.hotels) { if (h.x < tx0 - 4 || h.x > tx1 + 4) continue; ctx.save(); ctx.translate(wsx(h.x + 0.5), wsy(surf(h.x))); HOTEL_CUR = h; try { hotelArt(z, t); } finally { HOTEL_CUR = null; ctx.restore(); } } };
   if (i >= 0) X50.draws[i] = fn; else X50.draws.push(fn); })();
 
 // ---------- menu pictures: satellite nest and bug hotel ----------

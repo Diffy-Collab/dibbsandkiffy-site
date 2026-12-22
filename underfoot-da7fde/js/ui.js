@@ -319,6 +319,9 @@ function titleScreen() {
   if (typeof leafyTitle === 'function' && leafyOn()) leafyTitle();
   // saves kept only in the player's account (another device) show up once the account answers
   if (!hasSave()) listSlots().then(l => { if (Object.keys(l).length && document.getElementById('title') && !document.getElementById('contBtn')) { const b = document.createElement('button'); b.id = 'contBtn'; b.className = 'main'; b.innerHTML = `<img class="pic" src="${gIcon('play')}" alt=""><span class="pt">Continue<small>Pick up where you left off</small></span>`; const m = document.querySelector('#title .big .main'); if (m) m.classList.remove('main'); b.onclick = continueGame; document.querySelector('#title .big').prepend(b); } }).catch(() => {});
+  // a leafcutter colony gets its own pun on the Continue button
+  listSlots().then(l => { let best = null; for (const id in l) if (!best || l[id].meta.savedAt > l[best].meta.savedAt) best = id; const sp = best && l[best].meta && l[best].meta.species;
+    const s = document.querySelector('#contBtn small'); if (s && sp && /leafcutter/i.test(sp)) s.textContent = 'Continue where you leafed off'; }).catch(() => {});
 }
 let setup = null;
 function setupScreen(mode) {

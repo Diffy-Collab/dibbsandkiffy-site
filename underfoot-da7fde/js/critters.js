@@ -183,9 +183,15 @@ function artCaterpillar(c, z) {
   // each segment rests on the ground under it, so the body bends over bumps and down slopes instead of sticking out
   const sc = Math.abs(ctx.getTransform().a) / DPR; // screen px per art unit
   const gy0 = c.py + 1, wx0 = c.px + 0.5, fl = c._flip || 1;
-  const offs = []; for (let i = 0; i < n; i++) { const wx = wx0 + fl * (z * 0.62 - i * z * 0.16) * sc / z; offs.push(clamp(groundTop(wx, gy0) - gy0, -3.5, 3.5) * z / sc); }
+  // work outward from the middle of the body. Where the ground jumps up (a pit wall) or drops away (a cliff) the body can't follow:
+  // it bunches up against the wall, or stays level over the edge, and neighboring segments always stay joined.
+  const offs = [], xs = [], sp0 = z * 0.16, mid = 4, at = x => (groundTop(wx0 + fl * x * sc / z, gy0) - gy0) * z / sc;
+  xs[mid] = z * 0.62 - mid * sp0; offs[mid] = clamp(at(xs[mid]), -z * 0.35, z * 0.35);
+  for (const d of [-1, 1]) { let blocked = 0; for (let i = mid + d; i >= 0 && i < n; i += d) { const px = xs[i - d], po = offs[i - d]; let nx = px - d * sp0, o = at(nx);
+      if (blocked || o < po - sp0 * 1.6) { blocked++; nx = px - d * sp0 * 0.5; o = po - (blocked > 1 ? sp0 * 0.55 : sp0 * 0.2); } else if (o > po + sp0 * 1.6) o = po + sp0 * 0.25;
+      xs[i] = nx; offs[i] = o; } }
   for (let p = 0; p < 2; p++) for (let i = 1; i < n - 1; i++) offs[i] = (offs[i - 1] + offs[i] * 2 + offs[i + 1]) / 4; // smooth the bend
-  const seg = i => { const hump = Math.max(0, Math.sin(t - i * 0.75)) * z * 0.12 * mv; return [z * 0.62 - i * z * 0.16, z * 0.2 - hump + offs[i]]; };
+  const seg = i => { const hump = Math.max(0, Math.sin(t - i * 0.75)) * z * 0.12 * mv; return [xs[i], z * 0.2 - hump + offs[i]]; };
   // prolegs
   for (let i = 0; i < n; i++) { const [x, y] = seg(i); if (i === 0 || (i > 2 && i < 6)) continue; ctx.fillStyle = '#4e8f22'; ctx.beginPath(); ctx.ellipse(x, Math.min(z * 0.36 + offs[i], y + z * 0.15), z * 0.04, z * 0.05, 0, 0, TAU); ctx.fill(); }
   for (let i = n - 1; i >= 1; i--) {

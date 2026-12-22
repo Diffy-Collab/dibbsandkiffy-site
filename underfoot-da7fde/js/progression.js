@@ -41,20 +41,20 @@ function droughtDue() { // droughts are scheduled now, so they can be forecast
 }
 
 // ---------- perks ----------
-const PERKS = [
-  ['atk', 'Sharper jaws', 'Soldiers hit 20% harder.', { atk: 1.2 }],
-  ['def', 'Thicker armor', 'Every ant takes 15% less damage.', { def: 0.85 }],
-  ['spd', 'Swift feet', 'Workers move 12% faster.', { spd: 1.12 }],
-  ['hunger', 'Iron stomachs', 'Ants get hungry 15% more slowly.', { hunger: 0.85 }],
-  ['brood', 'Busy nursery', 'Eggs, larvae and pupae grow 20% faster.', { brood: 1.2 }],
-  ['lay', 'Fertile queen', 'The queen lays eggs 20% faster.', { lay: 1.2 }],
-  ['heal', 'Field medics', 'Hurt ants heal twice as fast.', { heal: 2 }],
-  ['dig', 'Strong mandibles', 'Digging is 25% faster.', { dig: 1.25 }],
-  ['res', 'Curious minds', 'All research you earn is 25% bigger.', { res: 1.25 }],
+const PERKS = [ // small on purpose: perks stack, adding up each time you take one again
+  ['atk', 'Sharper jaws', 'Soldiers hit 5% harder.', { atk: 1.05 }],
+  ['def', 'Thicker armor', 'Every ant takes 4% less damage.', { def: 0.96 }],
+  ['spd', 'Swift feet', 'Workers move 4% faster.', { spd: 1.04 }],
+  ['hunger', 'Iron stomachs', 'Ants get hungry 4% more slowly.', { hunger: 0.96 }],
+  ['brood', 'Busy nursery', 'Eggs, larvae and pupae grow 5% faster.', { brood: 1.05 }],
+  ['lay', 'Fertile queen', 'The queen lays eggs 5% faster.', { lay: 1.05 }],
+  ['heal', 'Field medics', 'Hurt ants heal 5% faster.', { heal: 1.05 }],
+  ['dig', 'Strong mandibles', 'Digging is 5% faster.', { dig: 1.05 }],
+  ['res', 'Curious minds', 'All research you earn is 5% bigger.', { res: 1.05 }],
   ['scout', 'Watchful scouts', 'Forecasts come earlier and say which side a threat comes from. Readiness reads clearer.', { scout: 1.5 }],
-  ['room', 'Roomy halls', 'Each growth limit is 15% higher.', { room: 1.15 }],
+  ['room', 'Roomy halls', 'Each growth limit is 3% higher.', { room: 1.03 }],
 ];
-function perkPM() { const X = x50(), pm = {}; for (const [id, n] of Object.entries(X.perks || {})) { const P = PERKS.find(p => p[0] === id); if (!P) continue; for (const [k, v] of Object.entries(P[3])) pm[k] = (pm[k] || 1) * v ** n; } X.pm = pm; }
+function perkPM() { const X = x50(), pm = {}; for (const [id, n] of Object.entries(X.perks || {})) { const P = PERKS.find(p => p[0] === id); if (!P) continue; for (const [k, v] of Object.entries(P[3])) pm[k] = k === 'scout' ? Math.max(pm[k] || 1, v) : Math.max(0.5, (pm[k] || 1) + (v - 1) * n); } X.pm = pm; X.pmV = 2; } // stacks by adding (3 picks of +5% = +15%), never compounding; taking Watchful scouts again doesn't stretch forecasts further
 function perkIcon(id) {
   const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round';
   const ink = '#2a1608', gold = (y0, y1) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#fff1a8'); gr.addColorStop(0.45, '#f5c242'); gr.addColorStop(1, '#a86a10'); return gr; };
@@ -68,7 +68,20 @@ function perkIcon(id) {
   else if (id === 'hunger') { g.fillStyle = '#7bc043'; g.beginPath(); g.moveTo(16, 74); g.bezierCurveTo(16, 30, 54, 14, 82, 16); g.bezierCurveTo(80, 52, 56, 78, 16, 74); g.fill(); g.stroke(); g.strokeStyle = '#2f5a14'; g.beginPath(); g.moveTo(18, 72); g.quadraticCurveTo(48, 48, 78, 20); g.stroke(); }
   else if (id === 'brood') { for (const [x, y, r] of [[34, 58, 15], [60, 50, 17], [46, 30, 13]]) { const gr = g.createRadialGradient(x - 4, y - 5, 2, x, y, r); gr.addColorStop(0, '#fffdf2'); gr.addColorStop(1, '#d8cfae'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r * 0.8, r, 0.3, 0, TAU); g.fill(); g.stroke(); } }
   else if (id === 'lay') { g.fillStyle = gold(14, 52); g.beginPath(); g.moveTo(18, 50); g.lineTo(22, 22); g.lineTo(36, 38); g.lineTo(48, 14); g.lineTo(60, 38); g.lineTo(74, 22); g.lineTo(78, 50); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fffbe8'; g.beginPath(); g.ellipse(48, 70, 12, 15, 0, 0, TAU); g.fill(); g.stroke(); }
-  else if (id === 'heal') { g.fillStyle = '#e8473a'; g.beginPath(); g.roundRect(36, 14, 24, 68, 6); g.fill(); g.stroke(); g.beginPath(); g.roundRect(14, 36, 68, 24, 6); g.fill(); g.stroke(); g.fillStyle = '#e8473a'; g.fillRect(38, 38, 20, 20); }
+  else if (id === 'heal') { // a leaf poultice tied with silk, and a drop of healing honeydew
+    g.save(); g.translate(46, 52); g.rotate(-0.55);
+    const lg = g.createLinearGradient(0, -20, 0, 20); lg.addColorStop(0, '#a6e06a'); lg.addColorStop(0.5, '#5fae3a'); lg.addColorStop(1, '#2f6a1c'); g.fillStyle = lg;
+    g.beginPath(); g.moveTo(-38, 0); g.bezierCurveTo(-24, -26, 18, -28, 38, 0); g.bezierCurveTo(18, 28, -24, 26, -38, 0); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(30,70,15,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-36, 0); g.lineTo(36, 0); for (const u of [-22, -8, 6, 20]) { g.moveTo(u, 0); g.quadraticCurveTo(u + 6, -7, u + 12, -14); g.moveTo(u, 0); g.quadraticCurveTo(u + 6, 7, u + 12, 14); } g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(-8, -10, 18, 4, -0.1, 0, TAU); g.fill();
+    const bg = g.createLinearGradient(-6, 0, 6, 0); bg.addColorStop(0, '#fffbea'); bg.addColorStop(1, '#d8ccaa'); g.fillStyle = bg; g.strokeStyle = ink; g.lineWidth = 2.5;
+    g.beginPath(); g.roundRect(-7, -25, 14, 50, 3); g.fill(); g.stroke(); // the silk band
+    g.strokeStyle = 'rgba(150,130,90,.7)'; g.lineWidth = 1.2; for (let y = -20; y <= 20; y += 6) { g.beginPath(); g.moveTo(-5, y); g.lineTo(5, y + 2); g.stroke(); }
+    g.restore();
+    const dg = g.createRadialGradient(68, 26, 1, 70, 30, 14); dg.addColorStop(0, '#fff8c8'); dg.addColorStop(0.5, '#ffc93a'); dg.addColorStop(1, '#c07a10'); g.fillStyle = dg; g.strokeStyle = ink; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(70, 10); g.bezierCurveTo(78, 22, 82, 28, 82, 34); g.arc(70, 34, 12, 0, Math.PI); g.bezierCurveTo(58, 28, 62, 22, 70, 10); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(66, 32, 3, 5, 0.3, 0, TAU); g.fill();
+    g.fillStyle = '#fff1a8'; for (const [sx, sy, r] of [[20, 20, 5], [84, 62, 4], [30, 84, 3.5]]) { g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? r * 0.35 : r; g.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } g.closePath(); g.fill(); } }
   else if (id === 'dig') { g.fillStyle = '#8a5a34'; g.beginPath(); g.ellipse(48, 76, 36, 12, 0, 0, TAU); g.fill(); g.strokeStyle = '#6a4024'; g.lineWidth = 6; g.beginPath(); g.moveTo(26, 20); g.lineTo(52, 62); g.stroke(); g.fillStyle = '#c9ced6'; g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.moveTo(46, 56); g.lineTo(66, 48); g.lineTo(70, 72); g.lineTo(54, 78); g.closePath(); g.fill(); g.stroke(); }
   else if (id === 'res') { g.fillStyle = '#7a3a1c'; g.beginPath(); g.roundRect(14, 22, 68, 54, 6); g.fill(); g.stroke(); g.fillStyle = '#f6ecd4'; g.beginPath(); g.roundRect(20, 18, 28, 52, 3); g.fill(); g.stroke(); g.beginPath(); g.roundRect(48, 18, 28, 52, 3); g.fill(); g.stroke(); g.strokeStyle = 'rgba(80,50,20,.5)'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(25, 30 + i * 9); g.lineTo(43, 30 + i * 9); g.moveTo(53, 30 + i * 9); g.lineTo(71, 30 + i * 9); g.stroke(); } }
   else if (id === 'scout') { g.fillStyle = '#fffbe8'; g.beginPath(); g.moveTo(10, 48); g.quadraticCurveTo(48, 12, 86, 48); g.quadraticCurveTo(48, 84, 10, 48); g.fill(); g.stroke(); const gr = g.createRadialGradient(44, 44, 2, 48, 48, 16); gr.addColorStop(0, '#9fd0ff'); gr.addColorStop(1, '#2f6fb0'); g.fillStyle = gr; g.beginPath(); g.arc(48, 48, 15, 0, TAU); g.fill(); g.stroke(); g.fillStyle = ink; g.beginPath(); g.arc(48, 48, 6, 0, TAU); g.fill(); }
@@ -195,7 +208,7 @@ const GROW = [
   [90, () => roomN('sun') || roomN('honey'), 'a sun chamber or honeypot vault', 'sun'],
   [125, () => roomN('winterhall'), 'a winter hall', 'winterhall'],
   [170, () => roomN('court'), 'a royal court', 'court'],
-  [240, () => (S.sats || []).length >= 2, '2 satellite nests', null],
+  [240, () => (S.sats || []).filter(s => typeof satReady !== 'function' || satReady(s)).length >= 2, '2 finished satellite nests', null],
 ];
 function growthInfo() {
   const n = S.ants.filter(a => !a.dead && a.caste !== 'queen').length + S.brood.length;
@@ -220,7 +233,7 @@ function actionResearch() {
 // ---------- the main tick ----------
 X50.ticks.push(() => {
   if (!S || S.demo || S.mode === 'challenge') return; const X = x50();
-  if (!X.pm) perkPM();
+  if (!X.pm || X.pmV !== 2) perkPM(); // older saves get the new, smaller perk values
   // a new tier: choose a perk
   const t = S.tier || 0; if (X.tierSeen == null) { X.tierSeen = t; X.picks = (X.picks || 0) + Math.min(t, 3); } if (t > X.tierSeen) { X.picks = (X.picks || 0) + (t - X.tierSeen); X.tierSeen = t; X.pickLater = 0; }
   // winter is a test
@@ -289,7 +302,7 @@ function showPerks() {
   el.addEventListener('click', e => {
     if (e.target.closest('h3')) { el.classList.toggle('min'); try { localStorage.setItem('uf_trialsMin', el.classList.contains('min') ? '1' : '0'); } catch (er) { } return; }
     if (e.target.closest('.pk')) { x50().pickLater = 0; showPerks(); return; }
-    const r = e.target.closest('.trow'); if (r) { const X = x50(); X.trOpen = X.trOpen === r.dataset.k ? null : r.dataset.k; drawTrials(true); }
+    const r = e.target.closest('.trow'); if (r) { const X = x50(); const isOpen = !!r.querySelector('.tips'); X.trOpen = isOpen ? 'none' : r.dataset.k; drawTrials(true); }
   });
   try { if (localStorage.getItem('uf_trialsMin') === '1' || (localStorage.getItem('uf_trialsMin') === null && innerWidth <= 640)) el.classList.add('min'); } catch (e) { }
   setInterval(() => { try { drawTrials(); } catch (e) { } }, 1000);
@@ -302,12 +315,10 @@ function drawTrials(force) {
   const lvp = lv => `<span class="lv">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span>`;
   const rdp = w => `<span class="rd">${[0, 1, 2].map(i => `<i style="background:${i <= w ? ['#e5533d', '#e8b45a', '#7bd389'][w] : ''}"></i>`).join('')} ${READY_W[w]}</span>`;
   const rows = [];
-  for (const i of X.inc || []) rows.push(`<button class="trow now" data-k="now-${i.kind}"><div class="tl">${lvp(i.lv)} Now: level ${i.lv} ${esc(TH[i.kind].n)}</div><div class="ts"><span>Hold on!</span><span>Lost so far: ${i.lost}</span></div></button>`);
+  for (const i of X.inc || []) rows.push(alRow(i, lvp)); // alarm.js: where they are, what they want, what to do
   const WIN = scoutSees() ? 4 : 3; // only the next threat shows, and only once it is close
-  for (const f of (X.inc && X.inc.length ? [] : forecast().filter(f => f.days <= WIN).sort((a, b) => a.days - b.days).slice(0, 1))) { if ((X.inc || []).some(i => i.kind === f.kind)) continue;
-    const key = f.kind + Math.round(f.lv), r = readiness(f.kind, f.lv), wob = hash(f.lv * 7 + f.kind.length, 3, 91) - 0.5, w = readyWord(r, wob), open = X.trOpen === f.kind;
-    const side = scoutSees() && f.side ? (f.side < 0 ? ' · from the left' : ' · from the right') : '';
-    rows.push(`<button class="trow" data-k="${f.kind}"><div class="tl">${lvp(f.lv)} ${f.kind === 'winter' ? `Level ${f.lv} winter ahead` : `Level ${f.lv} ${esc(TH[f.kind].n)}`}</div><div class="ts"><span>${f.kind === 'winter' ? (f.days < 1 ? 'winter starts tomorrow' : `winter starts in ${Math.ceil(f.days)} days`) : whenWord(f.days)}${side}</span>${rdp(w)}</div>${open || rows.length === 0 ? `<ul class="tips">${r.f.slice().sort((a, b) => b.w - a.w).map(x => `<li class="${x.v >= 0.7 ? 'ok' : ''}">${esc(x.t)}</li>`).join('')}</ul>` : ''}</button>`); }
+  for (const f of (X.inc && X.inc.length ? [] : forecast().filter(f => f.days <= (typeof fcWindow === 'function' ? fcWindow(f, WIN) : WIN)).sort((a, b) => a.days - b.days).slice(0, 1))) { if ((X.inc || []).some(i => i.kind === f.kind)) continue;
+    rows.push(fcRow(f, lvp, rdp, rows.length === 0)); } // forecast.js: how much it says depends on what the colony has found, built and researched
   const gi = growthInfo(), gp = gi.cap === Infinity ? 1 : Math.min(1, gi.n / gi.cap);
   const grow = gi.cap === Infinity ? '' : `<div class="grow"><div style="display:flex;justify-content:space-between"><span>Ants and brood</span><b>${gi.n} / ${gi.cap}</b></div><div class="gbar ${gp >= 1 ? 'full' : ''}"><i style="width:${(gp * 100).toFixed(0)}%"></i></div><span style="color:var(--dim)">${gp >= 1 ? 'Full! ' : ''}Build ${esc(gi.need)} to grow past ${gi.cap}.${gi.locked ? ' It unlocks at your next colony tier.' : ''}</span></div>`;
   const pk = X.picks > 0 ? `<button class="btn pk">★ Choose a perk${X.picks > 1 ? ' (' + X.picks + ')' : ''}</button>` : '';

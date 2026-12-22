@@ -136,12 +136,12 @@ function makeRivalNest(fx) {
 
 function nearestCreature(x, y, r, f) {
   let best = null, bd = r;
-  for (const c of S.ents) { if (!c.def || c.dead) continue; const d = dist(x, y, c.px, c.py); if (d < bd && f(c)) { bd = d; best = c; } }
+  for (const c of S.ents) { if (!c.def || c.dead || c.hib || c.gaveUp > S.t) continue; const ex = c.px - x; if (ex >= bd || ex <= -bd) continue; const d = dist(x, y, c.px, c.py); if (d < bd && f(c)) { bd = d; best = c; } }
   return best;
 }
 function nearestAnt(x, y, r, f) {
   let best = null, bd = r;
-  for (const a of S.ants) { if (a.dead || a.flying) continue; const d = dist(x, y, a.px, a.py); if (d < bd && (!f || f(a))) { bd = d; best = a; } }
+  for (const a of S.ants) { if (a.dead || a.flying) continue; const ex = a.px - x; if (ex >= bd || ex <= -bd) continue; const d = dist(x, y, a.px, a.py); if (d < bd && (!f || f(a))) { bd = d; best = a; } }
   return best;
 }
 function creatureDie(c, killer) {
@@ -356,9 +356,14 @@ function settleFood() {
     if (e.kind === 'aphids' && e.name !== 'Aphid herd') continue;          // aphids on leaves stay on their leaf
     const fl = e.kind === 'flower', by = fl ? (e.base ?? e.y) : e.y;
     if (fl && e.base === undefined) { flowerStem(e, by); continue; }        // older short flowers grow a proper stem
+    if (fl && by > surf(e.x) + 1 && !e.potted) { e.dead = true; const sd = mkFood('seeds', e.x, by); if (sd) { sd.amt = 2; sd.found = true; } continue; } // a flower that already sank into a tunnel (older saves) is uprooted too
     const under = getT(e.x, by + 1);
     if (SOLID[under] || under === T.WATER || under === T.LEAF || under === T.WOOD) continue;
     let y = by; for (let n = 0; n < 80 && !SOLID[getT(e.x, y + 1)] && getT(e.x, y + 1) !== T.WATER; n++) y++;
+    if (fl && y > surf(e.x) + 1) { // the soil under a flower was dug out: it's uprooted and falls over, leaving its seeds where it lands (it never takes root down in a tunnel)
+      e.dead = true; if (typeof mkFood === 'function') { const sd = mkFood('seeds', e.x, y); if (sd) { sd.amt = 2; sd.found = true; } }
+      if (e.found && typeof chron === 'function') chron('colony', 'A flower was uprooted when the ground under it was dug away. Its seeds fell into the tunnel.', { x: e.x, y });
+      continue; }
     if (fl) flowerStem(e, y); else { e.y = y; e.py = y; }
   }
 }

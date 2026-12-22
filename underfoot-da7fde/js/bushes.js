@@ -27,7 +27,7 @@ function bushInfo(j) {
     const roots = [];
     for (let k = 0; k < SP.roots; k++) for (let tr = 0; tr < 5; tr++) {
       const q2 = k * 5 + tr, rx = cx + (h(20 + q2) - 0.5) * (hw * 1.6 + 2), ry = s + 1.2 + h(40 + q2) * 4 * gs, rr = (0.45 + h(60 + q2) * 0.5) * (0.5 + 0.5 * q);
-      if (roots.some(o => Math.hypot(o.x - rx, o.y - ry) < o.r + rr + 0.5)) continue; roots.push({ x: rx, y: ry, r: rr, sd: h(80 + q2) }); break;
+      if (roots.some(o => Math.hypot(o.x - rx, o.y - ry) < o.r + rr + 0.5)) continue; roots.push({ x: rx, y: Math.max(ry, surf(Math.floor(rx)) + rr + 0.35), r: rr, sd: h(80 + q2) }); break;
     }
     out = { j, x, s, cx, hw, hh, sp, roots, grow: q, thorny: !!SP.thorny };
   }
@@ -122,7 +122,8 @@ function drawBushes(tx0, tx1) {
     const b = bushInfo(j); if (!b) continue; const st = bushSt(j); if (st && st.stage === 'gone') continue;
     const stage = st ? st.stage : 'alive', key = j + '|' + sea + Math.round(autK() * 5) + Math.round(bareK() * 4) + Math.round(snowK() * 3) + '|' + P + '|' + stage + '|' + b.grow + '|' + lightCode();
     let sp = bushSpr.get(key); if (!sp && bushLast.has(j) && bushLast.get(j).P !== P && performance.now() - (window.zoomT || 0) < 400) sp = bushLast.get(j); // mid-zoom: reuse
-    if (!sp) { sp = bushSprite(b, sea, P, stage); nightTint(sp.cv.getContext('2d'), sp.cv.width, sp.cv.height, lightCode()); bushSpr.set(key, sp); sp.P = P; bushLast.set(j, sp); if (bushLast.size > 300) bushLast.clear(); if (bushSpr.size > 140) bushSpr.delete(bushSpr.keys().next().value); }
+    if (!sp) { sp = bushSprite(b, sea, P, stage); nightTint(sp.cv.getContext('2d'), sp.cv.width, sp.cv.height, lightCode()); bushSpr.set(key, sp); sp.P = P; bushLast.set(j, sp); if (bushLast.size > 300) bushLast.clear(); { let px = 0; for (const v of bushSpr.values()) px += v.cv.width * v.cv.height; const cap = TOUCH ? 3e6 : 8e6; for (const [k, v] of bushSpr) { if (px <= cap || bushSpr.size < 3) break; if (v === sp || performance.now() - (v.used || 0) < 600) continue; px -= v.cv.width * v.cv.height; bushSpr.delete(k); if (bushLast.get(v.slot) === v) bushLast.delete(v.slot); } } }
+    sp.used = performance.now(); sp.slot = j;
     ctx.drawImage(sp.cv, wsx(sp.x0), wsy(sp.y0), (sp.x1 - sp.x0) * z, (sp.y1 - sp.y0) * z);
   }
 }

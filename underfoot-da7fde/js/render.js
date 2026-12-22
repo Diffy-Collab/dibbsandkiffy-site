@@ -39,6 +39,7 @@ function skyVisible() { // is any open sky on screen? (deep underground, the gro
   for (let x = x0; x <= x1; x += 3) if (surf(x) - 2 > topY) return true;
   return false;
 }
+let backCv = null, backK = '', backN = 0, backBuild = false;
 function drawSky() {
   if (!skyVisible()) { ctx.fillStyle = '#1a120c'; ctx.fillRect(0, 0, CW, CHh); return; }
   let [top, bot] = skyColors();
@@ -77,11 +78,22 @@ function drawSky() {
   const night = t > 0.7, nk = nightK(), dk = duskK();
   const se = season();
   const aK = autK(), sK = snowK();
-  drawMountains(nk, sK);
-  drawRainbow();
-  drawHill(0.35, mixHex(mixHex('#9bd3a8', '#c9cf96', aK), '#d6e2e8', sK), '#232a5a', 26, -8, 101, nk, sK, 0);
-  forestLayer(0.48, nk, se);
-  drawHill(0.6, mixHex(mixHex('#6fbf73', '#a9b86a', aK), '#c4d6dc', sK), '#1d3a3f', 16, -4, 202, nk, sK, 1);
+  // when the camera holds still, the whole far landscape is flattened into one picture instead of being stacked up again every frame
+  const layers = () => {
+    drawMountains(nk, sK);
+    drawRainbow();
+    drawHill(0.35, mixHex(mixHex('#9bd3a8', '#c9cf96', aK), '#d6e2e8', sK), '#232a5a', 26, -8, 101, nk, sK, 0);
+    forestLayer(0.48, nk, se);
+    drawHill(0.6, mixHex(mixHex('#6fbf73', '#a9b86a', aK), '#c4d6dc', sK), '#1d3a3f', 16, -4, 202, nk, sK, 1);
+  };
+  const bk = [cam.x, cam.y, cam.z, CW, CHh, nightStep(), Math.round(aK * 20), Math.round(sK * 20), Math.round(bareK() * 20), se].join('|');
+  if (S.rain || (S.lastRainEnd && S.t - S.lastRainEnd < DAY * 0.2) || backBuild || CW !== cv.clientWidth) { backK = ''; layers(); }
+  else if (backK !== bk) { backK = bk; backN = 0; layers(); }
+  else if (backN < 4) { backN++; layers(); }
+  else { const D = Math.min(DPR, 1.5), w = Math.ceil(CW * D), h = Math.ceil(CHh * D);
+    if (backN === 4) { backN = 5; backCv ||= document.createElement('canvas'); if (backCv.width !== w || backCv.height !== h) { backCv.width = w; backCv.height = h; } const g = backCv.getContext('2d'), main = ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(D, 0, 0, D, 0, 0);
+      const d0 = DPR; ctx = g; DPR = D; backBuild = true; try { layers(); } finally { ctx = main; DPR = d0; backBuild = false; } }
+    ctx.save(); ctx.imageSmoothingQuality = 'low'; ctx.drawImage(backCv, 0, 0, w / D, h / D); ctx.restore(); }
   drawMist();
   if (dk > 0.02) { // warm low sunlight washing over the far landscape at sunrise and sunset
     const wg = ctx.createLinearGradient(0, 0, 0, CHh); const a = dk * (1 - nk * 0.6);
@@ -272,9 +284,11 @@ function draw() {
   drawMounds(tx0, tx1); drawTermiteMounds(tx0, tx1);
   drawThatch(tx0, tx1);
   drawHomeBanner();
+  ctx.imageSmoothingQuality = 'low'; // ground pictures are already close to screen size
   for (const [cx, cy] of list) { const c = getChunk(cx, cy); if (c.cvB) ctx.drawImage(c.cvB, wsx(cx * CH), wsy(cy * CH), CH * z + 0.5, CH * z + 0.5); }
   drawWater(tx0, tx1, ty0, ty1);
   for (const [cx, cy] of list) { const c = getChunk(cx, cy); if (c.cv) ctx.drawImage(c.cv, wsx(cx * CH), wsy(cy * CH), CH * z + 0.5, CH * z + 0.5); }
+  ctx.imageSmoothingQuality = 'high';
   drawGroundShade(tx0, tx1);
   drawDecor(tx0, tx1);
   drawLitter(tx0, tx1);
@@ -309,7 +323,7 @@ function draw() {
 function drawDecor(tx0, tx1) {
   const z = cam.z; if (z < 6) return;
   const se = season(), snow = winter();
-  const cols = mixPal(['#5fc24a', '#3f9e3a', '#72cf55', '#4aa83f', '#8ad66a', '#368c34'], ['#9ab84a', '#7f9e3a', '#b8b25a', '#6f8f36', '#c9a95a', '#8aa548'], autK() * (1 - snowK() * 0.3)), snowA = snowK();
+  const cols = mixPal(['#5fc24a', '#3f9e3a', '#72cf55', '#4aa83f', '#8ad66a', '#368c34'], ['#9ab84a', '#7f9e3a', '#b8b25a', '#6f8f36', '#c9a95a', '#8aa548'], autK() * (1 - snowK() * 0.3)), snowA = snowK(), dry = grassDry(); if (dry > 0.02) for (let i = 0; i < cols.length; i++) cols[i] = mixHex(toHexCol(cols[i]), ['#b59a62', '#a2844e', '#c4ab72', '#96794a', '#cdb680', '#8c7146'][i % 6], dry * 0.9);
   const paths = cols.map(() => new Path2D()), extras = [], near = z >= 26, blades = [];
   ctx.lineCap = 'round';
   for (let x = tx0; x <= tx1; x++) {
@@ -317,7 +331,7 @@ function drawDecor(tx0, tx1) {
     const nb = 2 + Math.floor(hash(x, 79, W.seed) * 3), sway = S.wind ? S.wind.dir * (0.25 + Math.sin(S.t * 4 + x * 0.5) * 0.12) : Math.sin(S.t * 1.5 + x * 0.7) * 0.08;
     for (let k = 0; k < nb; k++) {
       const hk = hash(x, k, 78), p = paths[Math.floor(hash(x, k + 9, 80) * cols.length)], bx = x + 0.1 + (k + hash(x, k, 81) * 0.8) / nb * 0.85;
-      const h = 0.8 + hk * 3.6, lean = (hash(x, k, 82) - 0.5) * 0.9, curl = hash(x, k, 83) < 0.25;
+      const h = (0.8 + hk * 3.6) * (1 - 0.5 * dry), lean = (hash(x, k, 82) - 0.5) * (0.9 + dry * 2.2), curl = hash(x, k, 83) < 0.25;
       const cxp = curl ? bx + lean * 0.3 + sway : bx + sway + lean * 0.3, cyp = curl ? s - h * 0.9 : s - h * 0.6, txp = curl ? bx + lean + sway * 2 : bx + sway * 2 + lean * 0.5, typ = curl ? s - h * 0.6 : s - h;
       if (near) blades.push([bx, s, cxp, cyp, txp, typ, Math.floor(hash(x, k + 9, 80) * cols.length), 0.1 + hash(x, k, 85) * 0.07]);
       else { p.moveTo(wsx(bx), wsy(s)); p.quadraticCurveTo(wsx(cxp), wsy(cyp), wsx(txp), wsy(typ)); } // far: a simple stroke
@@ -352,6 +366,15 @@ function drawDecor(tx0, tx1) {
   }
 }
 
+// which room tile the room plaques should show for: the tile under the mouse, or the last one tapped (for 4 seconds)
+function roomInView(L, x0, x1, y0, y1) { let b = L._bb; if (!b || b[4] !== L.keys) { b = L._bb = [1e9, -1e9, 1e9, -1e9, L.keys]; for (const k of L.keys) { const x = KX(k), y = KY(k); if (x < b[0]) b[0] = x; if (x > b[1]) b[1] = x; if (y < b[2]) b[2] = y; if (y > b[3]) b[3] = y; } } return b[1] >= x0 - 3 && b[0] <= x1 + 3 && b[3] >= y0 - 4 && b[2] <= y1 + 4; }
+let badgeTap = null;
+addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && typeof cv !== 'undefined' && e.target === cv) { const r = cv.getBoundingClientRect(); badgeTap = { x: Math.floor(cam.x + (e.clientX - r.left - CW / 2) / cam.z), y: Math.floor(cam.y + (e.clientY - r.top - CHh / 2) / cam.z), t: performance.now() }; } }, true);
+function roomBadgeKey() {
+  if (typeof hoverPt !== 'undefined' && hoverPt && typeof cv !== 'undefined') { const r = cv.getBoundingClientRect(); return K(Math.floor(cam.x + (hoverPt.x - r.left - CW / 2) / cam.z), Math.floor(cam.y + (hoverPt.y - r.top - CHh / 2) / cam.z)); }
+  if (badgeTap && performance.now() - badgeTap.t < 4000) return K(badgeTap.x, badgeTap.y);
+  return null;
+}
 function drawOverlays(tx0, tx1, ty0, ty1) {
   const z = cam.z;
   // pheromone trails
@@ -385,13 +408,17 @@ function drawOverlays(tx0, tx1, ty0, ty1) {
     }
   }
   S._crest = new Map(); // the top of each food heap, so barn aphids can sit on their sugar
-  if (z >= 5 && S.roomLabels) for (const L of S.roomLabels) if (L.keys && L.x > tx0 - 40 && L.x < tx1 + 40) { if (typeof drawRoomFurnish === 'function') drawRoomFurnish(L, z); if (L.r === 'midden') drawMiddenRoom(L, z); else if (PILE_ROOMS[L.r]) drawStoreRoom(L, z); else if (GARDEN_ROOMS[L.r]) drawGardenRoom(L, z); }
+  if (z >= 5 && S.roomLabels) for (const L of S.roomLabels) if (L.keys && L.x > tx0 - 40 && L.x < tx1 + 40 && roomInView(L, tx0, tx1, ty0, ty1)) { if (typeof drawRoomFurnish === 'function') drawRoomFurnish(L, z); if (L.r === 'midden') drawMiddenRoom(L, z); else if (PILE_ROOMS[L.r]) drawStoreRoom(L, z); else if (GARDEN_ROOMS[L.r]) drawGardenRoom(L, z); }
   // room labels
   if (z >= 12 && S.roomLabels) {
     ctx.font = '600 ' + Math.round(clamp(z * 0.55, 10, 15)) + 'px Gluten, Nunito, sans-serif'; ctx.textAlign = 'center';
     const fs = Math.round(clamp(z * 0.55, 10, 15));
+    const hk = roomBadgeKey(), allOn = typeof tool !== 'undefined' && tool === 'room';
     for (const L of S.roomLabels) { if (L.x < tx0 || L.x > tx1 || L.y < ty0 || L.y > ty1) continue;
-      const R = ROOMS[L.r], cx = wsx(L.x + 0.5), y = wsy(L.y), cap = R.cap && L.keys, bw = clamp(z * 2.4, 34, 70), big = z >= 18;
+      // the plaque only pops up while the room is hovered (or just tapped on a touch screen, or while placing rooms)
+      const want = allOn || (hk !== null && L.keys && L.keys.includes(hk)) ? 1 : 0; L._ba = (L._ba || 0) + (want - (L._ba || 0)) * (want ? 0.35 : 0.2); if (L._ba < 0.03) { L._ba = 0; continue; }
+      ctx.save(); ctx.globalAlpha = Math.min(1, L._ba); try {
+      const R = ROOMS[L.r], cx = wsx(L.x + 0.5), y = wsy(L.y) - (1 - Math.min(1, L._ba)) * 6, cap = R.cap && L.keys, bw = clamp(z * 2.4, 34, 70), big = z >= 18;
       // a little carved wooden plaque behind the name (and the fill bar)
       const m = ctx.measureText(R.name), tw = m.width, asc = m.actualBoundingBoxAscent || fs * 0.72, desc = m.actualBoundingBoxDescent || fs * 0.2, pv = fs * 0.3, w = Math.max(tw, cap ? bw : 0) + fs * 1.3, top = y - asc - pv, bot = cap ? y + (big ? 19 : 9) + 2 : y + desc + pv, h = bot - top, x0 = cx - w / 2; // padded evenly around the letters themselves
       ctx.save();
@@ -408,7 +435,7 @@ function drawOverlays(tx0, tx1, ty0, ty1) {
       ctx.fillStyle = mixHex(R.col, '#fff6e6', 0.35); ctx.fillText(R.name, cx, y);
       if (cap) { const f = roomFill(L), bx = cx - bw / 2, by = y + 4, col = f.p >= 0.9 ? '#ff5b5b' : f.p >= 0.7 ? '#ffb547' : L.r === 'midden' ? '#b8a27a' : '#7fd36a';
         ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.roundRect(bx - 1, by - 1, bw + 2, 6, 3); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(bx, by, Math.max(2, bw * f.p), 4, 2); ctx.fill();
-        if (big) { ctx.font = '700 10px Nunito, sans-serif'; ctx.fillStyle = 'rgba(255,240,215,.9)'; ctx.fillText(Math.round(f.p * 100) + '% full', cx, by + 14); ctx.font = '600 ' + fs + 'px Gluten, Nunito, sans-serif'; } } }
+        if (big) { ctx.font = '700 10px Nunito, sans-serif'; ctx.fillStyle = 'rgba(255,240,215,.9)'; ctx.fillText(Math.round(f.p * 100) + '% full', cx, by + 14); ctx.font = '600 ' + fs + 'px Gluten, Nunito, sans-serif'; } } } finally { ctx.restore(); } }
   }
   sqInit(); const onC = {};
   S.squads.forEach((sq, i) => { const f = sq.flag; if (!f) return; RFC = SQUADS[i];
@@ -1138,8 +1165,11 @@ function drawMiddenRoom(L, z) {
   const lv = (lo + hi) / 2, pts = [];
   for (let i = 0; i <= span * 4; i++) { const wx = x0 + i / 4, cx = Math.min(x1, Math.floor(wx)), c = cols.get(cx); if (!c) continue;
     const u = (wx - x0) / span, mound = Math.pow(Math.sin(Math.PI * u), 0.7) * Math.min(0.75, f.p * 2 + 0.15), lump = (hash(Math.floor(wx * 3), L.x, 921) - 0.5) * 0.12;
-    const top = clamp(lv - mound + lump, c.t, c.b + 1), edge = sstep(0, 1, Math.min(u * span / 1.6, (1 - u) * span / 1.6));
-    pts.push([wsx(wx), wsy(c.b + 1 - (c.b + 1 - top) * edge * holeFactor(cols, wx)), wsy(c.b + 1)]); }
+    // ceiling and floor are blended between neighboring columns, so a full heap meets a sloping ceiling or floor in a smooth line, not a staircase of tile edges
+    const lerpC = (key, d) => { const xa = Math.floor(wx - 0.5), fr = wx - 0.5 - xa, A = cols.get(xa), B = cols.get(xa + 1); const va = A ? A[key] : c[key], vb = B ? B[key] : c[key]; return va + (vb - va) * fr + d; };
+    const ct = lerpC('t', 0.12), cb = lerpC('b', 1);
+    const top = clamp(lv - mound + lump, ct, cb), edge = sstep(0, 1, Math.min(u * span / 1.6, (1 - u) * span / 1.6));
+    pts.push([wsx(wx), wsy(cb - (cb - top) * edge * holeFactor(cols, wx)), wsy(cb)]); }
   if (pts.length < 2) return;
   drawSpill(cols, z, 'w', true);
   ctx.save();
@@ -1296,8 +1326,12 @@ function drawHill(f, col, ncol, amp, base, s, nk, sK, near) {
 }
 // draw a background layer once into a picture with a margin all round; while scrolling, slide the picture with the view
 // (sx, sy: how far the layer moves on screen per tile of camera movement) and redraw only after moving a long way
+// Far scenery is soft, so its pictures are kept small (LQ of screen sharpness) and stretched when drawn: on a phone that
+// is the difference between about 140 MB and 15 MB of picture memory.
+const layerQ = i => { const r = Math.min(2, window.devicePixelRatio || 1); return i === 3 ? Math.min(r, 1) : i === 2 || i >= 20 ? 0.5 * Math.min(r, 1.5) : 0.75 * Math.min(r, 1.35); };
+let scratchT = 0;
 function cachedLayer(i, key, paint, sx = cam.z, sy = cam.z, soft = 0) {
-  const M = Math.round(CW * 0.5), MY = Math.round(CHh * 0.35), W2 = Math.ceil((CW + 2 * M) * DPR), H2 = Math.ceil((CHh + 2 * MY) * DPR);
+  const D = layerQ(i), M = Math.round(CW * 0.25), MY = Math.round(CHh * 0.2), W2 = Math.ceil((CW + 2 * M) * D), H2 = Math.ceil((CHh + 2 * MY) * D);
   const c = hillCache[i] || (hillCache[i] = {});
   if (!c.cv || c.cv.width !== W2 || c.cv.height !== H2) { c.cv = document.createElement('canvas'); c.cv.width = W2; c.cv.height = H2; c.g = c.cv.getContext('2d'); c.key = ''; }
   const far = c.key === key && (Math.abs(cam.x - c.ax) * sx > M * 0.85 || Math.abs(cam.y - c.ay) * sy > MY * 0.85);
@@ -1305,27 +1339,28 @@ function cachedLayer(i, key, paint, sx = cam.z, sy = cam.z, soft = 0) {
   if (c.key !== key && c.z && c.z !== cam.z && performance.now() - (window.zoomT || 0) < 300 && c.cv) {
     const k = cam.z / c.z, dx = -(cam.x - c.ax) * sx, dy = -(cam.y - c.ay) * sy;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.translate(CW / 2 * DPR, CHh / 2 * DPR); ctx.scale(k, k); ctx.translate(-CW / 2 * DPR, -CHh / 2 * DPR);
-    ctx.drawImage(c.cv, Math.round((dx / k - M) * DPR), Math.round((dy / k - MY) * DPR)); ctx.restore(); return;
+    ctx.imageSmoothingQuality = 'low'; ctx.drawImage(c.cv, (dx / k - M) * DPR, (dy / k - MY) * DPR, W2 / D * DPR, H2 / D * DPR); ctx.restore(); return;
   }
   if (c.key !== key || far) {
-    c.key = key; c.ax = cam.x; c.ay = cam.y; c.z = cam.z;
-    const main = ctx, cw0 = CW, ch0 = CHh; c.g.setTransform(1, 0, 0, 1, 0, 0); c.g.clearRect(0, 0, W2, H2); c.g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    scratchT = performance.now(); c.key = key; c.ax = cam.x; c.ay = cam.y; c.z = cam.z;
+    const main = ctx, cw0 = CW, ch0 = CHh; c.g.setTransform(1, 0, 0, 1, 0, 0); c.g.clearRect(0, 0, W2, H2); c.g.setTransform(D, 0, 0, D, 0, 0);
     ctx = c.g; CW = cw0 + 2 * M; CHh = ch0 + 2 * MY;
     try {
       if (Array.isArray(paint)) { // [dayPaint, nightPaint, q]: paint both and blend them into this one picture
         const [pd, pn, q] = paint;
         if (q < 1) pd();
         if (q > 0) { blendTmp ||= document.createElement('canvas'); if (blendTmp.width !== W2 || blendTmp.height !== H2) { blendTmp.width = W2; blendTmp.height = H2; }
-          const bg = blendTmp.getContext('2d'); bg.setTransform(1, 0, 0, 1, 0, 0); bg.clearRect(0, 0, W2, H2); bg.setTransform(DPR, 0, 0, DPR, 0, 0);
+          const bg = blendTmp.getContext('2d'); bg.setTransform(1, 0, 0, 1, 0, 0); bg.clearRect(0, 0, W2, H2); bg.setTransform(D, 0, 0, D, 0, 0);
           ctx = bg; try { pn(); } finally { ctx = c.g; }
           c.g.save(); c.g.setTransform(1, 0, 0, 1, 0, 0); c.g.globalAlpha = q; c.g.drawImage(blendTmp, 0, 0); c.g.restore(); }
       } else paint();
     } finally { ctx = main; CW = cw0; CHh = ch0; }
     if (soft && 'filter' in c.g) { softTmp ||= document.createElement('canvas'); softTmp.width = W2; softTmp.height = H2; const tg = softTmp.getContext('2d'); tg.clearRect(0, 0, W2, H2); tg.drawImage(c.cv, 0, 0);
-      c.g.setTransform(1, 0, 0, 1, 0, 0); c.g.clearRect(0, 0, W2, H2); c.g.filter = 'blur(' + (soft * DPR).toFixed(1) + 'px)'; c.g.drawImage(softTmp, 0, 0); c.g.filter = 'none'; }
+      c.g.setTransform(1, 0, 0, 1, 0, 0); c.g.clearRect(0, 0, W2, H2); c.g.filter = 'blur(' + (soft * D).toFixed(1) + 'px)'; c.g.drawImage(softTmp, 0, 0); c.g.filter = 'none'; }
   }
+  if (scratchT && performance.now() - scratchT > 1500) { scratchT = 0; for (const t of [blendTmp, softTmp]) if (t) t.width = t.height = 1; } // give the work canvases' memory back
   const dx = -(cam.x - c.ax) * sx, dy = -(cam.y - c.ay) * sy;
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.cv, Math.round((dx - M) * DPR), Math.round((dy - MY) * DPR)); ctx.restore();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingQuality = 'low'; if (D === DPR) ctx.drawImage(c.cv, Math.round((dx - M) * DPR), Math.round((dy - MY) * DPR)); else ctx.drawImage(c.cv, Math.round((dx - M) * DPR), Math.round((dy - MY) * DPR), W2 / D * DPR, H2 / D * DPR); ctx.restore();
 }
 function drawHillRaw(f, col, amp, base, s, night, sK, near) {
   const kx = f * 0.6; // how fast this layer slides sideways compared with the ground: far layers slower

@@ -44,11 +44,14 @@ X50.ticks.push(() => {
 });
 (() => { const kd = window.killAnt; window.killAnt = function (a, why) { try { if (S.scD && a) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) S.scD.set(K(a.x + dx, a.y + dy), 1); } catch (e) { } return kd.apply(this, arguments); }; })();
 (() => { const tt = window.toggleTrails; window.toggleTrails = function () { const r = tt.apply(this, arguments); if (showTrails && !x50().scentTold) { x50().scentTold = 1; toast('Scent view: gold trails lead to food, blue ones lead home, red means danger.', 'fact', 'scents'); unlock('scents'); } return r; }; })();
+const ALARM_PUFF = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,70,55,1)'); gr.addColorStop(0.45, 'rgba(255,60,50,.45)'); gr.addColorStop(1, 'rgba(255,50,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c; })();
 X50.draws.push((tx0, tx1, ty0, ty1) => {
   if (!showTrails || cam.z < 5 || !S.scH) return; const z = cam.z, pu = 0.6 + 0.4 * Math.sin(S.t * 5);
   ctx.save();
   for (const [k, v] of S.scH) { const x = KX(k), y = KY(k); if (!nearTile(x, y, tx0, tx1, ty0, ty1) || (S.pher && S.pher.get(k) > 0.2)) continue; ctx.fillStyle = `rgba(110,180,255,${(v * 0.35).toFixed(2)})`; ctx.beginPath(); ctx.arc(wsx(x + 0.5), wsy(y + 0.75), z * 0.09, 0, TAU); ctx.fill(); }
-  for (const [k, v] of S.scD) { const x = KX(k), y = KY(k); if (!nearTile(x, y, tx0, tx1, ty0, ty1)) continue; ctx.fillStyle = `rgba(255,70,60,${(v * 0.3 * pu).toFixed(2)})`; ctx.beginPath(); ctx.arc(wsx(x + 0.5), wsy(y + 0.5), z * 0.32, 0, TAU); ctx.fill(); }
+  // alarm scent: soft overlapping red haze (one blurred puff per tile) that breathes, instead of a grid of hard red dots
+  for (const [k, v] of S.scD) { const x = KX(k), y = KY(k); if (!nearTile(x, y, tx0, tx1, ty0, ty1)) continue; ctx.globalAlpha = Math.min(1, v * 0.22 * pu); const r = z * 1.1; ctx.drawImage(ALARM_PUFF, wsx(x + 0.5) - r, wsy(y + 0.5) - r, r * 2, r * 2); }
+  ctx.globalAlpha = 1;
   ctx.restore();
 });
 

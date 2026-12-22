@@ -57,7 +57,9 @@ X50.ticks.push(() => {
       for (const c of g.tiles) { S.rooms.set(c, g.r); delete S.x50.rplan[c]; dirtyTile(KX(c), KY(c)); }
       delete S.x50.rrec[g.id]; S.roomsDirty = true; RPLAN_T = -1;
       for (const a of S.ants) if (a.setupFor === g.id) { a.setupFor = null; a.setupWork = 0; }
-      toast(`The ${ROOMS[g.r].name} is ready!`, 'good', undefined, { x: g.cx, y: g.y0 + 1 });
+      const sat = (S.sats || []).find(s => g.tiles.includes(K(s.x, s.y)));
+      if (sat) { toast('A satellite nest is ready, with its own larder!', 'good', undefined, { x: sat.x, y: sat.y - 1 }); unlock('polydomy'); }
+      else toast(`The ${ROOMS[g.r].name} is ready!`, 'good', undefined, { x: g.cx, y: g.y0 + 1 });
     } }
 });
 // a worker's setting-up errand: fetch materials from the surface, or work inside the room

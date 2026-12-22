@@ -22,17 +22,17 @@ function drawLighting(tx0, tx1, ty0, ty1) {
   if (!LC || LC.width < tw || LC.height < th) { LC = document.createElement('canvas'); LC.width = tw + 16; LC.height = th + 16; LCg = LC.getContext('2d'); LImg = LCg.createImageData(LC.width, LC.height); LBuf = new Float32Array(LC.width * LC.height); }
   const W = LC.width, L = LBuf, vkey = tx0 + ',' + ty0 + ',' + tw + ',' + th;
   // the light map is rebuilt every third frame, or at once when the view moves
-  if (vkey !== LKey || ++LFrame % 3 === 0) { LKey = vkey; buildLight(tx0, ty0, tw, th, W, L); }
-  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = cam.z > 30 ? 'high' : 'low';
+  let fresh = false; if (vkey !== LKey || ++LFrame % 3 === 0) { LKey = vkey; fresh = true; buildLight(tx0, ty0, tw, th, W, L); }
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
   if (z > 24) { // close up, step the tiny light map up through a finer canvas first so it stays a smooth gradient
-    const K2 = 8; if (!LC2 || LC2.width < tw * K2 || LC2.height < th * K2) { LC2 = document.createElement('canvas'); LC2.width = (tw + 4) * K2; LC2.height = (th + 4) * K2; LC2g = LC2.getContext('2d'); }
-    LC2g.clearRect(0, 0, tw * K2, th * K2); LC2g.imageSmoothingEnabled = true; LC2g.imageSmoothingQuality = 'high'; LC2g.drawImage(LC, 0, 0, tw, th, 0, 0, tw * K2, th * K2);
+    const K2 = 4; if (!LC2 || LC2.width < tw * K2 || LC2.height < th * K2) { LC2 = document.createElement('canvas'); LC2.width = (tw + 4) * K2; LC2.height = (th + 4) * K2; LC2g = LC2.getContext('2d'); fresh = true; }
+    if (fresh || LC2z !== vkey) { LC2z = vkey; LC2g.clearRect(0, 0, tw * K2, th * K2); LC2g.imageSmoothingEnabled = true; LC2g.imageSmoothingQuality = 'high'; LC2g.drawImage(LC, 0, 0, tw, th, 0, 0, tw * K2, th * K2); }
     ctx.drawImage(LC2, 0, 0, tw * K2, th * K2, wsx(tx0), wsy(ty0), tw * z, th * z);
   } else ctx.drawImage(LC, 0, 0, tw, th, wsx(tx0), wsy(ty0), tw * z, th * z);
   drawLightExtras(tx0, tx1, ty0, ty1, W);
   ctx.restore();
 }
-let LKey = '', LFrame = 0, LNightDone = false, LC2 = null, LC2g = null;
+let LKey = '', LFrame = 0, LNightDone = false, LC2 = null, LC2g = null, LC2z = '';
 function buildLight(tx0, ty0, tw, th, W, L) {
   const tx1 = tx0 + tw - 1, ty1 = ty0 + th - 1; L.fill(0, 0, W * th);
   const stamp = (cx, cy, R, s) => {

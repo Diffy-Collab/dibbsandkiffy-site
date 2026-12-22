@@ -86,9 +86,19 @@ function sketchImg(sym, on) { const key = sym + on; if (sketchCache[key]) return
 // ---------- 25. the memorial garden: a pebble marker for each fallen hero ----------
 X50.draws.push((tx0, tx1) => { const m = (S.memorial || []).filter(e => (e.kills || 0) > 0 || e.best).slice(0, 8); if (!m.length || cam.z < 5) return; const z = cam.z;
   m.forEach((e, i) => { const x = S.home.x - 7 - i * 1.4; if (x < tx0 - 2 || x > tx1 + 2) return; const sx = wsx(x + 0.5), sy = wsy(surf(Math.floor(x)));
-    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(sx, sy, z * 0.4, z * 0.1, 0, 0, TAU); ctx.fill();
-    for (const [dy, r, c] of [[0.12, 0.3, '#8a8478'], [0.4, 0.22, '#a39d90'], [0.62, 0.15, '#bdb7aa']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(sx, sy - z * dy, z * r, z * r * 0.7, 0, 0, TAU); ctx.fill(); }
-    ctx.strokeStyle = '#4f8a34'; ctx.lineWidth = Math.max(1, z * 0.04); ctx.beginPath(); ctx.moveTo(sx + z * 0.3, sy); ctx.lineTo(sx + z * 0.34, sy - z * 0.5); ctx.stroke(); ctx.fillStyle = ['#ff8ab0', '#ffd24a', '#b48aff', '#fff'][i % 4]; ctx.beginPath(); ctx.arc(sx + z * 0.34, sy - z * 0.55, z * 0.08, 0, TAU); ctx.fill(); }); });
+    // a little cairn of shaded pebbles (the same stones as the decor cairn), moss at its foot, and a flower left beside it
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, z * 0.42, z * 0.1, 0, 0, TAU); ctx.fill();
+    const sd = 700 + i * 7; if (typeof stone === 'function') { for (const [ox, oy, r, s] of [[-0.14, -0.14, 0.2, 1], [0.16, -0.12, 0.17, 2], [0.0, -0.38, 0.15, 3], [0.02, -0.56, 0.1, 4]]) stone(sx + ox * z, sy + oy * z, r * z, sd + s, 0.62); }
+    ctx.fillStyle = 'rgba(110,170,60,.85)'; for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.arc(sx - z * 0.32 + hash(k, i, 96) * z * 0.64, sy - z * 0.03 - hash(k, 2, 96) * z * 0.08, z * (0.02 + hash(k, 3, 96) * 0.02), 0, TAU); ctx.fill(); }
+    const fx = sx + z * 0.4, fy = sy - z * 0.5, col = ['#ff8ab0', '#ffd24a', '#b48aff', '#ffffff'][i % 4];
+    ctx.strokeStyle = '#4f8a34'; ctx.lineWidth = Math.max(1, z * 0.035); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx + z * 0.34, sy); ctx.quadraticCurveTo(sx + z * 0.44, sy - z * 0.25, fx, fy); ctx.stroke();
+    ctx.fillStyle = '#5aa83a'; ctx.beginPath(); ctx.ellipse(sx + z * 0.42, sy - z * 0.2, z * 0.09, z * 0.035, -0.6, 0, TAU); ctx.fill();
+    ctx.fillStyle = col; for (let p = 0; p < 5; p++) { const an = p / 5 * TAU + i; ctx.beginPath(); ctx.ellipse(fx + Math.cos(an) * z * 0.07, fy + Math.sin(an) * z * 0.07, z * 0.065, z * 0.04, an, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#e8a820'; ctx.beginPath(); ctx.arc(fx, fy, z * 0.035, 0, TAU); ctx.fill(); }); });
+// tapping a marker says who it's for
+(() => { const st = window.smallThingAt; window.smallThingAt = function (tx, ty) { const m = (S.memorial || []).filter(e => (e.kills || 0) > 0 || e.best).slice(0, 8);
+  for (let i = 0; i < m.length; i++) { const x = S.home.x - 7 - i * 1.4, s = surf(Math.floor(x)); if (Math.abs(tx - x - 0.5) < 0.6 && ty > s - 1 && ty < s + 0.3) { const e = m[i]; return { custom: 'In memory of ' + e.name, desc: `A ${e.caste}${e.best ? ', best at ' + e.best : ''}. ${e.kills ? 'Beat ' + e.kills + ' enem' + (e.kills === 1 ? 'y' : 'ies') + '. ' : ''}${e.loads ? 'Carried ' + e.loads + ' loads. ' : ''}Died on day ${e.day}${e.why ? ' (' + e.why + ')' : ''}. Your colony's heroes get a marker here in the memorial garden.`, x: Math.floor(tx), y: Math.floor(ty) }; } }
+  return st.apply(this, arguments); }; })();
 
 // ---------- the Journal screen ----------
 let jTab = 'diary';

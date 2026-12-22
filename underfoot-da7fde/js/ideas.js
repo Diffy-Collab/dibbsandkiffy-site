@@ -471,7 +471,9 @@ function hoverLabel(tx, ty) {
   const upd = () => { pend = false;
     if (!S || S.demo || !$('modal').classList.contains('hidden') || S.site === 'pick' || tool !== 'look') return hide();
     const r = cv.getBoundingClientRect(), tx = cam.x + (lx - r.left - CW / 2) / cam.z, ty = cam.y + (ly - r.top - CHh / 2) / cam.z;
-    const L = hoverLabel(tx, ty); if (!L || !L[0]) return hide();
+    let L = hoverLabel(tx, ty); if (!L || !L[0]) return hide();
+    // the room's own plaque pops up at this zoom, so the tooltip only adds what's stored there
+    if (cam.z >= 12 && S.rooms.get(K(Math.floor(tx), Math.floor(ty))) && (S.roomLabels || []).some(l => l.keys && l.keys.includes(K(Math.floor(tx), Math.floor(ty))))) { const rest = (L[1] || '').replace(/\s*·\s*\d+% full/, ''); if (!rest || rest === 'Empty') return hide(); L = ['Stored here', rest]; }
     const h = `<b>${L[0]}</b>${L[1] ? `<span>${L[1]}</span>` : ''}`; if (h !== last) { tip.innerHTML = h; last = h; }
     tip.classList.remove('hidden'); const w = tip.offsetWidth; tip.style.left = Math.min(innerWidth - w - 8, lx + 14) + 'px'; tip.style.top = Math.max(8, ly - 46) + 'px'; };
   addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons || e.target !== cv) return hide(); lx = e.clientX; ly = e.clientY; if (!pend) { pend = true; requestAnimationFrame(upd); } });

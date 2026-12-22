@@ -17,7 +17,7 @@ X50.ticks.push(() => {
   if (X.wx && !X.wxOn && S.t >= X.wx.at && !WXSEA[X.wx.k].includes(se)) X.wx = null;
   if (!X.wx && left > 2) { const opts = se === 0 ? ['flood', 'hail'] : se === 1 ? ['heat', 'hail', 'heat'] : se === 2 ? ['flood'] : []; if (opts.length) X.wx = { k: opts[Math.floor(R() * opts.length)], at: S.t + DAY * Math.min(3 + R() * 4, left - 0.8), told: 0 }; }
   const w = X.wx; if (!w) return;
-  if (!w.told && w.at - S.t < DAY) { w.told = 1; toast('Weather radio: level ' + threatLv(w.k, w.at) + ' ' + WX[w.k][0].toLowerCase() + ' expected tomorrow. ' + WX[w.k][1], 'bad', 'weather'); unlock('weather'); }
+  if (!w.told && w.at - S.t < DAY) { w.told = 1; if (typeof fcRadioToast === 'function') fcRadioToast(w); else toast('Weather radio: level ' + threatLv(w.k, w.at) + ' ' + WX[w.k][0].toLowerCase() + ' expected tomorrow. ' + WX[w.k][1], 'bad', 'weather'); unlock('weather'); }
   if (S.t >= w.at && !X.wxOn) { const LV = threatLv(w.k, w.at), LM = lvMul(LV); X.wxOn = { k: w.k, lv: LV, until: S.t + (w.k === 'heat' ? DAY : w.k === 'hail' ? DAY * 0.12 : DAY * 0.3) * LM }; X.wx = null;
     if (w.k === 'flood') { startRain(DAY * 0.3 * LM, false); if (S.rain) S.rain.heavy = 1.6 + LV * 0.45; }
     threatBegin(w.k, LV); toast('Level ' + LV + ' ' + WX[w.k][0].toLowerCase() + '! ' + WX[w.k][1], 'bad', 'weather'); }

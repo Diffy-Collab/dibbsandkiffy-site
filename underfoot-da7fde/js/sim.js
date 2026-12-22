@@ -63,6 +63,7 @@ function passT(t, raft) { return t === T.AIR || t === T.LEAF || t === T.WOOD || 
 function walk(x, y, raft) {
   if (S && S.bridges && S.bridges.size && S.bridges.has(K(x, y))) return !bfsCreature; // living bridges carry ants, not enemies
   if (S && S.rafts && S.rafts.size && !bfsCreature && S.rafts.has(K(x, y))) return true; // a mat of floating leaves
+  if (S && S.ice && S.ice.size && S.ice.has(K(x, y))) return true; // frozen ponds carry everyone (seasons.js)
   if (bfsCreature && S.blockSet && S.blockSet.size && S.blockSet.has(K(x, y))) return false;
   if (bfsCreature && S.majorBlock && S.majorBlock.size && S.majorBlock.has(K(x, y))) return false; // a supermajor plugs this tunnel
   if (bfsCreature && bfsBig && y < surf(x) && thornAt(x, y)) return false; // thorn bushes keep big animals out
@@ -194,8 +195,8 @@ function updateAnts(dt) {
     // combat with current target
     if (a.target) {
       const c = a.target;
-      if (c.dead || c.hp <= 0) a.target = null;
-      else if (dist(a.px, a.py, c.px, c.py) < 1.1 + 0.5 * csz(c)) { c.hp -= a.atk * dt * skillMul(a, 'fight') * (typeof sqPower === 'function' ? sqPower(a) : 1) * perkM('atk'); c.lastHit = a; if (c.hp <= 0) creatureDie(c, a); }
+      if (c.dead || c.hp <= 0 || c.gaveUp > S.t) a.target = null;
+      else if (dist(a.px, a.py, c.px, c.py) < Math.max(1.55, 1.1 + 0.5 * csz(c))) { c.hp -= a.atk * dt * skillMul(a, 'fight') * (typeof sqPower === 'function' ? sqPower(a) : 1) * perkM('atk'); c.lastHit = a; if (c.hp <= 0) creatureDie(c, a); }
     }
     if (antBusy(a)) continue; // falling or dazed
     if (a.act) { if (a.act.dig && R() < dt * 7) emitCrumbs(a.act.dig[0] + (a.x - a.act.dig[0]) * 0.4, a.act.dig[1] + (a.y - a.act.dig[1]) * 0.4, 1, crumbCol(a.act.dig[0], a.act.dig[1])); a.act.t -= dt * (winter() && !(typeof upgOn === 'function' && upgOn('fat')) ? 0.6 : 1); if (a.act.t <= 0) { const f = a.act.f; a.act = null; if (f) f(); } continue; }
@@ -342,6 +343,8 @@ function wander(a) {
   if (opts.length) { const [dx, dy] = pick(opts); a.path = [K(a.x + dx, a.y + dy)]; a.pi = 0; }
 }
 function chase(a, c, label) {
+  // quick little prey (springtails) can keep hopping away, or sit where nobody can reach it: after a while the ants give up and leave it alone
+  if (!c.def.hostile) { const q = a.chs; if (!q || q.id !== c.id || c.hp < q.hp || S.t - q.last > 6 || S.t < q.last) a.chs = { id: c.id, hp: c.hp, t0: S.t, last: S.t }; else { q.last = S.t; if (S.t - q.t0 > 14) { c.gaveUp = S.t + 60; a.chs = null; a.target = null; a.path = null; return false; } } }
   a.target = c; a.goal = label;
   if (goTo(a, (x, y) => Math.abs(x - c.x) <= 1 && Math.abs(y - c.y) <= 1, () => {}, 2500)) {
     if (a.path.length > 6) a.path.length = 6; // re-aim often as prey moves
@@ -630,14 +633,14 @@ function queenSettle(a, qroom) {
 }
 function alateBrain(a) {
   if (a.flying) return;
-  const sum = season() <= 1 && !S.rain && tod() > 0.08 && tod() < 0.45;
+  const sum = matingDay(); // one warm spring day (seasons.js)
   const alates = S.ants.filter(o => o.caste === 'alate');
-  if (sum && alates.length >= 2) {
+  if (sum && alates.length >= (S.mode === 'challenge' ? 2 : 1)) {
     if (a.y < surf(a.x)) { a.flying = true; a.goal = 'Mating flight!'; return; }
     if (goTo(a, (x, y) => y < surf(x), null, 9000)) { a.goal = 'Heading out for the mating flight'; return; }
   }
   if (S.roomCount.court > 0 && S.rooms.get(K(a.x, a.y)) !== 'court' && goTo(a, (x, y, k) => roomOf(k) === 'court', null, 8000)) { a.goal = 'Going to the royal court'; return; }
-  a.goal = 'Waiting for a warm spring or summer morning'; wander(a);
+  a.goal = 'Waiting for the spring mating flight'; wander(a);
 }
 function updateFlyers(dt) {
   for (const a of S.ants) if (a.flying) {
@@ -740,8 +743,8 @@ function colonyTick() {
   // health
   const h = S.colony;
   S.badN = bad.n; h.health = clamp(h.health + (bad.n ? -Math.min(bad.n, 25) * 0.0035 : 0.08), 0, 100);
-  if (S.roomCount && S.roomCount.midden > 0) { const capM = S.roomCount.midden * ROOMS.midden.cap, pM = capM ? S.midCount / capM : 0; if (pM >= 0.8 && !S.midWarn80 && !S.demo) { S.midWarn80 = 1; const mk = [...S.rooms].find(([, r]) => r === 'midden'); toast('The midden is ' + Math.round(pM * 100) + '% full. Paint more Midden next to it soon.', 'bad', undefined, mk ? { x: KX(mk[0]), y: KY(mk[0]) } : undefined); } else if (pM < 0.6) { S.midWarn80 = 0; S.midWarn = 0; } }
-  if (S.midFree <= 0 && S.roomCount && S.roomCount.midden > 0 && bad.n > 3 && !S.midWarn) { S.midWarn = 1; { const mk = [...S.rooms].find(([, r]) => r === 'midden'); toast('The midden is full. Make it bigger to keep the nest clean.', 'bad', undefined, mk ? { x: KX(mk[0]), y: KY(mk[0]) } : undefined); } }
+  if (S.roomCount && S.roomCount.midden > 0) { const capM = S.roomCount.midden * ROOMS.midden.cap, pM = capM ? S.midCount / capM : 0; if (pM >= 0.8 && !S.midWarn80 && !S.demo) { S.midWarn80 = 1; const mk = [...S.rooms].find(([, r]) => r === 'midden'); toast('The midden is ' + Math.round(pM * 100) + '% full. Paint more Midden next to it, or tap the midden and choose Empty midden.', 'bad', undefined, mk ? { x: KX(mk[0]), y: KY(mk[0]) } : undefined); } else if (pM < 0.6) { S.midWarn80 = 0; S.midWarn = 0; } }
+  if (S.midFree <= 0 && S.roomCount && S.roomCount.midden > 0 && bad.n > 3 && !S.midWarn) { S.midWarn = 1; { const mk = [...S.rooms].find(([, r]) => r === 'midden'); toast('The midden is full. Make it bigger, or tap it and choose Empty midden, to keep the nest clean.', 'bad', undefined, mk ? { x: KX(mk[0]), y: KY(mk[0]) } : undefined); } }
   if (bad.n > 4) unlock('health');
   // rooms summary
   const rc = {}, broodAt = new Map(); let nurseCap = 0, spoilFree = 0, gardenFree = 0, foodFree = 0, midFree = 0;

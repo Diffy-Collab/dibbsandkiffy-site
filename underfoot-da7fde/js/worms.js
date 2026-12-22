@@ -48,10 +48,11 @@ function wormsStep(dt) {
       c.think = 6 + R() * 8;
       if (!(c.flee > S.t) && !wetDay && R() < 0.55) { c.rest = S.t + 8 + R() * 20; c.goal = null; continue; }
       const s = surf(c.x);
-      if (c.flee > S.t) c.goal = [c.x + Math.round((R() - 0.5) * 4), s + 6 + Math.floor(R() * 4)];
+      if (season() === 3) c.goal = [c.x + Math.round((R() - 0.5) * 8), s + 14 + Math.floor(R() * 10)];
+      else if (c.flee > S.t) c.goal = [c.x + Math.round((R() - 0.5) * 4), s + 6 + Math.floor(R() * 4)];
       else if (wetDay && R() < 0.8) c.goal = [c.x + Math.round((R() - 0.5) * 6), s - 1];        // after rain, up to the surface
       else if (S.wormHab && Math.abs(S.wormHab.x - c.x) < 60 && R() < 0.3) c.goal = [S.wormHab.x + Math.round((R() - 0.5) * 30), S.wormHab.y + Math.round((R() - 0.5) * 10)];
-      else c.goal = [c.x + Math.round((R() - 0.5) * 16), s + 2 + Math.floor(R() * 12)];
+      else c.goal = [c.x + Math.round((R() - 0.5) * 16), s + (season() === 3 ? 14 + Math.floor(R() * 10) : 2 + Math.floor(R() * 12))]; // below the frost in winter
     }
     // slide one tile at a time toward the goal through soil (or across the open when exposed)
     const sp = c.def.spd * (c.flee > S.t ? 2.2 : 1) * (winter() ? 0.3 : 1);

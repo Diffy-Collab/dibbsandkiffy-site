@@ -37,7 +37,7 @@ function trunkVolume(g, cxPx, halfPx, topPx, basePx, L, crownShade) {
   else if (lx > 0) { gr.addColorStop(0, dk); gr.addColorStop(0.55, 'rgba(0,0,0,0)'); gr.addColorStop(1, lit); }
   else { gr.addColorStop(0, dk); gr.addColorStop(0.4, 'rgba(0,0,0,0)'); gr.addColorStop(0.6, 'rgba(0,0,0,0)'); gr.addColorStop(1, dk); }
   g.fillStyle = gr; g.fillRect(cxPx - halfPx * 1.6, topPx, halfPx * 3.2, basePx - topPx);
-  if (crownShade) { const sh = g.createLinearGradient(0, topPx, 0, topPx + (basePx - topPx) * 0.35); sh.addColorStop(0, 'rgba(10,8,4,.4)'); sh.addColorStop(1, 'rgba(10,8,4,0)'); g.fillStyle = sh; g.fillRect(cxPx - halfPx * 1.6, topPx, halfPx * 3.2, (basePx - topPx) * 0.35); }
+  if (crownShade) { const sh = g.createLinearGradient(0, topPx, 0, topPx + (basePx - topPx) * 0.35); sh.addColorStop(0, 'rgba(10,8,4,.22)'); sh.addColorStop(1, 'rgba(10,8,4,0)'); g.fillStyle = sh; g.fillRect(cxPx - halfPx * 1.6, topPx, halfPx * 3.2, (basePx - topPx) * 0.35); }
   g.restore();
 }
 

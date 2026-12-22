@@ -14,12 +14,12 @@ function drawJobGear(g, a, L, P) {
   const stroke = (c, w) => { g.strokeStyle = c; g.lineWidth = Math.max(0.5, w); g.stroke(); };
   const lgr = (x0, y0, x1, y1, cs) => { const gr = g.createLinearGradient(x0, y0, x1, y1); cs.forEach((c, i) => gr.addColorStop(i / (cs.length - 1), c)); return gr; };
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-  if (k === 'nursecap') { // a folded white cap with a red cross, perched on the head
+  if (k === 'nursecap') { // a folded white cap with a green leaf badge, perched on the head
     const cx = hx - H * 0.05, cy = hy - H * 0.78;
     g.beginPath(); g.moveTo(cx - H * 0.75, cy + H * 0.12); g.lineTo(cx - H * 0.55, cy - H * 0.42); g.quadraticCurveTo(cx, cy - H * 0.62, cx + H * 0.55, cy - H * 0.42); g.lineTo(cx + H * 0.75, cy + H * 0.12); g.quadraticCurveTo(cx, cy + H * 0.25, cx - H * 0.75, cy + H * 0.12); g.closePath();
     g.fillStyle = lgr(0, cy - H * 0.6, 0, cy + H * 0.2, ['#ffffff', '#eef0f4', '#c8ccd6']); g.fill(); stroke('rgba(70,80,100,.7)', ow);
     g.beginPath(); g.moveTo(cx - H * 0.7, cy + H * 0.02); g.quadraticCurveTo(cx, cy + H * 0.14, cx + H * 0.7, cy + H * 0.02); stroke('rgba(120,130,150,.6)', ow); // folded brim
-    const cs = H * 0.13; g.fillStyle = '#e0303a'; g.fillRect(cx - cs * 0.35, cy - H * 0.22 - cs, cs * 0.7, cs * 2); g.fillRect(cx - cs, cy - H * 0.22 - cs * 0.35, cs * 2, cs * 0.7);
+    const cs = H * 0.15, ly = cy - H * 0.24; g.beginPath(); g.moveTo(cx - cs * 1.2, ly); g.quadraticCurveTo(cx, ly - cs * 1.1, cx + cs * 1.2, ly); g.quadraticCurveTo(cx, ly + cs * 1.1, cx - cs * 1.2, ly); g.fillStyle = '#4aa83a'; g.fill(); g.strokeStyle = 'rgba(30,80,20,.8)'; g.lineWidth = Math.max(0.4, ow * 0.6); g.beginPath(); g.moveTo(cx - cs, ly); g.lineTo(cx + cs, ly); g.stroke(); /* a little green leaf badge */
   } else if (k === 'hardhat') { // a yellow hard hat with a brim and a little headlamp
     const cx = hx - H * 0.05, cy = hy - H * 0.55;
     g.beginPath(); g.moveTo(cx - H * 0.85, cy); g.quadraticCurveTo(cx - H * 0.8, cy - H * 0.85, cx, cy - H * 0.88); g.quadraticCurveTo(cx + H * 0.8, cy - H * 0.85, cx + H * 0.85, cy); g.closePath();
