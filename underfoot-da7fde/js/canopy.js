@@ -69,8 +69,33 @@ function canopyStep(dt) {
 const antBusy = a => !!a.falling || (a.daze && a.daze > S.t);
 
 // ---------- leaf nests ----------
+// a leaf nest has to rest on a real branch, or it would hang in the air once the leaves fall. This finds the closest good
+// perch: thick limbs that ants can climb all winter come first, then twigs, then the trunk; flat ones over steep ones.
+function nestLimbs(x, y) { const out = []; for (const g of treeSlots(x - 12, x + 12)) { const t = treeInfo(g); if (!t) continue; const st = treeSt(g); if (st && st.stage !== 'alive' && st.stage !== 'sick' && st.stage !== 'snag') continue; if (Math.abs(x - t.cx) > t.rx * 1.5 + 14) continue;
+  for (const b of t.skel) if ((b.w0 || 0) >= 0.3) out.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, r: b.w0 || 0.4, pen: t.sp === 'pine' ? 0.5 : b.d <= 1 ? 0 : 4, s: t.s }); out.push({ x0: t.cx, y0: t.s - t.fork, x1: t.cx, y1: t.s - 6, r: t.w, pen: 7, s: t.s, trunk: 1 }); } return out; }
+function nestPerch(x, y, self) { let best = null, bd = 16; for (const b of nestLimbs(x, y)) { const L = Math.hypot(b.x1 - b.x0, b.y1 - b.y0), n = Math.max(1, Math.ceil(L)), steep = L ? Math.abs(b.y1 - b.y0) / L : 0;
+    for (let i = 0; i <= n; i++) { const u = i / n, px = b.x0 + (b.x1 - b.x0) * u, py = b.y0 + (b.y1 - b.y0) * u, nx = b.trunk ? Math.round(px + (x < px ? -1 : 1) * (b.r + 1)) : Math.floor(px), ny = b.trunk ? Math.round(py) : Math.round(py - b.r * 0.6 - 1.1), d = Math.hypot(nx - x, ny - y) + b.pen + steep * 3; if (d >= bd || ny > surf(nx) - 6) continue;
+      if ((S.leafNests || []).some(o => o !== self && Math.abs(o.x - nx) < 6 && Math.abs(o.y - ny) < 5)) continue; bd = d; best = { x: nx, y: ny, px, py, r: b.r }; } } return best; }
+// twig stilts: props from the underside of the nest to the closest solid branches (up to 10 tiles away). Ants climb them too.
+function nestStilts(n) { const hk = n.x + '|' + n.y + '|' + W.seed + '|' + S.day; if (n._hk === hk && Array.isArray(n._st)) return n._st; const out = [], limbs = nestLimbs(n.x, n.y);
+  for (const [ax, ay] of [[-0.95, 0.75], [0.95, 0.75], [0, 1.1]]) { const px = n.x + 0.5 + ax, py = n.y + 0.2 + ay; let best = null, bd = 99;
+    for (const b of limbs) { const dx = b.x1 - b.x0, dy = b.y1 - b.y0, m = Math.max(1, Math.ceil(Math.hypot(dx, dy))); for (let i = 0; i <= m; i++) { const x = b.x0 + dx * i / m, y = b.y0 + dy * i / m, raw = Math.hypot(x - px, y - py); if (raw > 10 + b.r) continue; let d = raw - b.r + (b.trunk ? 1 : b.pen) + (y < py ? (py - y) * 1.5 : 0) + (ax * (x - px) < -0.5 ? 1.5 : 0) + (b.r < 0.45 ? 1.5 : 0); if (out.some(o => Math.hypot(o.x1 - x, o.y1 - y) < 1.4)) d += 2.5; if (d < bd) { bd = d; best = { x0: px, y0: py, x1: x, y1: y, r: b.r }; } } }
+    if (best) out.push(best); }
+  n._hk = hk; n._st = out; return out; }
+const NEST_T = []; for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 1; dx++) NEST_T.push([dx, dy]);
+function nestMove(n, q) { const held = NEST_T.map(([dx, dy]) => { const k = K(n.x + dx, n.y + dy), o = S.items.get(k); S.items.delete(k); if (S.rooms.get(k) === 'store') S.rooms.delete(k); return o; });
+  n.x = q.x; n.y = q.y; const free = []; for (const [dx, dy] of NEST_T) { const x = n.x + dx, y = n.y + dy, k = K(x, y), t = getT(x, y); if (t === T.LEAF || t === T.WOOD) setT(x, y, T.AIR); S.rooms.set(k, 'store'); free.push(k); }
+  held.forEach((o, i) => { if (!o) return; const e = S.items.get(free[i]); if (e) for (const c in o) e[c] = (e[c] || 0) + o[c]; else S.items.set(free[i], o); }); S.roomsDirty = true; }
+let nestChk = '';
+function nestsSettle() { S.nestK = null; if (!S.leafNests || !S.leafNests.length) return; let moved = false;
+  S.leafNests = S.leafNests.filter(n => { if (nestStilts(n).length) return true; const q = nestPerch(n.x, n.y, n); if (q) { nestMove(n, q); moved = true; return true; }
+    // the tree itself is gone: the nest comes down, and what was stored in it lands on the ground
+    const sum = {}; for (const [dx, dy] of NEST_T) { const k = K(n.x + dx, n.y + dy), o = S.items.get(k); if (o) for (const c in o) sum[c] = (sum[c] || 0) + o[c]; S.items.delete(k); if (S.rooms.get(k) === 'store') S.rooms.delete(k); } S.roomsDirty = true; moved = true;
+    let i = 0; for (const c in sum) if (sum[c] > 0) { const x = n.x + i++ * 2 - 1; mkFood('carcass', x, surf(x) - 1, { name: 'Food from a fallen leaf nest', food: c, amt: sum[c], found: true }); } toast('A leaf nest came down with its tree. The food in it is on the ground.', 'bad', undefined, { x: n.x, y: surf(n.x) - 1 }); return false; });
+  if (moved) computeRoomLabels(); S.nestK = new Set(); for (const n of S.leafNests) for (const [dx, dy] of NEST_T) S.nestK.add(K(n.x + dx, n.y + dy));
+  for (const n of S.leafNests) for (const q of nestStilts(n)) { const L = Math.ceil(Math.hypot(q.x1 - q.x0, q.y1 - q.y0) * 2); for (let i = 0; i <= L; i++) { const u = i / L, k = K(Math.floor(q.x0 + (q.x1 - q.x0) * u), Math.floor(q.y0 + (q.y1 - q.y0) * u)); if (!SOLID[getT(KX(k), KY(k))]) S.nestK.add(k); } } }
 function leafSpot(x, y) { // the leaf tile under the tap, or the nearest one within 2 tiles (the leafy art is a bit bigger than its tiles)
-  let best = null, bd = 9; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const tx = x + dx, ty = y + dy, d = dx * dx + dy * dy; if (d < bd && getT(tx, ty) === T.LEAF && ty <= surf(tx) - 6) { bd = d; best = { x: tx, y: ty }; } } return best;
+  let best = null, bd = 9; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const tx = x + dx, ty = y + dy, d = dx * dx + dy * dy; if (d < bd && getT(tx, ty) === T.LEAF && ty <= surf(tx) - 6) { bd = d; best = { x: tx, y: ty }; } } return !best ? null : nestStilts(best).length ? best : nestPerch(best.x, best.y);
 }
 function leafNestTap(x, y) {
   const sp = leafSpot(x, y); if (!sp) { toast('Tap leaves high up in a tree.'); return; } x = sp.x; y = sp.y;
@@ -88,6 +113,13 @@ function drawLeafNests(tx0, tx1) {
     if (n.x < tx0 - 4 || n.x > tx1 + 4) continue;
     const x = wsx(n.x + 0.5), y = wsy(n.y + 0.2), w = z * 2.1, h = z * 1.5, LP = leafPalAt(n.x, n.y), C = LP ? LP.c : ['#1d5e2a', '#2f8f3d', '#45b04a', '#86d65e'], dry = LP ? LP.dry : 0, H = (i, k) => hash(n.x * 7 + i, n.y + k, 871);
     ctx.save(); ctx.lineCap = 'round';
+    // the stilts: peeled twigs lashed on with silk. Leaves hide them in summer; they show as the crown thins out
+    if (dry > 0.04) { const st = nestStilts(n); ctx.globalAlpha = Math.min(1, dry * 2.2);
+      st.forEach((q, i) => { const x0 = wsx(q.x0), y0 = wsy(q.y0) - z * 0.35, x1 = wsx(q.x1), y1 = wsy(q.y1), l = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / l, uy = (y1 - y0) / l, bend = (H(i, 7) - 0.5) * Math.min(l * 0.12, z * 0.6), mx = (x0 + x1) / 2 - uy * bend, my = (y0 + y1) / 2 + ux * bend, tw = Math.max(1.6, z * 0.2);
+        for (const [wd, col, o] of [[tw * 1.35, '#2e1c0e', 0], [tw, '#7a5230', 0], [tw * 0.35, '#b58a58', -tw * 0.22]]) { ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(x0 + o, y0); ctx.quadraticCurveTo(mx + o, my, x1 + o, y1); ctx.stroke(); }
+        if (z >= 8 && l > z * 1.5) { const kx = (x0 + 2 * mx + x1) / 4, ky = (y0 + 2 * my + y1) / 4, sd = i % 2 ? 1 : -1; ctx.strokeStyle = '#5e3e22'; ctx.lineWidth = tw * 0.5; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(kx - uy * sd * z * 0.4 - ux * z * 0.25, ky + ux * sd * z * 0.4 - uy * z * 0.25); ctx.stroke(); } // a snapped-off side twig
+        ctx.strokeStyle = 'rgba(250,250,244,.9)'; ctx.lineWidth = Math.max(0.7, z * 0.05); ctx.beginPath(); for (let j = 0; j < 4; j++) { const d = l - z * (0.12 + j * 0.13); if (d < 0) break; const cx = x0 + ux * d, cy = y0 + uy * d, sl = j % 2 ? 0.05 : -0.05; ctx.moveTo(cx - uy * tw * 0.8 - ux * z * sl, cy + ux * tw * 0.8 - uy * z * sl); ctx.lineTo(cx + uy * tw * 0.8 + ux * z * sl, cy - ux * tw * 0.8 + uy * z * sl); } ctx.stroke(); }); // silk lashing where it meets the branch
+      ctx.globalAlpha = 1; }
     ctx.fillStyle = mixHex(C[0], '#1a1008', 0.35); ctx.beginPath(); ctx.ellipse(x, y, w * 0.9, h * 0.88, 0, 0, TAU); ctx.fill(); // the shadowed inside, showing between the leaves
     // whole leaves of this very tree, bent around the ball and overlapping like shingles; dry ones curl and shrink
     const leaf = (cx, cy, L, W1, a, c1, c2) => { ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); const lg = ctx.createLinearGradient(0, -W1, 0, W1); lg.addColorStop(0, c1); lg.addColorStop(1, c2); ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(-L * 0.1, -W1 * 2, L, -W1 * dry * 0.6); ctx.quadraticCurveTo(-L * 0.1, W1 * 2, -L, 0); ctx.fill(); ctx.strokeStyle = 'rgba(30,18,6,.4)'; ctx.lineWidth = Math.max(0.6, z * 0.03); ctx.stroke();

@@ -600,6 +600,33 @@ function barkPattern(g) {
     b.strokeStyle = k < 0.5 ? 'rgba(40,20,8,.35)' : 'rgba(170,120,75,.25)'; b.lineWidth = 1 + hash(i, 5, 91) * 1.5; b.beginPath(); b.moveTo(x, y); b.lineTo(x + (hash(i, 6, 91) - 0.5) * 2, y + l); b.stroke(); }
   barkPat = g.createPattern(c, 'repeat'); return barkPat;
 }
+// where the trunk splits: the trunk's bark and furrows run on up into the main limbs and slowly give way to the limbs' own,
+// so there is no line across the tree where one drawing stops and the other starts
+function blendFork(g, t, X, Y, P, segs, body, joints) {
+  if (t.forkY === undefined || t.sp === 'pine' || t.sp === 'palm' || P < 4 || !t.barkG) return; const main = segs.filter(b => b.d === 0); if (!main.length) return;
+  const chains = []; for (const b of main) { const c = chains[chains.length - 1], l = c && c[c.length - 1]; if (l && Math.abs(l.x1 - b.x0) < 0.01 && Math.abs(l.y1 - b.y0) < 0.01) c.push(b); else chains.push([b]); }
+  const hw = trunkHalf(t, Math.max(0.01, t.s - t.forkY)), up = Math.max(4, hw * 3.2), dn = Math.max(2, hw * 1.2), x0 = X(t.cx - hw - up * 1.4), y0 = Y(t.forkY - up), w = Math.ceil((hw + up * 1.4) * 2 * P), h = Math.ceil((up + dn) * P); if (w < 4 || h < 4 || w * h > 4e6) return;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const q = c.getContext('2d'); q.translate(-x0, -y0);
+  // the shape: limbs above the split, and the trunk itself just below it
+  q.fillStyle = '#000'; q.fill(body); q.fill(joints); q.beginPath(); for (let i = 0; i <= 8; i++) { const y = t.forkY + (dn + 0.5) * i / 8; q.lineTo(X(t.cx - trunkHalf(t, Math.max(0.01, t.s - y))), Y(y)); } for (let i = 8; i >= 0; i--) { const y = t.forkY + (dn + 0.5) * i / 8; q.lineTo(X(t.cx + trunkHalf(t, Math.max(0.01, t.s - y))), Y(y)); } q.closePath(); q.fill();
+  // round off the crotches between limbs so they grow out of the trunk instead of being stuck on
+  for (let i = 1; i < chains.length; i++) { const A = chains[i - 1][0], B = chains[i][0]; q.beginPath(); q.ellipse(X((A.x0 + B.x0) / 2), Y(t.forkY + 0.2), Math.abs(B.x0 - A.x0) * 0.5 * P + 1, hw * 0.55 * P, 0, 0, TAU); q.fill(); }
+  q.globalCompositeOperation = 'source-atop'; q.fillStyle = t.barkG; q.fillRect(x0, y0, w, h);
+  if (t.sp !== 'birch') { // each furrow of the trunk picks the limb above it and follows it up
+    const nf = Math.round(t.w * 1.6), H = t.s - t.forkY, nc = chains.length;
+    // a point along a limb: middle, direction and half-width at distance d from its base
+    const at = (ch, d) => { let r = d; for (const b of ch) { const l = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) || 1; if (r <= l || b === ch[ch.length - 1]) { const e = r / l; return [b.x0 + (b.x1 - b.x0) * e, b.y0 + (b.y1 - b.y0) * e, (b.x1 - b.x0) / l, (b.y1 - b.y0) / l, b.w0 + (b.w1 - b.w0) * Math.min(1, e)]; } r -= l; } };
+    const line = (u, f, shift) => { const pos = (u + 1) / 2 * nc, ci = clamp(Math.floor(pos), 0, nc - 1), ch = chains[ci], v = (pos - ci - 0.5) * 1.6, J = hw * 1.9, yB = t.forkY + dn * 0.55, hB = trunkHalf(t, Math.max(0.01, t.s - yB)) * 0.92, wob = k => Math.sin(k * 0.9 * 30 / H + f * 2.1) * 0.25; q.beginPath();
+      for (let y = t.forkY + dn + 1; y > yB; y -= 0.6) q.lineTo(X(t.cx + u * trunkHalf(t, Math.max(0.01, t.s - y)) * 0.92 + shift + wob(t.s - y)), Y(y));
+      // sweep from straight up the trunk into the limb's own direction
+      const [jx, jy, dx, dy, jw] = at(ch, J), sx = t.cx + u * hB + shift + wob(t.s - yB), ex = jx - dy * v * jw, ey = jy + dx * v * jw, k = Math.hypot(ex - sx, ey - yB) * 0.42; q.lineTo(X(sx), Y(yB)); q.bezierCurveTo(X(sx), Y(yB - k), X(ex - dx * k), Y(ey - dy * k), X(ex), Y(ey));
+      for (let d = J + 0.7; d <= up * 1.6; d += 0.7) { const [lx, ly, ax, ay, lw] = at(ch, d), o = v * lw + Math.sin((d - J) * 0.8 + f * 2.1) * 0.14 * Math.min(1, (d - J) / 2); q.lineTo(X(lx - ay * o), Y(ly + ax * o)); } q.stroke(); };
+    q.lineCap = 'round'; q.lineJoin = 'round'; q.strokeStyle = t.vr === 'beech' ? 'rgba(40,36,30,.14)' : 'rgba(30,15,5,.45)'; q.lineWidth = Math.max(1, P * 0.18); for (let f = 0; f < nf; f++) line((f + 0.5) / nf * 2 - 1, f, 0);
+    q.strokeStyle = 'rgba(255,220,170,.12)'; for (let f = 0; f < nf; f += 2) line((f + 1) / nf * 2 - 1, f, 0.3); }
+  // fade out going up into the limbs, and going down into the trunk
+  q.globalCompositeOperation = 'destination-in'; const m = q.createLinearGradient(0, y0, 0, y0 + h), k = up / (up + dn); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(k * 0.55, 'rgba(0,0,0,.75)'); m.addColorStop(k * 0.8, '#000'); m.addColorStop(k + (1 - k) * 0.25, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = m; q.fillRect(x0, y0, w, h);
+  g.drawImage(c, x0, y0); c.width = c.height = 1;
+}
 // tapering, curving branches with bark like the trunk; snow lying along the tops in winter
 function drawSkel(g, t, X, Y, P, sea, bare, maxD = 9) {
   const segs = t.skel.filter(b => (bare || b.d <= 1) && b.d <= maxD);
@@ -634,6 +661,7 @@ function drawSkel(g, t, X, Y, P, sea, bare, maxD = 9) {
       for (let i = 0; i <= st; i++) { const s = i / st, w = b.w0 + (b.w1 - b.w0) * s, wob = Math.sin(i * 0.9 + f * 2.1 + b.x0) * 0.22, px = b.x0 + dx * s + nx * (w * u + wob), py = b.y0 + dy * s + ny * (w * u + wob); if (i) fur.lineTo(X(px), Y(py)); else fur.moveTo(X(px), Y(py)); } } }
   g.stroke(fur);
   g.restore();
+  blendFork(g, t, X, Y, P, segs, body, joints);
   const snowA = snowK(); if (snowA < 0.05) return;
   // snow: one soft, continuous ridge along the top of each branch (round ends merge into a smooth line)
   const ridge = (alpha, grow, col) => {

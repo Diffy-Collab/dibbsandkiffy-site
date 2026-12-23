@@ -63,6 +63,7 @@ function passT(t, raft) { return t === T.AIR || t === T.LEAF || t === T.WOOD || 
 function walk(x, y, raft) {
   if (S && S.bridges && S.bridges.size && S.bridges.has(K(x, y))) return !bfsCreature; // living bridges carry ants, not enemies
   if (S && S.rafts && S.rafts.size && !bfsCreature && S.rafts.has(K(x, y))) return true; // a mat of floating leaves
+  if (S && S.nestK && S.nestK.size && S.nestK.has(K(x, y))) return true; // inside a leaf nest, whatever the season
   if (S && S.ice && S.ice.size && S.ice.has(K(x, y))) return true; // frozen ponds carry everyone (seasons.js)
   if (bfsCreature && S.blockSet && S.blockSet.size && S.blockSet.has(K(x, y))) return false;
   if (bfsCreature && S.majorBlock && S.majorBlock.size && S.majorBlock.has(K(x, y))) return false; // a supermajor plugs this tunnel
@@ -275,7 +276,7 @@ const JOBS = {
   forage(a) {
     // hunt nearby prey
     const prey = nearestCreature(a.px, a.py, 7, c => c.def.prey && !c.dead && (c.kind !== 'worm' || c.exposed));
-    if (prey && R() < 0.6) return chase(a, prey, 'Hunting ' + prey.def.name.toLowerCase());
+    if (prey && R() < 0.6 && chase(a, prey, 'Hunting ' + prey.def.name.toLowerCase())) return;
     const needP = S.foodAdjP.size && (S.tot.p + S.tot.e + S.tot.f) < Math.max(4, S.tot.larvae * 2) && R() < 0.7;
     const M = needP ? S.foodAdjP : S.foodAdj;
     if (M.size && R() < 0.92) {
@@ -342,15 +343,22 @@ function wander(a) {
   const opts = N8.filter(([dx, dy]) => walk(a.x + dx, a.y + dy, a.raft) && !(W.anyWall && wallPlantHop(a.x, a.y, a.x + dx, a.y + dy)));
   if (opts.length) { const [dx, dy] = pick(opts); a.path = [K(a.x + dx, a.y + dy)]; a.pi = 0; }
 }
+// targets an ant just found it can't get to (behind dirt, across water): it leaves them alone for a while, longer each time
+const NOPE = new WeakMap();
+const cantReach = (a, c) => { const m = NOPE.get(a), n = m && m.get(c.id); return !!n && n.S === S && n.until > S.t && n.until - S.t < 200; };
 function chase(a, c, label) {
-  // quick little prey (springtails) can keep hopping away, or sit where nobody can reach it: after a while the ants give up and leave it alone
-  if (!c.def.hostile) { const q = a.chs; if (!q || q.id !== c.id || c.hp < q.hp || S.t - q.last > 6 || S.t < q.last) a.chs = { id: c.id, hp: c.hp, t0: S.t, last: S.t }; else { q.last = S.t; if (S.t - q.t0 > 14) { c.gaveUp = S.t + 60; a.chs = null; a.target = null; a.path = null; return false; } } }
-  a.target = c; a.goal = label;
-  if (goTo(a, (x, y) => Math.abs(x - c.x) <= 1 && Math.abs(y - c.y) <= 1, () => {}, 2500)) {
+  if (cantReach(a, c)) return false;
+  // quick little prey (springtails) can keep hopping away: if nobody has hurt it after 14 seconds of trying, the whole colony lets it go for a while
+  if (!c.def.hostile) { const q = c.hs; if (!q || c.hp < q.hp || S.t - q.last > 6 || S.t < q.last) c.hs = { hp: c.hp, t0: S.t, last: S.t }; else { q.last = S.t; if (S.t - q.t0 > 14) { c.gaveUp = S.t + 90; c.hs = null; a.target = null; a.path = null; return false; } } }
+  const there = Math.abs(a.x - c.x) <= 1 && Math.abs(a.y - c.y) <= 1, far = there && dist(a.px, a.py, c.px, c.py) >= Math.max(1.55, 1.1 + 0.5 * csz(c)); // next to it, yet not quite in reach: step right up to it
+  if (goTo(a, far ? (x, y) => x === c.x && y === c.y : (x, y) => Math.abs(x - c.x) <= 1 && Math.abs(y - c.y) <= 1, () => {}, 2500)) {
+    a.target = c; a.goal = label; const m = NOPE.get(a); if (m) m.delete(c.id);
     if (a.path.length > 6) a.path.length = 6; // re-aim often as prey moves
     return true;
   }
-  a.target = null; return false;
+  // no way there: don't stand around pretending to fight, go and do something else
+  let m = NOPE.get(a); if (!m) NOPE.set(a, m = new Map()); if (m.size > 30) m.clear(); const o = m.get(c.id), n = o && o.S === S ? o.n + 1 : 1; m.set(c.id, { S, n, until: S.t + (c.def.hostile ? Math.min(8, 2 * n) : Math.min(60, 4 * n * n)) });
+  if (a.target === c) a.target = null; return false;
 }
 function tryEat(a) {
   const codes = a.caste === 'queen' ? 'spef' : EDIBLE_ADULT;
@@ -514,8 +522,9 @@ function plantFlag(x, y, c, i = S.sqSel) {
   if (c) toast(who + ' flag planted on the ' + c.def.name.toLowerCase() + '. Going after it!' + none, 'good', undefined, c);
   else toast(who + ' is marching to its rally flag.' + none, 'good');
 }
+const flagHit = (f, tx, ty) => { const dx = tx - f.x - 0.5, dy = f.y + 1 - ty; return dy > -0.6 && dy < 4 && dx > -1 && dx < (dy > 1.6 ? 2.6 : 1.1); }; // the pole, or the banner flying to its right
 function sqRemoveNear(x, y, cre) { // tapping a flag (or the marked animal) takes it down
-  sqInit(); const ids = sqIds(), hit = ids.filter(j => { const f = S.squads[j].flag; return f && (cre ? f.on === cre.id : (f.on === undefined && dist(f.x, f.y, x, y) < 2)); });
+  sqInit(); const ids = sqIds(), hit = ids.filter(j => { const f = S.squads[j].flag; return f && (cre ? f.on === cre.id : (f.on === undefined && flagHit(f, x + 0.5, y + 0.5))); });
   for (const j of hit) S.squads[j].flag = null; if (hit.length) toast(sqLabel(hit) + ': flag removed. Back to guarding the nest.'); return hit.length > 0;
 }
 function sqMove(id, j) { const a = S.ants.find(o => o.id === id); if (!a) return; a.sq = j; a.path = null; if (typeof inspect === 'function') inspect(a, true); if (typeof sqPickFill === 'function') sqPickFill(); }
@@ -526,13 +535,13 @@ function sqDisband(i) { sqInit(); if (S.squads.length <= 1) return; const nm = S
 function soldierBrain(a) {
   const sq = sqOf(a), mark = flagTarget(sq); if (mark && chase(a, mark, 'Attacking the marked ' + mark.def.name.toLowerCase())) return; // a flagged enemy comes first
   if (mark && goTo(a, (x, y) => dist(x, y, mark.x, mark.y) < 3, null, 16000)) { a.goal = 'Hunting the marked ' + mark.def.name.toLowerCase(); return; }
-  const c = nearestCreature(a.px, a.py, 16, c => !c.dead && (c.def.hostile || (c.kind === 'ladybug' && c.nearAphids) || (c.def.prey && c.kind !== 'termite' && (c.kind !== 'worm' || c.exposed))));
-  if (c) { chase(a, c, 'Attacking ' + c.def.name.toLowerCase()); return; }
-  const near = nearestCreature(S.home.x, S.home.y, 30, c => !c.dead && c.def.hostile);
+  const c = nearestCreature(a.px, a.py, 16, c => !c.dead && !cantReach(a, c) && (c.def.hostile || (c.kind === 'ladybug' && c.nearAphids) || (c.def.prey && c.kind !== 'termite' && (c.kind !== 'worm' || c.exposed))));
+  if (c && chase(a, c, 'Attacking ' + c.def.name.toLowerCase())) return;
+  const near = nearestCreature(S.home.x, S.home.y, 30, c => !c.dead && c.def.hostile && !cantReach(a, c));
   if (near && chase(a, near, 'Defending the nest')) return;
   if (sqFlag(sq)) {
     const f = sqFlag(sq);
-    const fc = nearestCreature(f.x, f.y, 10, c => !c.dead && (c.def.hostile || (c.def.prey && (c.kind !== 'worm' || c.exposed))));
+    const fc = nearestCreature(f.x, f.y, 10, c => !c.dead && !cantReach(a, c) && (c.def.hostile || (c.def.prey && (c.kind !== 'worm' || c.exposed))));
     if (fc && chase(a, fc, 'Fighting at the rally flag')) return;
     if (dist(a.x, a.y, f.x, f.y) > 4) { if (goTo(a, (x, y) => dist(x, y, f.x, f.y) < 3, null, 16000)) { a.goal = 'Marching to the rally flag'; return; } }
     return wander(a);
