@@ -86,12 +86,17 @@ function drawLeafNests(tx0, tx1) {
   const z = cam.z; if (!S.leafNests || z < 4) return;
   for (const n of S.leafNests) {
     if (n.x < tx0 - 4 || n.x > tx1 + 4) continue;
-    const x = wsx(n.x + 0.5), y = wsy(n.y + 0.2), w = z * 2.2, h = z * 1.6;
-    ctx.save();
-    ctx.fillStyle = '#3e7a34'; ctx.beginPath(); ctx.ellipse(x, y, w, h, 0, 0, TAU); ctx.fill();
-    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, lx = x + Math.cos(a) * w * 0.75, ly = y + Math.sin(a) * h * 0.75; ctx.fillStyle = i % 2 ? '#5a9c44' : '#4a8a3c'; ctx.beginPath(); ctx.ellipse(lx, ly, z * 0.9, z * 0.45, a + 1.2, 0, TAU); ctx.fill(); }
-    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(x - w * 0.6 + i * w * 0.3, y - h * 0.7); ctx.lineTo(x - w * 0.5 + i * w * 0.25, y + h * 0.7); ctx.stroke(); } // silk stitches
-    ctx.fillStyle = 'rgba(30,20,10,.75)'; ctx.beginPath(); ctx.ellipse(x, y + h * 0.15, w * 0.45, h * 0.35, 0, 0, TAU); ctx.fill(); // the doorway into the larder
+    const x = wsx(n.x + 0.5), y = wsy(n.y + 0.2), w = z * 2.1, h = z * 1.5, LP = leafPalAt(n.x, n.y), C = LP ? LP.c : ['#1d5e2a', '#2f8f3d', '#45b04a', '#86d65e'], dry = LP ? LP.dry : 0, H = (i, k) => hash(n.x * 7 + i, n.y + k, 871);
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.fillStyle = mixHex(C[0], '#1a1008', 0.35); ctx.beginPath(); ctx.ellipse(x, y, w * 0.9, h * 0.88, 0, 0, TAU); ctx.fill(); // the shadowed inside, showing between the leaves
+    // whole leaves of this very tree, bent around the ball and overlapping like shingles; dry ones curl and shrink
+    const leaf = (cx, cy, L, W1, a, c1, c2) => { ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); const lg = ctx.createLinearGradient(0, -W1, 0, W1); lg.addColorStop(0, c1); lg.addColorStop(1, c2); ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(-L, 0); ctx.quadraticCurveTo(-L * 0.1, -W1 * 2, L, -W1 * dry * 0.6); ctx.quadraticCurveTo(-L * 0.1, W1 * 2, -L, 0); ctx.fill(); ctx.strokeStyle = 'rgba(30,18,6,.4)'; ctx.lineWidth = Math.max(0.6, z * 0.03); ctx.stroke();
+      if (z >= 7) { ctx.strokeStyle = 'rgba(255,245,205,.4)'; ctx.lineWidth = Math.max(0.5, z * 0.025); ctx.beginPath(); ctx.moveTo(-L * 0.9, 0); ctx.lineTo(L * 0.8, -W1 * dry * 0.4); for (let v = -1; v < 2; v++) { ctx.moveTo(v * L * 0.35, 0); ctx.lineTo(v * L * 0.35 + L * 0.18, -W1 * 0.6); ctx.moveTo(v * L * 0.35, 0); ctx.lineTo(v * L * 0.35 + L * 0.18, W1 * 0.6); } ctx.stroke(); } ctx.restore(); };
+    for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + 0.2, up = -Math.sin(a), c = up > 0.3 ? 2 : up > -0.4 ? 1 : 0; leaf(x + Math.cos(a) * w * 0.66, y + Math.sin(a) * h * 0.62, z * (0.95 - dry * 0.15 + H(i, 1) * 0.2), z * (0.4 - dry * 0.08), a + Math.PI / 2 + (H(i, 2) - 0.5) * 0.5, C[Math.min(3, c + 1)], C[c]); }
+    for (let i = 0; i < 6; i++) { const u = (i % 3 - 1) * 0.42, v = i < 3 ? -0.36 : 0.4; leaf(x + u * w, y + v * h, z * (0.85 + H(i, 3) * 0.2), z * (0.38 - dry * 0.07), (H(i, 4) - 0.5) * 0.9 + (i < 3 ? -0.15 : 0.15), C[i < 3 ? 3 : 2], C[1]); }
+    // white silk stitching pulls the leaf edges together
+    if (z >= 6) { ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = Math.max(0.6, z * 0.035); ctx.beginPath(); for (const [x0, y0, x1, y1] of [[-0.72, -0.42, -0.42, 0.62], [0.66, -0.5, 0.5, 0.56], [-0.3, -0.72, 0.3, -0.66]]) for (let j = 0; j <= 6; j++) { const u = j / 6, sx = x + (x0 + (x1 - x0) * u) * w, sy = y + (y0 + (y1 - y0) * u) * h, d = z * 0.12, q = j % 2 ? 1 : -1; if (Math.abs(x1 - x0) > Math.abs(y1 - y0)) { ctx.moveTo(sx - d * q * 0.5, sy - d); ctx.lineTo(sx + d * q * 0.5, sy + d); } else { ctx.moveTo(sx - d, sy - d * q * 0.5); ctx.lineTo(sx + d, sy + d * q * 0.5); } } ctx.stroke(); }
+    const dg = ctx.createRadialGradient(x, y + h * 0.2, 0, x, y + h * 0.12, w * 0.32); dg.addColorStop(0, '#0e0805'); dg.addColorStop(1, '#2e1c0e'); ctx.fillStyle = dg; ctx.beginPath(); ctx.ellipse(x, y + h * 0.12, w * 0.27, h * 0.27, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(0.8, z * 0.05); ctx.stroke(); // the doorway, rimmed with silk
     ctx.restore();
   }
 }

@@ -366,6 +366,23 @@ function roomPat(ro, X, Y, Sd) { // returns [brightness, add r, add g, add b]
 }
 // ---------- trees (drawn as art; their tiles still exist for climbing) ----------
 // giant trees, each drawn once into a cached picture at a resolution that suits the zoom
+// a tree's leaf colors right now (dark, mid, light, highlight): the crown and everything made of its leaves share these
+function treeLeafPal(t, sea = season(), f = leafF(t), stg = (treeSt(t.g) || { stage: 'alive' }).stage, ak = Math.round(autK() * 6)) {
+    const rnd = k => hash(t.g, k, 501);
+    const AUT = t.vr === 'beech' ? ['#5a2410', '#8a4218', '#b8682a', '#d8964a'] : t.vr === 'aspen' || t.vr === 'willow' ? ['#8a6a10', '#c09a1a', '#ecc736', '#fae27a'] : t.sp === 'maple' ? ['#6e1410', '#a8241a', '#d8402c', '#f2783e'] : t.sp === 'birch' ? ['#7a5a10', '#b88e1a', '#e2bc36', '#f6dc78'] : ['#7a3212', '#b5531c', '#e08a2e', '#f6c04a'];
+    const SUM = t.vr === 'beech' ? ['#2a6a2e', '#3f8f3a', '#5fb04a', '#9fd876'] : t.vr === 'aspen' ? ['#3a7a2c', '#58a03e', '#7ec458', '#bfe68a'] : t.vr === 'willow' ? ['#3e6e2a', '#5e9440', '#86b85a', '#c0dc8a'] : TREE_SP[t.sp] && TREE_SP[t.sp].jungle ? (t.sp === 'kapok' ? ['#123f1e', '#1f5f2a', '#2f7d34', '#5aa548'] : ['#0e3a1c', '#185a2a', '#257838', '#4e9e44']) : t.sp === 'birch' ? ['#33702a', '#4f9c3a', '#74c456', '#b0e486'] : sea === 0 && f < 1 ? ['#3d8a2c', '#5bb33c', '#86d65e', '#c2ef84'] : ['#1d5e2a', '#2f8f3d', '#45b04a', '#86d65e'];
+    const akE = TREE_SP[t.sp] && TREE_SP[t.sp].ever ? 0 : ak;
+    const akV = clamp(akE + (akE > 0 && akE < 6 ? (rnd(992) - 0.5) * 2.4 : 0), 0, 6); // some trees turn earlier than others
+    const tintC = rnd(990) < 0.45 ? '#d8e050' : rnd(990) < 0.75 ? '#1a5a52' : '#5a6a20', tintK = 0.05 + rnd(991) * 0.13; // each tree a slightly different green
+    return (stg === 'sick' && akE < 3 ? ['#5f6a24', '#8a9431', '#b3b94a', '#d9d987'] : mixPal(SUM, AUT, akV / 6)).map(c => c[0] === '#' ? mixHex(c, tintC, tintK) : c); // green slides into autumn colors a little at a time
+}
+// which tree a leaf at this spot belongs to (remembered for a day, since trees grow)
+const leafTreeC = new Map(); let leafTreeD = '';
+function leafTree(x, y) { const dk = W.seed + '|' + S.day; if (dk !== leafTreeD) { leafTreeD = dk; leafTreeC.clear(); } const k = K(x, y); if (leafTreeC.has(k)) return leafTreeC.get(k); let best = null, bd = 9;
+  for (const g of treeSlots(x - 2, x + 2)) { const t = treeInfo(g); if (!t) continue; const dx = Math.abs(x + 0.5 - t.cx) / (t.rx * 1.35 + 2), dy = Math.abs(y + 0.5 - t.cy) / (t.ry * 1.5 + 4); if (dx > 1 || dy > 1) continue; const d = (treeTile(t, x, y) ? 0 : 2) + dx + dy; if (d < bd) { bd = d; best = t; } }
+  leafTreeC.set(k, best); return best; }
+// leaf colors for something resting in a tree: turns with that tree, then dries to brown as the tree drops its leaves
+function leafPalAt(x, y) { const t = leafTree(x, y); if (!t) return null; const sea = season(), f = leafF(t), dry = (sea >= 2 ? 1 - f : sea === 0 ? 1 - Math.min(1, f * 1.6) : 0); return { dry, bare: f <= 0.08, c: treeLeafPal(t).map((c, i) => mixHex(c, ['#4a3220', '#6e4e30', '#8e6a42', '#b08a5a'][i], dry * 0.85)) }; }
 const treeSpr = new Map();
 function treePX() { const t = cam.z * DPR * 0.8; return t <= 5 ? 4 : t <= 7 ? 6 : t <= 10 ? 8 : t <= 22 || TOUCH ? 12 : 16; } // sharper trees when you zoom right in
 const treeLast = new Map();
@@ -473,12 +490,7 @@ function treeSprite(t, sea, P) {
     // canopy: dense layered clusters over every leaf tile, dark underneath and sunlit on top
     // the crown is painted on its own (trunk and limbs set aside), so its round shading darkens only leaves, never a band or an oval across the trunk
     const under = document.createElement('canvas'); under.width = cv.width; under.height = cv.height; under.getContext('2d').drawImage(cv, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
-    const AUT = t.vr === 'beech' ? ['#5a2410', '#8a4218', '#b8682a', '#d8964a'] : t.vr === 'aspen' || t.vr === 'willow' ? ['#8a6a10', '#c09a1a', '#ecc736', '#fae27a'] : t.sp === 'maple' ? ['#6e1410', '#a8241a', '#d8402c', '#f2783e'] : t.sp === 'birch' ? ['#7a5a10', '#b88e1a', '#e2bc36', '#f6dc78'] : ['#7a3212', '#b5531c', '#e08a2e', '#f6c04a'];
-    const SUM = t.vr === 'beech' ? ['#2a6a2e', '#3f8f3a', '#5fb04a', '#9fd876'] : t.vr === 'aspen' ? ['#3a7a2c', '#58a03e', '#7ec458', '#bfe68a'] : t.vr === 'willow' ? ['#3e6e2a', '#5e9440', '#86b85a', '#c0dc8a'] : TREE_SP[t.sp] && TREE_SP[t.sp].jungle ? (t.sp === 'kapok' ? ['#123f1e', '#1f5f2a', '#2f7d34', '#5aa548'] : ['#0e3a1c', '#185a2a', '#257838', '#4e9e44']) : t.sp === 'birch' ? ['#33702a', '#4f9c3a', '#74c456', '#b0e486'] : sea === 0 && f < 1 ? ['#3d8a2c', '#5bb33c', '#86d65e', '#c2ef84'] : ['#1d5e2a', '#2f8f3d', '#45b04a', '#86d65e'];
-    const akE = TREE_SP[t.sp] && TREE_SP[t.sp].ever ? 0 : ak;
-    const akV = clamp(akE + (akE > 0 && akE < 6 ? (rnd(992) - 0.5) * 2.4 : 0), 0, 6); // some trees turn earlier than others
-    const tintC = rnd(990) < 0.45 ? '#d8e050' : rnd(990) < 0.75 ? '#1a5a52' : '#5a6a20', tintK = 0.05 + rnd(991) * 0.13; // each tree a slightly different green
-    const pal = (stg === 'sick' && akE < 3 ? ['#5f6a24', '#8a9431', '#b3b94a', '#d9d987'] : mixPal(SUM, AUT, akV / 6)).map(c => c[0] === '#' ? mixHex(c, tintC, tintK) : c); // green slides into autumn colors a little at a time
+    const pal = treeLeafPal(t, sea, f, stg, ak);
     const leaves = [];
     for (let y = y0; y < t.s; y++) for (let x = x0; x < x1; x++) if (treeTile(t, x, y) === T.LEAF) leaves.push([x + 0.5 + (hash(x, y, 9) - 0.5) * 0.7, y + 0.5 + (hash(x, y, 8) - 0.5) * 0.7, 0.9 + hash(x, y, 7) * 0.7]);
     // spring: leaves start as buds on the twigs and the foliage grows outward from the branches

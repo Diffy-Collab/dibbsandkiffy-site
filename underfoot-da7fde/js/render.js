@@ -914,11 +914,11 @@ function drawFood(e, x, y, z) {
   } else if (k === 'aphids') {
     // aphids sit on a leaf (or, when the tree is bare, a twig with a curled dead leaf), packed loosely along the
     // midrib the way real aphid colonies cluster, all facing in toward the stem to feed
-    const ang = (hash(e.id, 1, 7) - 0.5) * 0.7, L = z * 1.9, bareT = typeof bareK === 'function' && bareK() > 0.75 && e.y < surf(e.x);
+    const ang = (hash(e.id, 1, 7) - 0.5) * 0.7, L = z * 1.9, LP = !e.root && e.y < surf(e.x) ? leafPalAt(e.x, e.y) : null, bareT = LP ? LP.bare : typeof bareK === 'function' && bareK() > 0.75 && e.y < surf(e.x);
     ctx.save(); ctx.translate(x, y + z * 0.3); ctx.rotate(ang);
     if (e.y < surf(e.x)) {
-      ctx.strokeStyle = bareT ? '#4a3a2c' : '#3f6a26'; ctx.lineWidth = Math.max(1.5, z * 0.08); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-L * 0.75, z * 0.08); ctx.lineTo(-L * 0.45, 0); ctx.stroke();
-      if (!bareT) { const lg = ctx.createLinearGradient(0, -z * 0.35, 0, z * 0.35); lg.addColorStop(0, mixHex('#3f8a2c', '#b8742a', autK())); lg.addColorStop(1, mixHex('#24561a', '#7a4818', autK()));
+      ctx.strokeStyle = bareT ? '#4a3a2c' : LP ? LP.c[0] : '#3f6a26'; ctx.lineWidth = Math.max(1.5, z * 0.08); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-L * 0.75, z * 0.08); ctx.lineTo(-L * 0.45, 0); ctx.stroke();
+      if (!bareT) { const lg = ctx.createLinearGradient(0, -z * 0.35, 0, z * 0.35); lg.addColorStop(0, LP ? LP.c[2] : mixHex('#3f8a2c', '#b8742a', autK())); lg.addColorStop(1, LP ? LP.c[0] : mixHex('#24561a', '#7a4818', autK()));
         ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(-L * 0.45, 0); ctx.quadraticCurveTo(-L * 0.05, -z * 0.95, L * 0.55, 0); ctx.quadraticCurveTo(-L * 0.05, z * 0.95, -L * 0.45, 0); ctx.fill();
         ctx.strokeStyle = 'rgba(220,255,190,.45)'; ctx.lineWidth = Math.max(1, z * 0.03); ctx.beginPath(); ctx.moveTo(-L * 0.45, 0); ctx.lineTo(L * 0.45, 0); ctx.stroke(); }
       else { ctx.fillStyle = '#7a5a36'; ctx.beginPath(); ctx.ellipse(-L * 0.1, 0, L * 0.3, z * 0.12, 0.2, 0, TAU); ctx.fill(); }
