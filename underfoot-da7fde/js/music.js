@@ -30,28 +30,42 @@ const Music = { ctx: null, master: null, music: null, el: [], g: [], cur: -1, tr
 const MUSIC_HAVE = ['spring-bloom', 'summer-haze', 'autumn-leaves', 'winter-hush', 'wandering-trails', 'tunnel-hum', 'starlit-meadow', 'busy-colony'];
 for (const n of MUSIC_HAVE) Music.have.add(n);
 
-function musicPrefs() { try { const p = JSON.parse(localStorage.getItem('underfoot-audio') || '{}'); if (typeof p.vol === 'number') Music.vol = p.vol; Music.muted = !!p.muted; } catch (e) { } }
-function saveMusicPrefs() { try { localStorage.setItem('underfoot-audio', JSON.stringify({ vol: Music.vol, muted: Music.muted })); } catch (e) { } }
+// Never take over the phone's sound: "ambient" tells it to play the game alongside whatever the player is already listening to.
+// Not every browser has this, so on phones the songs also start switched off until the player asks for them.
+try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { }
+const isPhone = () => { try { return matchMedia('(pointer: coarse)').matches && !matchMedia('(any-hover: hover)').matches; } catch (e) { return false; } };
+const musicOn = () => !Music.muted && Music.vol > 0;
+function musicPrefs() { Music.muted = isPhone(); try { const p = JSON.parse(localStorage.getItem('underfoot-audio') || '{}'); if (typeof p.vol === 'number') Music.vol = p.vol; Music.muted = typeof p.muted === 'boolean' ? p.muted : isPhone(); Music.told = !!p.told; } catch (e) { } }
+function saveMusicPrefs() { try { localStorage.setItem('underfoot-audio', JSON.stringify({ vol: Music.vol, muted: Music.muted, told: true })); } catch (e) { } }
 function applyVolume() {
+  const b = document.getElementById('bSound'); if (b) { b.classList.toggle('on', musicOn()); b.querySelector('span').textContent = musicOn() ? 'Sound' : 'Muted'; }
+  if (musicOn() && !Music.started && Music.tapped) musicStart();
   if (!Music.master) return;
-  const t = Music.ctx.currentTime, v = Music.muted ? 0 : Music.vol;
-  Music.master.gain.cancelScheduledValues(t); Music.master.gain.setTargetAtTime(v, t, 0.08);
-  const b = document.getElementById('bSound'); if (b) { b.classList.toggle('on', !Music.muted); b.querySelector('span').textContent = Music.muted ? 'Muted' : 'Sound'; }
+  const t = Music.ctx.currentTime;
+  Music.master.gain.cancelScheduledValues(t); Music.master.gain.setTargetAtTime(musicOn() ? Music.vol : 0, t, 0.08);
+  clearTimeout(Music.offT); if (musicOn()) musicWake(); else Music.offT = setTimeout(musicSleep, 400);
+}
+// off means off: a song playing at zero volume would still hold the phone's sound
+function musicSleep() { if (!Music.ctx) return; for (const el of [...Music.el, Music.sting]) el.pause(); Music.ctx.suspend().catch(() => {}); }
+function musicWake() {
+  if (!Music.ctx || !musicOn() || document.hidden) return;
+  if (Music.ctx.state !== 'running') Music.ctx.resume().catch(() => {}); // a phone call or another app can leave it "interrupted"
+  const el = Music.el[Music.cur]; if (el && Music.track && el.paused && !el.ended) el.play().catch(() => {});
 }
 function musicInit() {
   musicPrefs();
-  const unlock = () => { musicStart(); };
-  addEventListener('pointerdown', unlock, true); addEventListener('keydown', unlock, true);
-  document.addEventListener('visibilitychange', () => {
-    if (!Music.ctx) return;
-    if (document.hidden) Music.ctx.suspend().catch(() => {}); else Music.ctx.resume().catch(() => {});
-  });
+  const unlock = () => { Music.tapped = true; if (!musicOn()) return; if (Music.started) musicWake(); else musicStart(); };
+  addEventListener('pointerdown', unlock, true); addEventListener('click', unlock, true); addEventListener('keydown', unlock, true);
+  const away = () => { musicSleep(); if (typeof SFX !== 'undefined' && SFX.ctx) SFX.ctx.suspend().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else { musicWake(); if (typeof SFX !== 'undefined' && SFX.ctx && ideaOn('sfx')) SFX.ctx.resume().catch(() => {}); } });
+  addEventListener('pagehide', away);
+  applyVolume();
 }
 function musicStart() {
-  if (Music.started) { if (Music.ctx && Music.ctx.state === 'suspended') Music.ctx.resume().catch(() => {}); return; }
+  if (Music.started || !musicOn()) return;
   try { Music.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   const c = Music.ctx;
-  Music.master = c.createGain(); Music.master.connect(c.destination);
+  Music.master = c.createGain(); Music.master.gain.value = Music.vol; Music.master.connect(c.destination);
   Music.music = c.createGain(); Music.music.connect(Music.master);
   for (let i = 0; i < 2; i++) {
     const el = new Audio(); el.loop = true; el.preload = 'auto';
@@ -63,11 +77,10 @@ function musicStart() {
   Music.sting.onended = () => { const t = c.currentTime; Music.music.gain.cancelScheduledValues(t); Music.music.gain.setTargetAtTime(1, t, 0.6); };
   Music.started = true;
   c.resume().catch(() => {});
-  applyVolume();
   musicUpdate(true);
 }
 function playTrack(name, fade = 2.5) {
-  if (!Music.started || Music.track === name) return;
+  if (!Music.started || !musicOn() || document.hidden || Music.track === name) return;
   const c = Music.ctx, t = c.currentTime, nxt = Music.cur === 0 ? 1 : 0, old = Music.cur;
   const el = Music.el[nxt];
   el.src = 'music/' + name + '.mp3'; el.currentTime = 0; el.loop = name !== 'game-over';
@@ -89,7 +102,7 @@ function stopMusic(fade = 1.5) {
 }
 // a short piece over the music, which dips while it plays
 function playSting(name) {
-  if (!Music.started) return;
+  if (!Music.started || !musicOn() || document.hidden) return;
   const t = Music.ctx.currentTime;
   Music.music.gain.cancelScheduledValues(t); Music.music.gain.setTargetAtTime(0.2, t, 0.25);
   Music.sting.src = 'music/' + name + '.mp3'; Music.sting.currentTime = 0; Music.sting.play().catch(() => {});
@@ -119,7 +132,8 @@ function musicPick() {
 }
 let musicT = 0;
 function musicUpdate(force) {
-  if (!Music.started) return;
+  if (!musicOn() && !Music.told && isPhone() && S && !S.demo && S.t > 20) { saveMusicPrefs(); Music.told = true; toast('The game\'s music is off so your own music can keep playing. Turn it on in Options, under Sound.', 'fact'); }
+  if (!Music.started || !musicOn() || document.hidden) return;
   musicT -= 1; if (!force && musicT > 0) return; musicT = 30;
   const base = musicPick(), pool = musicPool(base), curBase = Music.baseOf[Music.track] || Music.track;
   let want = base;

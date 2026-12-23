@@ -184,7 +184,7 @@ function initInput() {
   $('bAlerts').onclick = () => alertsScreen();
   $('bannerHud').onclick = () => bannerScreen();
   $('bHome').onclick = goQueen;
-  $('bSound').onclick = () => { Music.muted = !Music.muted; saveMusicPrefs(); applyVolume(); };
+  $('bSound').onclick = () => { Music.muted = musicOn(); if (!Music.muted && !Music.vol) Music.vol = 0.6; saveMusicPrefs(); applyVolume(); };
   { const g = $('goals'); let m = null; try { m = localStorage.getItem('uf_goalsMin'); } catch (e) {} g.classList.toggle('min', m === null ? window.innerWidth <= 640 : m === '1');
     g.onclick = () => { const on = g.classList.toggle('min'); try { localStorage.setItem('uf_goalsMin', on ? '1' : '0'); } catch (e) {} if (S) updateHud(true); }; }
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });

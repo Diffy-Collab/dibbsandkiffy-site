@@ -9,19 +9,19 @@ function ideaSet(k, v) { IDEAS.set[k] = !!v; try { localStorage.setItem('uf_idea
 function applyIdeaSettings() {
   document.documentElement.classList.toggle('bigtext', ideaOn('bigtext', false));
   const mm = $('minimap'); if (mm) mm.classList.toggle('hidden', !ideaOn('minimap', window.innerWidth > 640) || !S || S.demo);
-  if (SFX.master) SFX.master.gain.value = ideaOn('sfx') ? 0.5 : 0;
+  if (SFX.master) { SFX.master.gain.value = ideaOn('sfx') ? 0.5 : 0; if (!ideaOn('sfx')) SFX.ctx.suspend().catch(() => {}); else if (!document.hidden) SFX.ctx.resume().catch(() => {}); }
 }
 
 // ---------- 3. sound: synthesised effects and an ambient soundscape (no files needed) ----------
 const SFX = { ctx: null, master: null, rainG: null, windG: null };
 function sfxInit() {
-  if (SFX.ctx) return; try { SFX.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  if (SFX.ctx || !ideaOn('sfx')) return; try { SFX.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   const c = SFX.ctx; SFX.master = c.createGain(); SFX.master.gain.value = ideaOn('sfx') ? 0.5 : 0; SFX.master.connect(c.destination);
   const noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const loop = (freq, q, type) => { const s = c.createBufferSource(); s.buffer = noise; s.loop = true; const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(SFX.master); s.start(); return g; };
   SFX.rainG = loop(1800, 0.4, 'bandpass'); SFX.windG = loop(400, 0.7, 'lowpass');
 }
-addEventListener('pointerdown', () => { sfxInit(); if (SFX.ctx && SFX.ctx.state === 'suspended') SFX.ctx.resume(); }, true);
+addEventListener('pointerdown', () => { sfxInit(); if (SFX.ctx && ideaOn('sfx') && SFX.ctx.state !== 'running') SFX.ctx.resume().catch(() => {}); }, true);
 function tone(freq, dur, type = 'sine', vol = 0.15, slide = 0, delay = 0) {
   const c = SFX.ctx; if (!c || !ideaOn('sfx') || document.hidden) return;
   const t0 = c.currentTime + delay, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(freq, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t0 + dur);

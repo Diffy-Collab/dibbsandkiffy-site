@@ -75,8 +75,8 @@ function optionsScreen(tab) {
       ${optRow('Lock panels in place', !!o.lock, "uiOpt('lock', this.checked)", 'Drag the minimap, goals, colony card, resource bar, speed buttons or info panel to move them.')}
       <div class="row2"><button class="btn ghost" onclick="resetLayout();optionsScreen('ui')">Put panels back</button></div>`; }
   else if (optTab === 'sound') { const v = Math.round(Music.vol * 100);
-    body = `<div class="orow"><span><b>Music volume</b></span><input type="range" min="0" max="100" value="${v}" oninput="Music.vol=this.value/100;Music.muted=false;saveMusicPrefs();applyVolume();this.nextElementSibling.textContent=this.value+'%'"><b>${v}%</b></div>
-      <p class="onote">${Music.track ? 'Now playing: ' + TRACK_NAMES[Music.track] : 'Music starts after your first tap.'}</p>` +
+    body = optRow('Game music', musicOn(), "Music.muted=!this.checked;if(this.checked&&!Music.vol)Music.vol=0.6;saveMusicPrefs();applyVolume();optionsScreen('sound')", isPhone() ? 'Off to start with on phones, so it never plays over your own music.' : '') + `<div class="orow"><span><b>Music volume</b></span><input type="range" min="0" max="100" value="${v}" oninput="Music.vol=this.value/100;Music.muted=false;saveMusicPrefs();applyVolume();this.nextElementSibling.textContent=this.value+'%'"><b>${v}%</b></div>
+      <p class="onote">${Music.track ? 'Now playing: ' + TRACK_NAMES[Music.track] : musicOn() ? 'Music starts after your first tap.' : 'The game\'s music is off.'}</p>` +
       optRow('Sound effects and nature sounds', ideaOn('sfx', true), "ideaSet('sfx', this.checked)") +
       optRow('Raid drums', feel('music'), "ideaSet('f_music', this.checked)") +
       optRow('Night and digging sounds', feel('ambient'), "ideaSet('f_ambient', this.checked)") +

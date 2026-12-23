@@ -47,12 +47,24 @@ function bushStems(b) {
       set.add(K(gx, gy)); px = gx; py = gy; } }
   b._stems = set; return set;
 }
+// the leafy clumps a bush is made of: [middle x, middle y, size, row]. The drawing and the squares ants can climb both come from
+// these, so nothing can hang on to leaves that aren't there.
+function bushLobes(b) { if (b._lobes) return b._lobes; const cx = b.cx, base = b.s + 0.1, hw = b.hw, hh = b.hh, R = k => hash(b.j, 1000 + k, 920);
+  const nL = 4 + Math.round(hw * 1.3), lobes = [], S0 = Math.min(hh * 1.05, hw * 0.9);
+  for (let i = 0; i < nL; i++) { const u = (i + (R(i) - 0.5) * 0.6) / (nL - 1), m = 1 - Math.min(1, Math.abs(u - 0.5) * 2), rr = (0.2 + m * 0.16 + R(10 + i) * 0.14) * S0; // an uneven front row
+    lobes.push([cx + (u - 0.5) * hw * 1.55, base - rr * (0.7 + R(15 + i) * 0.25) - m * hh * 0.1, rr, 1]); }
+  const nB = 2 + Math.round(hw * 0.6 + R(30) * 1.5);
+  for (let i = 0; i < nB; i++) { const u = (i + 0.2 + R(40 + i) * 0.6) / nB, m = 1 - Math.abs(u - 0.5) * 2, rr = (0.26 + R(45 + i) * 0.16) * S0; // a lumpy crown behind
+    lobes.push([cx + (u - 0.5) * hw * 1.1, base - hh * (0.45 + m * 0.3) - rr * 0.35 + R(60 + i) * 0.3, rr, 0]); }
+  lobes.push([cx, base - hh * 0.42, Math.min(hh * 0.5, hw * 0.62), -1], [cx - hw * 0.35, base - hh * 0.32, Math.min(hh * 0.42, hw * 0.5), -1], [cx + hw * 0.35, base - hh * 0.32, Math.min(hh * 0.42, hw * 0.5), -1]); // a solid core joins crown and front row
+  b._lobes = lobes; return lobes; }
+const inBush = (b, x, y, k = 0.8) => { for (const L of bushLobes(b)) { const dx = (x - L[0]) / (L[2] * 1.15 * k), dy = (y - L[1]) / (L[2] * k); if (dx * dx + dy * dy < 1) return true; } return false; };
 const bushBareNow = () => !!(S && S.day !== undefined && typeof bareK === 'function' && bareK() >= 0.75);
 function bushAt(x, y) {
   const bareNow = bushBareNow();
   for (const j of bushSlots(x, x)) { const b = bushInfo(j); if (!b || !bushAlive(b) || b.sp === 'fern') continue;
     if (bareNow) { if (y < b.s && bushStems(b).has(K(x, y))) return T.LEAF; continue; } // bare: only along the stems themselves
-    const dx = (x + 0.5 - b.cx) / b.hw, dy = (y + 0.5 - (b.s - b.hh * 0.55)) / (b.hh * 0.5); if (y < b.s && dx * dx + dy * dy < 1) return T.LEAF; }
+    if (y < b.s && Math.abs(x + 0.5 - b.cx) < b.hw * 1.6 && inBush(b, x + 0.5, y + 0.5)) return T.LEAF; }
   return 0;
 }
 function bushRootAt(x, y) {
@@ -169,13 +181,7 @@ function bushLeafy(g, b, X, Y, P, pal, thin, sea, sick, sK, r) {
   // contact shadow on the ground
   g.fillStyle = 'rgba(20,14,6,.28)'; g.beginPath(); g.ellipse(X(cx), Y(base), hw * 1.05 * P, 0.32 * P, 0, 0, TAU); g.fill();
   // the domes: a wide low row in front, a taller crown behind
-  const nL = 4 + Math.round(hw * 1.3), lobes = [], S0 = Math.min(hh * 1.05, hw * 0.9);
-  for (let i = 0; i < nL; i++) { const u = (i + (R(i) - 0.5) * 0.6) / (nL - 1), m = 1 - Math.min(1, Math.abs(u - 0.5) * 2), rr = (0.2 + m * 0.16 + R(10 + i) * 0.14) * S0; // an uneven front row
-    lobes.push([cx + (u - 0.5) * hw * 1.55, base - rr * (0.7 + R(15 + i) * 0.25) - m * hh * 0.1, rr, 1]); }
-  const nB = 2 + Math.round(hw * 0.6 + R(30) * 1.5);
-  for (let i = 0; i < nB; i++) { const u = (i + 0.2 + R(40 + i) * 0.6) / nB, m = 1 - Math.abs(u - 0.5) * 2, rr = (0.26 + R(45 + i) * 0.16) * S0; // a lumpy crown behind
-    lobes.push([cx + (u - 0.5) * hw * 1.1, base - hh * (0.45 + m * 0.3) - rr * 0.35 + R(60 + i) * 0.3, rr, 0]); }
-  lobes.push([cx, base - hh * 0.42, Math.min(hh * 0.5, hw * 0.62), -1], [cx - hw * 0.35, base - hh * 0.32, Math.min(hh * 0.42, hw * 0.5), -1], [cx + hw * 0.35, base - hh * 0.32, Math.min(hh * 0.42, hw * 0.5), -1]); // a solid core joins crown and front row
+  const lobes = bushLobes(b).slice();
   lobes.sort((a, c) => a[3] - c[3] || a[1] - c[1]); // back crown first, then the front row
   const lobePath = (L, k) => { k *= gk; g.beginPath(); g.ellipse(X(L[0]), Y(L[1] + L[2] * (1 - gk) * 0.5), L[2] * 1.15 * k * P, L[2] * k * P, 0, 0, TAU); };
   if (vis > 0) {
@@ -229,7 +235,7 @@ function bushLeafy(g, b, X, Y, P, pal, thin, sea, sick, sK, r) {
 function bushPick(tx, ty) {
   for (const j of bushSlots(tx, tx)) {
     const b = bushInfo(j); if (!b) continue; const st = bushSt(j); if (st && st.stage === 'gone') continue;
-    if (Math.abs(tx - b.cx) <= b.hw + 0.4 && ty <= b.s + 0.3 && ty >= b.s - b.hh - 0.6) return { bush: b, x: b.cx, y: b.s - 1 };
+    if (Math.abs(tx - b.cx) <= b.hw * 1.6 && ty <= b.s + 0.3 && ty >= b.s - b.hh - 1 && (b.sp === 'fern' || bushBareNow() || !bushAlive(b) ? Math.abs(tx - b.cx) <= b.hw * 0.85 && ty >= b.s - b.hh : inBush(b, tx, ty, 1))) return { bush: b, x: b.cx, y: b.s - 1 };
   }
   return null;
 }

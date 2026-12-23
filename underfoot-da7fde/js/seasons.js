@@ -145,3 +145,12 @@ X50.draws.push(() => { if (!seaOn() || cam.z < 4) return; const X = S.x50; if (!
 
 // ---------- leaf nests: checked once a day so each one still has a branch to stand on (canopy.js) ----------
 X50.ticks.push(() => { if (!S.home || S.demo) return; const k = W.seed + '|' + S.day + '|' + (S.leafNests || []).length; if (k === nestChk && (S.nestK || !(S.leafNests || []).length)) return; nestChk = k; nestsSettle(); });
+
+// ---------- aphid leaves and ants must hang on to something real ----------
+const leafy = (x, y) => { const t = tAt(x, y); return t === T.LEAF || t === T.WOOD; };
+function aphidHeld(x, y) { if (SOLID[tAt(x, y + 1)] || leafy(x, y) || (S.stems && S.stems.has(K(x, y)))) return true; for (const [dx, dy] of N4) if (leafy(x + dx, y + dy)) return true; return false; }
+X50.ticks.push(() => { if (!S.home || S.demo || Math.floor(S.t) % 5) return;
+  for (const e of S.ents) { if (e.kind !== 'aphids' || e.dead || e.root || e.y >= surf(e.x) || Math.abs(e.x - S.home.x) > 260 || aphidHeld(e.x, e.y)) continue; const tr = leafTree(e.x, e.y); if (tr && leafF(tr) < 0.5) continue; /* a bare tree keeps its place for spring */
+    let best = null, bd = 1e9; for (let dy = -7; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) { const x = e.x + dx, y = e.y + dy, d = Math.abs(dx) + Math.abs(dy); if (d < bd && y < surf(x) && tAt(x, y) === T.LEAF) { bd = d; best = [x, y]; } }
+    if (!best) { let y = e.y; while (y < surf(e.x) - 1 && !SOLID[tAt(e.x, y + 1)]) y++; best = [e.x, y]; } e.x = best[0]; e.y = best[1]; if (e.px !== undefined) { e.px = e.x; e.py = e.y; } }
+  for (const a of S.ants) if (!a.dead && !a.falling && !a.flying && !a.path && a.caste !== 'queen' && a.y < surf(a.x) - 1 && tAt(a.x, a.y) === T.AIR && !walk(a.x, a.y, a.raft)) antFall(a, R() < 0.5 ? -1 : 1, 'Lost its grip'); });
