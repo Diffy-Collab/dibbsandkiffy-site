@@ -367,6 +367,27 @@ function drawDecor(tx0, tx1) {
 }
 
 // which room tile the room plaques should show for: the tile under the mouse, or the last one tapped (for 4 seconds)
+// food piles and trash heaps are made of hundreds of little pictures, so each one is painted once and reused until something
+// is added or taken, the room changes shape, or the zoom settles at a new level
+const pileC = new Map(); let pileG = 0;
+function pileSig(L) { let h = L.keys.length; for (const k of L.keys) { const o = S.items.get(k); h = (h * 31 + (SOLID[getT(KX(k), KY(k))] ? 7 : 1)) | 0; if (o) for (const c in o) h = (h * 33 + c.charCodeAt(0) * 131 + o[c]) | 0; } return h; }
+function pileSprite(L, z, paint) {
+  const id = L.r + '|' + L.keys[0], b = L._bb, m = 2, w = (b[1] - b[0] + 1 + m * 2) * z, h = (b[3] - b[2] + 1 + m * 2) * z, D = DPR; if (w * h * D * D > 5e6) return paint(L, z);
+  const now = performance.now(), sig = pileSig(L), bx = b[0] - m, by = b[2] - m; let c = pileC.get(id);
+  const zooming = c && c.z !== z && now - (window.zoomT || 0) < 250;
+  if (!c || c.S !== S || (!zooming && (c.sig !== sig || c.z !== z || c.D !== D || c.bx !== bx || c.by !== by || c.w !== w || c.h !== h))) {
+    // while ants are busy filling it, repaint at most about 7 times a second
+    if (!(c && c.S === S && c.z === z && c.D === D && c.bx === bx && c.by === by && c.w === w && c.h === h && now - c.t < 150)) {
+      if (!c) { c = { cv: document.createElement('canvas') }; pileC.set(id, c); }
+      const W2 = Math.ceil(w * D), H2 = Math.ceil(h * D); if (c.cv.width !== W2 || c.cv.height !== H2) { c.cv.width = W2; c.cv.height = H2; }
+      const g = c.cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W2, H2); g.setTransform(D, 0, 0, D, 0, 0); g.imageSmoothingQuality = 'high'; g.textAlign = 'center';
+      const main = ctx, x0 = cam.x, y0 = cam.y, cw = CW, ch = CHh, crest = S._crest; S._crest = new Map();
+      try { ctx = g; CW = w; CHh = h; cam.x = bx + w / z / 2; cam.y = by + h / z / 2; paint(L, z); c.crest = [...S._crest]; } finally { ctx = main; CW = cw; CHh = ch; cam.x = x0; cam.y = y0; S._crest = crest; }
+      Object.assign(c, { S, sig, z, D, bx, by, w, h, t: now }); } }
+  c.used = now; for (const [k, v] of c.crest) { const p = S._crest.get(k); if (p === undefined || v < p) S._crest.set(k, v); }
+  ctx.drawImage(c.cv, wsx(c.bx), wsy(c.by), c.w / c.z * z, c.h / c.z * z);
+  if (now - pileG > 2000) { pileG = now; for (const [k, v] of pileC) if (now - v.used > 5000) pileC.delete(k); } // piles off screen for 5 seconds give their memory back
+}
 function roomInView(L, x0, x1, y0, y1) { let b = L._bb; if (!b || b[4] !== L.keys) { b = L._bb = [1e9, -1e9, 1e9, -1e9, L.keys]; for (const k of L.keys) { const x = KX(k), y = KY(k); if (x < b[0]) b[0] = x; if (x > b[1]) b[1] = x; if (y < b[2]) b[2] = y; if (y > b[3]) b[3] = y; } } return b[1] >= x0 - 3 && b[0] <= x1 + 3 && b[3] >= y0 - 4 && b[2] <= y1 + 4; }
 let badgeTap = null;
 addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && typeof cv !== 'undefined' && e.target === cv) { const r = cv.getBoundingClientRect(); badgeTap = { x: Math.floor(cam.x + (e.clientX - r.left - CW / 2) / cam.z), y: Math.floor(cam.y + (e.clientY - r.top - CHh / 2) / cam.z), t: performance.now() }; } }, true);
@@ -408,7 +429,7 @@ function drawOverlays(tx0, tx1, ty0, ty1) {
     }
   }
   S._crest = new Map(); // the top of each food heap, so barn aphids can sit on their sugar
-  if (z >= 5 && S.roomLabels) for (const L of S.roomLabels) if (L.keys && L.x > tx0 - 40 && L.x < tx1 + 40 && roomInView(L, tx0, tx1, ty0, ty1)) { if (typeof drawRoomFurnish === 'function') drawRoomFurnish(L, z); if (L.r === 'midden') drawMiddenRoom(L, z); else if (PILE_ROOMS[L.r]) drawStoreRoom(L, z); else if (GARDEN_ROOMS[L.r]) drawGardenRoom(L, z); }
+  if (z >= 5 && S.roomLabels) for (const L of S.roomLabels) if (L.keys && L.x > tx0 - 40 && L.x < tx1 + 40 && roomInView(L, tx0, tx1, ty0, ty1)) { if (typeof drawRoomFurnish === 'function') drawRoomFurnish(L, z); if (L.r === 'midden') pileSprite(L, z, drawMiddenRoom); else if (PILE_ROOMS[L.r]) pileSprite(L, z, drawStoreRoom); else if (GARDEN_ROOMS[L.r]) drawGardenRoom(L, z); }
   // room labels
   if (z >= 12 && S.roomLabels) {
     ctx.font = '600 ' + Math.round(clamp(z * 0.55, 10, 15)) + 'px Gluten, Nunito, sans-serif'; ctx.textAlign = 'center';
