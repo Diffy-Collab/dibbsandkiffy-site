@@ -4,6 +4,7 @@ const SAVE_KEY = 'underfoot-save-v1', BEST_KEY = 'underfoot-best-v1';
 
 function startGame(cfg, opts = {}) {
   newState(cfg); S.demo = !!opts.demo; if (typeof Music !== 'undefined') Music.hold = null;
+  if (S.mode !== 'challenge') S.cfg.cave = 2; // the newer, smaller caverns
   newWorld(cfg.seed);
   let hx = findSpawn(cfg.spawnNear || 0, cfg.spawnBiome);
   W.home = { x: hx, y: surf(hx) }; S.home = W.home; W.gHome = { x: hx }; W.treeC = new Map(); W.treeY = new Map(); W.bushC = new Map(); // in-between trees keep clear of the new nest

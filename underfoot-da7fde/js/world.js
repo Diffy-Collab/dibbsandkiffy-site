@@ -9,9 +9,13 @@ const BEDY = 420;    // bedrock depth
 
 let W = null; // the world
 
+// Worlds started from Dec 23 2026 on (cfg.cave = 2) have smaller caverns, with a true giant only here and there. Older saves keep
+// the old rule: ground that hasn't been touched is worked out fresh every time, so changing it would reshape their nests.
+function caveCut(x, y, S) { return vn2(x / 110, y / 70, S + 31) > 0.86 ? 0.74 : 0.8; }
 function newWorld(seed) {
   W = { seed: seed | 0, chunks: new Map(), mods: new Map(), spawned: new Set(), fog: new Map(),
     surfC: new Map(), wActive: new Set(), loose: new Set(), home: null, dirtyAll: true };
+  W.cave2 = !!(S && S.cfg && S.cfg.cave === 2);
   wInit();
   return W;
 }
@@ -329,7 +333,7 @@ function gen(x, y) {
   if (s >= WL && d < 3) return T.SAND;
   if (d > 14) {
     const c = vn2(x / 15, y / 8, S + 5);
-    if (c > 0.74) return (vn2(x / 45, y / 45, S + 6) > 0.62 && d > 26) ? T.WATER : T.AIR;
+    if (c > 0.74 && (!W.cave2 || c > caveCut(x, y, S))) return (vn2(x / 45, y / 45, S + 6) > 0.62 && d > 26) ? T.WATER : T.AIR;
   }
   if (d < 23) { const rr = treeRootAt(x, y) || (d < 8 ? bushRootAt(x, y) : 0); if (rr) return rr; }
   const rt = 0.84 - Math.min(0.16, d / 700);
