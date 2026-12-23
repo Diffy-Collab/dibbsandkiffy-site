@@ -391,6 +391,11 @@ function markTile(x, y) {
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 
+// Where the ground is right now. surf(x) is the ground the world started with; soil that piled on top since (rotted leaves,
+// packed walls) raises it. landTop is exact; gtop follows it smoothly, so things standing there rise instead of jumping.
+function landTop(x) { x = Math.round(x); let y = surf(x); for (let n = 0; n < 24 && SOLID[getT(x, y - 1)]; n++) y--; return y; }
+const GTOP = new Map();
+function gtop(x) { x = Math.round(x); let v = GTOP.get(x); if (v === undefined) { if (GTOP.size > 4000) GTOP.clear(); GTOP.set(x, v = landTop(x)); } return v; }
 function solid(x, y) { return SOLID[getT(x, y)] === 1; }
 function underground(x, y) { return y >= surf(x); }
 function diggable(x, y) { return DIGT[getT(x, y)] > 0; }

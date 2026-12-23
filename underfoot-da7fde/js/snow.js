@@ -22,7 +22,7 @@ X50.ticks.push(() => { if (!S.home || S.demo) return; const X = x50();
 // a layer of snow on the ground that gets thicker as it piles up
 X50.draws.push((tx0, tx1) => { const X = S.x50; if (!X || !(X.snow > 0.15) || cam.z < 3) return; const z = cam.z, th = Math.min(0.9, (X.snow - 0.1) * 0.55);
   ctx.save(); const top = [], bot = [];
-  for (let x = Math.floor(tx0) - 1; x <= Math.ceil(tx1) + 1; x++) { const s = surf(x); if (s >= WL || getT(x, s - 1) === T.WATER) { if (top.length) flush(); continue; }
+  for (let x = Math.floor(tx0) - 1; x <= Math.ceil(tx1) + 1; x++) { const s = landTop(x); if (s >= WL || getT(x, s - 1) === T.WATER) { if (top.length) flush(); continue; }
     const bump = (hash(x, 3, 811) - 0.5) * 0.12 * th + Math.sin(x * 0.7) * 0.05 * th; top.push([wsx(x), wsy(s) - (th + bump) * z], [wsx(x + 1), wsy(s) - (th - bump) * z]); bot.push([wsx(x), wsy(s) + z * 0.04], [wsx(x + 1), wsy(s) + z * 0.04]); }
   flush(); ctx.restore();
   function flush() { if (top.length < 2) { top.length = 0; bot.length = 0; return; } ctx.beginPath(); ctx.moveTo(top[0][0], top[0][1]); for (let i = 1; i < top.length; i++) { const p = top[i - 1], q = top[i]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }

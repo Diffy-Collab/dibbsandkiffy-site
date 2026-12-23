@@ -68,8 +68,8 @@ function drawBuildArt2(tx0, tx1, ty0, ty1, B) {
     if (S.gateShut) doorHead(cx, cy, z * 0.42);
     else { ctx.fillStyle = rg2(cx, cy, 1, z * 0.44, ['#0a0604', '#1e120a', '#3a2414']); ctx.beginPath(); ctx.arc(cx, cy, z * 0.43, 0, TAU); ctx.fill(); doorHead(cx + z * 0.32, cy + z * 0.24, z * 0.17); } }
   // air chimneys: a turret of stacked clay pellets with air shimmering out
-  for (const c of B.chimneys || []) { const x = c.x, s = surf(x); if (!vis(x, s)) continue;
-    const bx = wsx(x + 0.5), by = wsy(s), H = z * 2.2, hw = v => z * (0.9 - 0.45 * v), ow = Math.max(0.8, z * 0.03);
+  for (const c of B.chimneys || []) { const x = c.x, s = gtop(x); if (!vis(x, s)) continue;
+    groundFoot(x, 1, z); const bx = wsx(x + 0.5), by = wsy(s), H = z * 2.2, hw = v => z * (0.9 - 0.45 * v), ow = Math.max(0.8, z * 0.03);
     ctx.fillStyle = 'rgba(20,10,4,.3)'; ctx.beginPath(); ctx.ellipse(bx + z * 0.2, by + 1, z * 1.05, z * 0.18, 0, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.moveTo(bx - z * 0.92, by + 2); ctx.quadraticCurveTo(bx - z * 0.55, by - z, bx - z * 0.45, by - H); ctx.lineTo(bx + z * 0.45, by - H); ctx.quadraticCurveTo(bx + z * 0.55, by - z, bx + z * 0.92, by + 2); ctx.closePath();
     ctx.fillStyle = lg2(bx - z * 0.9, 0, bx + z * 0.9, 0, ['#dca068', '#b8743f', '#7a4520']); ctx.fill();
@@ -84,7 +84,7 @@ function drawBuildArt2(tx0, tx1, ty0, ty1, B) {
     ctx.strokeStyle = '#4c9a33'; ctx.lineWidth = Math.max(0.8, z * 0.035); ctx.beginPath(); for (let i = 0; i < 6; i++) { const gx = bx - z * 1.05 + i * z * 0.42 + (i > 2 ? z * 0.3 : 0); ctx.moveTo(gx, by + 1); ctx.lineTo(gx + (hash(x, i, 72) - 0.5) * z * 0.2, by - z * (0.2 + hash(x, i, 73) * 0.25)); } ctx.stroke();
     for (let i = 0; i < 3; i++) { const p = (S.t * 0.45 + i / 3) % 1; ctx.strokeStyle = `rgba(255,255,255,${(0.45 * (1 - p)).toFixed(2)})`; ctx.lineWidth = Math.max(1, z * (0.04 + p * 0.06)); ctx.beginPath(); const sx = bx + (i - 1) * z * 0.12, sy = by - H - z * 0.1 - p * z * 1.6; ctx.moveTo(sx, sy); ctx.bezierCurveTo(sx + Math.sin(S.t * 2 + i) * z * 0.35, sy - z * 0.35, sx - Math.sin(S.t * 1.7 + i) * z * 0.3, sy - z * 0.6, sx + Math.sin(S.t + i) * z * 0.2, sy - z * 0.9); ctx.stroke(); } }
   // dew collectors: a cupped leaf on a jointed stalk, pooling water in the morning
-  for (const d of B.dews || []) { const x = d.x, s = surf(x); if (!vis(x, s)) continue;
+  for (const d of B.dews || []) { const x = d.x, s = gtop(x); if (!vis(x, s)) continue;
     const bx = wsx(x + 0.5), by = wsy(s), ow = Math.max(0.8, z * 0.03), wet = tod() < 0.3;
     ctx.beginPath(); ctx.moveTo(bx - z * 0.08, by); ctx.lineTo(bx - z * 0.05, by - z * 1.6); ctx.lineTo(bx + z * 0.05, by - z * 1.6); ctx.lineTo(bx + z * 0.09, by); ctx.closePath(); ctx.fillStyle = lg2(bx - z * 0.1, 0, bx + z * 0.1, 0, ['#9ccc65', '#5a8f2f', '#2e5a18']); ctx.fill(); ink(ow * 0.8, '#1e3a10');
     ctx.strokeStyle = '#2e5a18'; ctx.lineWidth = Math.max(0.6, z * 0.025); for (const v of [0.35, 0.75, 1.15]) { ctx.beginPath(); ctx.moveTo(bx - z * 0.08, by - z * v); ctx.lineTo(bx + z * 0.08, by - z * v); ctx.stroke(); }
@@ -213,7 +213,7 @@ function hotelArt(z, t) {
   for (let i = 0; i < (typeof HOTEL_CUR !== 'undefined' && HOTEL_CUR ? Math.min(3, HOTEL_CUR.bees || 0) : 3); i++) { const a = t * 2 + i * 2.1, bx = Math.cos(a) * z * 1.8, by = -z * 3.2 + Math.sin(a * 1.3) * z * 0.6; ctx.save(); ctx.translate(bx, by); if (-Math.sin(a) < 0) ctx.scale(-1, 1); artBee({ id: i }, z * 0.85); ctx.restore(); }
 }
 (() => { const i = X50.draws.findIndex(f => String(f).includes('X.hotels')); const fn = (tx0, tx1) => { const X = S.x50; if (!X || !X.hotels) return; const z = cam.z, t = performance.now() / 1000;
-  for (const h of X.hotels) { if (h.x < tx0 - 4 || h.x > tx1 + 4) continue; ctx.save(); ctx.translate(wsx(h.x + 0.5), wsy(surf(h.x))); HOTEL_CUR = h; try { hotelArt(z, t); } finally { HOTEL_CUR = null; ctx.restore(); } } };
+  for (const h of X.hotels) { if (h.x < tx0 - 4 || h.x > tx1 + 4) continue; groundFoot(h.x, 1, z); ctx.save(); ctx.translate(wsx(h.x + 0.5), wsy(gtop(h.x))); HOTEL_CUR = h; try { hotelArt(z, t); } finally { HOTEL_CUR = null; ctx.restore(); } } };
   if (i >= 0) X50.draws[i] = fn; else X50.draws.push(fn); })();
 
 // ---------- menu pictures: satellite nest and bug hotel ----------

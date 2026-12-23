@@ -435,8 +435,8 @@ function smallThingAt(tx, ty) {
   if (S.decor) for (const d of S.decor) if (d.x === x && Math.abs(d.y - y) <= 1 && DECOR[d.k]) return { custom: DECOR[d.k][0], desc: 'A decoration you placed. It makes the colony feel like home. Use Build > Remove to take it away.', x, y };
   if (S.silk && S.silk.has(K(x, y - 1)) && ty - y < 0.45 && !SOLID[getT(x, y)]) return { custom: 'Weaver silk', desc: 'Weaver ants spun silk across this ceiling to hold it up. A braced ceiling won\'t cave in, even when the soil is soaked.', x, y };
   const k = K(x, y), bt = S.gates && S.gates.has(k) ? 'gate' : S.pebbles && S.pebbles.has(k) ? 'pebble' : S.bridges && S.bridges.has(k) ? 'bridge' : S.awnings && S.awnings.has(k) ? 'awning'
-    : S.chimneys && S.chimneys.some(c => Math.abs(c.x - x) <= 1 && Math.abs(surf(c.x) - 1 - y) <= 2) ? 'chimney' : S.dews && S.dews.some(d => Math.abs(d.x - x) <= 1 && Math.abs(surf(d.x) - 1 - y) <= 2) ? 'dew'
-    : S.thatch && S.thatch.some(t => Math.abs(t - x) <= 3 && Math.abs(surf(t) - y) <= 4) ? 'thatch' : S.beacon && Math.abs(S.beacon.x - x) <= 1 && Math.abs(S.beacon.y - y) <= 2 ? 'beacon' : null;
+    : S.chimneys && S.chimneys.some(c => Math.abs(c.x - x) <= 1 && Math.abs(gtop(c.x) - 1 - y) <= 2) ? 'chimney' : S.dews && S.dews.some(d => Math.abs(d.x - x) <= 1 && Math.abs(gtop(d.x) - 1 - y) <= 2) ? 'dew'
+    : S.thatch && S.thatch.some(t => Math.abs(t - x) <= 3 && Math.abs(gtop(t) - y) <= 4) ? 'thatch' : S.beacon && Math.abs(S.beacon.x - x) <= 1 && Math.abs(S.beacon.y - y) <= 2 ? 'beacon' : null;
   if (bt && BUILDS[bt]) return { custom: BUILDS[bt][0], desc: BUILDS[bt][2].replace(/^(Tap|Paint)[^.]*\.\s*(\([^)]*\)\.?\s*)?/, ''), x, y };
   return null;
 }
@@ -578,7 +578,7 @@ function drawFlagPreview() {
 // Build tool: a ghost of the building where it will actually go (chimneys and dew collectors snap to the ground),
 // green when it can go there, red with the reason when it can't, and the cost
 function buildPlan(x, y) {
-  const s = surf(x), tt = getT(x, y), t = S.tot || {}, food = (t.s || 0) + (t.p || 0) + (t.e || 0) + (t.f || 0);
+  const s = landTop(x), tt = getT(x, y), t = S.tot || {}, food = (t.s || 0) + (t.p || 0) + (t.e || 0) + (t.f || 0);
   const cost = (n, nm) => food < n ? 'Needs ' + n + ' food (you have ' + food + ')' : null;
   const bt = buildType, nm = bt.startsWith('decor:') ? ((DECOR[bt.slice(6)] || [])[0] || 'Decoration') : (BUILDS[bt] || [''])[0];
   const P = (box, why, price, shape) => ({ box, ok: !why, why, label: nm + (price ? ' · ' + price + ' food' : ''), shape });

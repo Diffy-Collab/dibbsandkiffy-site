@@ -94,7 +94,7 @@ BUILDS.rm[2] = 'Paint over anything you built to remove it.';
 const NEST_TAP = { gate: 1, thatch: 1, chimney: 1, beacon: 1, dew: 1 };
 function nestApply(x, y, erase) {
   const k = K(x, y), t = getT(x, y);
-  if (buildType === 'rm' || erase) { for (const s of [S.pebbles, S.bridges, S.awnings, S.gates]) s.delete(k); if (S.decor) S.decor = S.decor.filter(d => !(d.x === x && Math.abs(d.y - y) <= 1)); S.chimneys = S.chimneys.filter(c => !(Math.abs(c.x - x) <= 1 && Math.abs(surf(c.x) - 1 - y) <= 2)); S.dews = S.dews.filter(d => !(Math.abs(d.x - x) <= 1 && Math.abs(surf(d.x) - 1 - y) <= 2)); S.thatch = S.thatch.filter(tx => !(Math.abs(tx - x) <= 3 && Math.abs(surf(tx) - y) <= 4)); if (S.beacon && Math.abs(S.beacon.x - x) <= 1 && Math.abs(S.beacon.y - y) <= 2) S.beacon = null; return true; }
+  if (buildType === 'rm' || erase) { for (const s of [S.pebbles, S.bridges, S.awnings, S.gates]) s.delete(k); if (S.decor) S.decor = S.decor.filter(d => !(d.x === x && Math.abs(d.y - y) <= 1)); S.chimneys = S.chimneys.filter(c => !(Math.abs(c.x - x) <= 1 && Math.abs(gtop(c.x) - 1 - y) <= 2)); S.dews = S.dews.filter(d => !(Math.abs(d.x - x) <= 1 && Math.abs(gtop(d.x) - 1 - y) <= 2)); S.thatch = S.thatch.filter(tx => !(Math.abs(tx - x) <= 3 && Math.abs(gtop(tx) - y) <= 4)); if (S.beacon && Math.abs(S.beacon.x - x) <= 1 && Math.abs(S.beacon.y - y) <= 2) S.beacon = null; return true; }
   if (buildType === 'pebble') { if (t === T.AIR) { S.pebbles.add(k); unlock('pebbles'); } return true; }
   if (buildType === 'bridge') { if (t === T.AIR || t === T.WATER) { S.bridges.add(k); unlock('bridge'); } return true; }
   if (buildType === 'awning') { if (t === T.AIR && y < surf(x)) { S.awnings.add(k); unlock('awning'); } return true; }
@@ -102,7 +102,7 @@ function nestApply(x, y, erase) {
 }
 function nestTap(x, y) {
   if (buildType === 'leafnest') { leafNestTap(x, y); return; }
-  const t = getT(x, y), s = surf(x);
+  const t = getT(x, y), s = landTop(x);
   if (buildType === 'gate') {
     if (t !== T.AIR && t !== T.WATER) { toast('Tap an open tunnel or entrance.'); return; }
     if (S.gates.has(K(x, y))) return;
@@ -182,7 +182,7 @@ function drawNest(tx0, tx1, ty0, ty1) {
 function drawThatch(tx0, tx1) {
   const z = cam.z;
   for (const tx of S.thatch || []) { if (tx < tx0 - 8 || tx > tx1 + 8) continue;
-    const s = surf(tx), bx = wsx(tx + 0.5), by = wsy(s + 0.2), w = z * 4.2, h = z * 2.6;
+    const s = gtop(tx), bx = wsx(tx + 0.5), by = wsy(s + 0.2), w = z * 4.2, h = z * 2.6;
     ctx.fillStyle = '#8d6e3f'; ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.quadraticCurveTo(bx - w * 0.85, by - h * 1.2, bx, by - h); ctx.quadraticCurveTo(bx + w * 0.85, by - h * 1.2, bx + w, by); ctx.closePath(); ctx.fill();
     ctx.lineCap = 'round';
     for (let i = 0; i < 70; i++) { const u = hash(tx, i, 31) * 2 - 1, v = hash(tx, i, 32), px = bx + u * w * (1 - v * 0.55), py = by - v * h * (1 - u * u * 0.6) - z * 0.1, a = hash(tx, i, 33) * Math.PI;

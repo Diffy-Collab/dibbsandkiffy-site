@@ -50,8 +50,8 @@ function sprinklerArt(sx, sy, z, t) {
   ctx.strokeStyle = 'rgba(200,235,255,.35)'; ctx.lineWidth = Math.max(0.5, z * 0.02); for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx + s * z * 0.4, sy - z * 1.35); ctx.quadraticCurveTo(sx + s * z * (2 + Math.sin(t) * 0.5), sy - z * 4, sx + s * z * 4, sy - z * 0.4); ctx.stroke(); } // spray arcs
 }
 (() => { const i = X50.draws.findIndex(f => String(f).includes('X.picnic')); const fn = (tx0, tx1) => { const X = S.x50; if (!X) return; const z = cam.z, t = performance.now() / 1000;
-  if (X.picnic && X.picnic.x > tx0 - 8 && X.picnic.x < tx1 + 8) { ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; try { picnicArt(X.picnic.x, wsy(surf(X.picnic.x)), z, t); } finally { ctx.restore(); } }
-  if (X.spr && X.spr.x > tx0 - 10 && X.spr.x < tx1 + 10) { ctx.save(); ctx.lineCap = 'round'; try { sprinklerArt(wsx(X.spr.x + 0.5), wsy(surf(X.spr.x)), z, t); } finally { ctx.restore(); } } };
+  if (X.picnic && X.picnic.x > tx0 - 8 && X.picnic.x < tx1 + 8) { ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; try { picnicArt(X.picnic.x, wsy(gtop(X.picnic.x)), z, t); } finally { ctx.restore(); } }
+  if (X.spr && X.spr.x > tx0 - 10 && X.spr.x < tx1 + 10) { ctx.save(); ctx.lineCap = 'round'; try { sprinklerArt(wsx(X.spr.x + 0.5), wsy(gtop(X.spr.x)), z, t); } finally { ctx.restore(); } } };
   if (i >= 0) X50.draws[i] = fn; else X50.draws.push(fn); })();
 (() => { const i = X50.draws.findIndex(f => String(f).includes('f.k === \'bloom\'')); if (i < 0) return; X50.draws[i] = () => {
   const f = S.x50 && S.x50.fest; if (!f || S.t > f.until) return; const t = performance.now() / 1000, k = Math.min(1, (f.until - S.t) / (DAY * 0.2));

@@ -65,13 +65,13 @@ function bsRevert(c) {
 function bsBox(type, A) {
   const P = []; const push = (x, y, w = 1, h = 1) => P.push([x, y, x + w, y + h]);
   for (const n in A.sets) for (const k of A.sets[n]) push(KX(k), KY(k));
-  for (const o of A.arrs.chimneys || []) { const s = surf(o.x); push(o.x - 0.5, s - 2.6, 2, 2.6); }
-  for (const o of A.arrs.dews || []) { const s = surf(o.x); push(o.x - 0.6, s - 2.5, 2.2, 2.5); }
-  for (const x of A.arrs.thatch || []) { const s = surf(x); push(x - 3.7, s - 2.8, 8.4, 3); }
+  for (const o of A.arrs.chimneys || []) { const s = gtop(o.x); push(o.x - 0.5, s - 2.6, 2, 2.6); }
+  for (const o of A.arrs.dews || []) { const s = gtop(o.x); push(o.x - 0.6, s - 2.5, 2.2, 2.5); }
+  for (const x of A.arrs.thatch || []) { const s = gtop(x); push(x - 3.7, s - 2.8, 8.4, 3); }
   for (const o of A.arrs.wheels || []) push(o.x - 0.4, o.y - 0.4, 1.8, 1.8);
   for (const o of A.arrs.decor || []) push(o.x, o.y - 0.4, 1, 1.4);
   for (const o of A.arrs.leafNests || []) push(o.x - 1.7, o.y - 1.4, 4.4, 3.2);
-  for (const o of A.hotels) { const s = surf(o.x); push(o.x - 1, s - 4.4, 3, 4.4); }
+  for (const o of A.hotels) { const s = gtop(o.x); push(o.x - 1, s - 4.4, 3, 4.4); }
   for (const o of A.traps) push(o.x - 0.3, o.y + 0.2, 1.6, 0.8);
   if (A.beacon) push(A.beacon.x, A.beacon.y - 2.2, 1, 3.2);
   if (!P.length) return null;
@@ -177,7 +177,7 @@ function bsGhost(s, tx0, tx1, ty0, ty1) {
   if (A.arrs.thatch) swap('thatch', A.arrs.thatch, () => drawThatch(tx0, tx1));
   if (A.arrs.leafNests) swap('leafNests', A.arrs.leafNests, () => drawLeafNests(tx0, tx1));
   if (A.arrs.decor) swap('decor', A.arrs.decor, () => drawDecorItems(tx0, tx1, ty0, ty1));
-  for (const o of A.hotels) { ctx.save(); ctx.translate(wsx(o.x + 0.5), wsy(surf(o.x))); HOTEL_CUR = { tubes: [], bees: 0 }; try { hotelArt(z, 0); } catch (e) { } HOTEL_CUR = null; ctx.restore(); }
+  for (const o of A.hotels) { ctx.save(); ctx.translate(wsx(o.x + 0.5), wsy(gtop(o.x))); HOTEL_CUR = { tubes: [], bees: 0 }; try { hotelArt(z, 0); } catch (e) { } HOTEL_CUR = null; ctx.restore(); }
   for (const o of A.traps) { ctx.save(); ctx.translate(wsx(o.x + 0.5), wsy(o.y + 1)); try { trapSprite(ctx, o.k, z, 0); } catch (e) { } ctx.restore(); }
 }
 X50.draws.push((tx0, tx1, ty0, ty1) => {
@@ -205,7 +205,7 @@ X50.draws.push((tx0, tx1, ty0, ty1) => {
   for (const s of X.bsites || []) { const b = s.box; if (!b) continue; const hit = BS_PAINT[s.type] ? Object.values(s.add.sets).some(a => a.includes(K(x, y))) : tx >= b[0] - 0.3 && tx <= b[2] + 0.3 && ty >= b[1] - 1.4 && ty <= b[3] + 0.3;
     if (!hit) continue; const nm = BS_NAME(s.type), crew = S.ants.filter(a => a.bsFor === s.id).length;
     return { custom: nm.charAt(0).toUpperCase() + nm.slice(1) + ' (being built)', desc: `${bsWord(s)}. ${bsStage(s) === 'mat' ? `Workers carry ${RMATN[s.m]} here from the surface, then build it.` : 'Up to 4 workers build at once.'} ${crew ? crew + (crew === 1 ? ' ant is' : ' ants are') + ' on it now.' : 'No ants on it right now: they come when they are free.'} Use Build > Remove to cancel it.`, x, y }; }
-  for (const h of X.hotels || []) { const s = surf(h.x); if (Math.abs(tx - h.x - 0.5) > 1.4 || ty < s - 4.6 || ty > s + 0.4) continue;
+  for (const h of X.hotels || []) { const s = gtop(h.x); if (Math.abs(tx - h.x - 0.5) > 1.4 || ty < s - 4.6 || ty > s + 0.4) continue;
     const fl = S.ents.filter(e => e.kind === 'flower' && !e.dead && Math.abs(e.x - h.x) < 30).length, bees = S.ents.filter(e => e.kind === 'bee' && !e.dead && Math.abs(e.x - h.x) < 40).length, days = Math.max(0, Math.floor((S.t - (h.at || 0)) / DAY));
     return { custom: 'Bug hotel', desc: `Solitary bees nest in its hollow stems. ${fl} flower${fl === 1 ? '' : 's'} nearby make nectar faster because of it, and ${bees} bee${bees === 1 ? ' is' : 's are'} buzzing around. ${season() === 3 ? 'Ladybugs are sheltering inside for the winter.' : 'In winter, ladybugs hide inside.'} Built ${days ? days + ' day' + (days === 1 ? '' : 's') + ' ago' : 'today'}. Use Build > Remove to take it down.`, x, y }; }
   for (const t of X.traps || []) { if (Math.abs(tx - t.x - 0.5) > 0.9 || Math.abs(ty - t.y - 0.6) > 1.1) continue; const B = BUILDS[t.k] || [t.k, null, ''];

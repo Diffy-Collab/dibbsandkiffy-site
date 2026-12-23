@@ -755,7 +755,7 @@ function moundClusters() {
 function drawMounds(tx0, tx1) {
   const z = cam.z, pat = soilPattern();
   pat.setTransform(new DOMMatrix([z / 16, 0, 0, z / 16, wsx(0), wsy(0)]));
-  const surfAt = X => { const i = Math.floor(X - 0.5), t = X - 0.5 - i; return surf(i) * (1 - t) + surf(i + 1) * t; };
+  const surfAt = X => { const i = Math.floor(X - 0.5), t = X - 0.5 - i; return gtop(i) * (1 - t) + gtop(i + 1) * t; };
   for (const m of moundClusters()) {
     const h = Math.min(3.4, 0.5 + Math.sqrt(m.n) * 0.3), w = h * 2.6 + 1.2;
     if (m.cx + w < tx0 - 2 || m.cx - w > tx1 + 2) continue;

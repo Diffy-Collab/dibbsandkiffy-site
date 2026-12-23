@@ -45,7 +45,7 @@ function broodPanel() {
 document.addEventListener('click', e => { const st = e.target.closest && e.target.closest('#chips .stat[data-k="Brood"]'); if (st && S && !S.demo) { e.stopPropagation(); broodPanel(); } }, true);
 // a "!" on the Brood number when growth has stalled for a while
 (() => { const css = document.createElement('style'); css.textContent = '#chips .stat[data-k="Brood"]{cursor:pointer}#chips .stat[data-k="Brood"].bstall::after{content:"!";position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:#e5533d;color:#fff;font:800 11px/16px Nunito,sans-serif;text-align:center;box-shadow:0 0 8px rgba(229,83,61,.8)}#chips .stat[data-k="Brood"]{position:relative}'; document.head.appendChild(css); })();
-X50.ticks.push(() => { if (S.demo) return; const X = x50(); if (Math.floor(S.t) % 5) return; const r = broodReport();
+X50.ticks.push(() => { if (S.demo) return; const X = x50(); if (S.t - (X.brT || 0) < 5 && S.t >= (X.brT || 0)) return; X.brT = S.t; const r = broodReport();
   X.bStall = r.stalled ? (X.bStall || S.t) : 0; const on = X.bStall && S.t - X.bStall > DAY * 0.3;
   const st = document.querySelector('#chips .stat[data-k="Brood"]'); if (st) st.classList.toggle('bstall', !!on);
   if (on && !X.bTold) { X.bTold = 1; toast('Your brood has stopped growing. Tap Brood in the top bar to see why.', 'bad'); } if (!r.stalled) X.bTold = 0; });

@@ -91,7 +91,7 @@ function htHTML(h) {
     <button class="link" onclick="openPedia('bughotel')">Learn more</button></div>`;
 }
 (() => { const st = window.smallThingAt; window.smallThingAt = function (tx, ty) {
-  const X = S.x50; if (X && X.hotels) for (const h of X.hotels) { const s = surf(h.x); if (Math.abs(tx - h.x - 0.5) <= 1.4 && ty >= s - 4.6 && ty <= s + 0.4) return { custom: 'Bug hotel', hotel: h, x: Math.floor(tx), y: Math.floor(ty) }; }
+  const X = S.x50; if (X && X.hotels) for (const h of X.hotels) { const s = gtop(h.x); if (Math.abs(tx - h.x - 0.5) <= 1.4 && ty >= s - 4.6 && ty <= s + 0.4) return { custom: 'Bug hotel', hotel: h, x: Math.floor(tx), y: Math.floor(ty) }; }
   return st.apply(this, arguments); }; })();
 (() => { const ins = window.inspect; window.inspect = function (o, refresh) {
   if (o && o.hotel) { const box = $('inspect'); S.sel = null; htSel = o.hotel; inspLast = htHTML(o.hotel); box.innerHTML = inspLast; box.classList.remove('hidden'); return; }

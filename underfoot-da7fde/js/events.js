@@ -103,13 +103,13 @@ X50.draws.push(() => {
 // ---------- 20. the bug hotel ----------
 Object.assign(BUILDS, { hotel: ['Bug hotel', null, 'Tap the ground (10 food). Solitary bees move in, so flowers nearby make nectar faster. Ladybugs hide in it over winter.'] });
 NEST_TAP.hotel = 1; if (typeof BUILD_TIER !== 'undefined') BUILD_TIER.hotel = 3;
-(() => { const nt = window.nestTap; window.nestTap = function (x, y) { if (buildType !== 'hotel') return nt.apply(this, arguments); const X = x50(); X.hotels ||= []; const s = surf(x);
+(() => { const nt = window.nestTap; window.nestTap = function (x, y) { if (buildType !== 'hotel') return nt.apply(this, arguments); const X = x50(); X.hotels ||= []; const s = landTop(x);
   if (s >= WL - 1 || getT(x, s - 1) !== T.AIR) { toast('Pick dry, open ground.'); return; } if (X.hotels.some(h => Math.abs(h.x - x) < 20)) { toast('There is already a bug hotel close by.'); return; } if (!spendFood(10)) { toast('A bug hotel costs 10 food.'); return; }
   X.hotels.push({ x, at: S.t }); toast('Bug hotel built! Bees will move in and help the flowers nearby.', 'good', 'bughotel', { x, y: s }); unlock('bughotel'); }; })();
 X50.ticks.push(() => { const X = x50(); if (!X.hotels || !X.hotels.length) return; for (const e of S.ents) if (e.kind === 'flower' && !e.dead && X.hotels.some(h => Math.abs(h.x - e.x) < 30)) e.amt = Math.min((e.amt || 0) + 0.02, 7);
   if (R() < 0.01 && season() !== 3) { const h = X.hotels[Math.floor(R() * X.hotels.length)]; if (S.ents.filter(c => c.kind === 'bee' && !c.dead).length < 4) mkCreature('bee', h.x, surf(h.x) - 3, {}); } });
 X50.draws.push((tx0, tx1) => { const X = S.x50; if (!X || !X.hotels) return; const z = cam.z, t = performance.now() / 1000;
-  for (const h of X.hotels) { if (h.x < tx0 - 4 || h.x > tx1 + 4) continue; const x = wsx(h.x + 0.5), y = wsy(surf(h.x)); ctx.save(); ctx.translate(x, y);
+  for (const h of X.hotels) { if (h.x < tx0 - 4 || h.x > tx1 + 4) continue; const x = wsx(h.x + 0.5), y = wsy(gtop(h.x)); ctx.save(); ctx.translate(x, y);
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, 0, z * 1.6, z * 0.25, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#8a5a32'; ctx.fillRect(-z * 0.12, -z * 1.2, z * 0.24, z * 1.2); ctx.fillStyle = '#a8743e'; ctx.fillRect(-z * 1.2, -z * 3.4, z * 2.4, z * 2.2); // post and box
     ctx.fillStyle = '#6a3e1c'; ctx.beginPath(); ctx.moveTo(-z * 1.45, -z * 3.3); ctx.lineTo(0, -z * 4.3); ctx.lineTo(z * 1.45, -z * 3.3); ctx.closePath(); ctx.fill(); // roof

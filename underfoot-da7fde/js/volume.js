@@ -84,7 +84,7 @@ function drawForegroundRaw(night) {
   ctx.save();
   for (let i = wx0; i <= wx1; i++) {
     if (hash(i, 1, 977) < 0.45) continue;
-    const wx = i * spacing + hash(i, 2, 977) * spacing, sx = (wx - cam.x) * z * f + CW / 2, gy = surf(Math.round(wx));
+    const wx = i * spacing + hash(i, 2, 977) * spacing, sx = (wx - cam.x) * z * f + CW / 2, gy = landTop(wx);
     const sy = wsy(gy) + z * 0.9; if (sy < -20 || sy > CHh + 40) continue;
     const h = z * (1.4 + hash(i, 3, 977) * 1.6), n = 6 + Math.floor(hash(i, 4, 977) * 6);
     ctx.strokeStyle = col; ctx.lineCap = 'round';

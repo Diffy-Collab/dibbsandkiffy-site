@@ -85,7 +85,7 @@ function sketchImg(sym, on) { const key = sym + on; if (sketchCache[key]) return
 
 // ---------- 25. the memorial garden: a pebble marker for each fallen hero ----------
 X50.draws.push((tx0, tx1) => { const m = (S.memorial || []).filter(e => (e.kills || 0) > 0 || e.best).slice(0, 8); if (!m.length || cam.z < 5) return; const z = cam.z;
-  m.forEach((e, i) => { const x = S.home.x - 7 - i * 1.4; if (x < tx0 - 2 || x > tx1 + 2) return; const sx = wsx(x + 0.5), sy = wsy(surf(Math.floor(x)));
+  m.forEach((e, i) => { const x = S.home.x - 7 - i * 1.4; if (x < tx0 - 2 || x > tx1 + 2) return; const sx = wsx(x + 0.5), sy = wsy(gtop(Math.floor(x)));
     // a little cairn of shaded pebbles (the same stones as the decor cairn), moss at its foot, and a flower left beside it
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, z * 0.42, z * 0.1, 0, 0, TAU); ctx.fill();
     const sd = 700 + i * 7; if (typeof stone === 'function') { for (const [ox, oy, r, s] of [[-0.14, -0.14, 0.2, 1], [0.16, -0.12, 0.17, 2], [0.0, -0.38, 0.15, 3], [0.02, -0.56, 0.1, 4]]) stone(sx + ox * z, sy + oy * z, r * z, sd + s, 0.62); }
@@ -97,7 +97,7 @@ X50.draws.push((tx0, tx1) => { const m = (S.memorial || []).filter(e => (e.kills
     ctx.fillStyle = '#e8a820'; ctx.beginPath(); ctx.arc(fx, fy, z * 0.035, 0, TAU); ctx.fill(); }); });
 // tapping a marker says who it's for
 (() => { const st = window.smallThingAt; window.smallThingAt = function (tx, ty) { const m = (S.memorial || []).filter(e => (e.kills || 0) > 0 || e.best).slice(0, 8);
-  for (let i = 0; i < m.length; i++) { const x = S.home.x - 7 - i * 1.4, s = surf(Math.floor(x)); if (Math.abs(tx - x - 0.5) < 0.6 && ty > s - 1 && ty < s + 0.3) { const e = m[i]; return { custom: 'In memory of ' + e.name, desc: `A ${e.caste}${e.best ? ', best at ' + e.best : ''}. ${e.kills ? 'Beat ' + e.kills + ' enem' + (e.kills === 1 ? 'y' : 'ies') + '. ' : ''}${e.loads ? 'Carried ' + e.loads + ' loads. ' : ''}Died on day ${e.day}${e.why ? ' (' + e.why + ')' : ''}. Your colony's heroes get a marker here in the memorial garden.`, x: Math.floor(tx), y: Math.floor(ty) }; } }
+  for (let i = 0; i < m.length; i++) { const x = S.home.x - 7 - i * 1.4, s = gtop(Math.floor(x)); if (Math.abs(tx - x - 0.5) < 0.6 && ty > s - 1 && ty < s + 0.3) { const e = m[i]; return { custom: 'In memory of ' + e.name, desc: `A ${e.caste}${e.best ? ', best at ' + e.best : ''}. ${e.kills ? 'Beat ' + e.kills + ' enem' + (e.kills === 1 ? 'y' : 'ies') + '. ' : ''}${e.loads ? 'Carried ' + e.loads + ' loads. ' : ''}Died on day ${e.day}${e.why ? ' (' + e.why + ')' : ''}. Your colony's heroes get a marker here in the memorial garden.`, x: Math.floor(tx), y: Math.floor(ty) }; } }
   return st.apply(this, arguments); }; })();
 
 // ---------- the Journal screen ----------

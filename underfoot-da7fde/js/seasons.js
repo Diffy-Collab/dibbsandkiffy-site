@@ -149,7 +149,7 @@ X50.ticks.push(() => { if (!S.home || S.demo) return; const k = W.seed + '|' + S
 // ---------- aphid leaves and ants must hang on to something real ----------
 const leafy = (x, y) => { const t = tAt(x, y); return t === T.LEAF || t === T.WOOD; };
 function aphidHeld(x, y) { if (SOLID[tAt(x, y + 1)] || leafy(x, y) || (S.stems && S.stems.has(K(x, y)))) return true; for (const [dx, dy] of N4) if (leafy(x + dx, y + dy)) return true; return false; }
-X50.ticks.push(() => { if (!S.home || S.demo || Math.floor(S.t) % 5) return;
+let holdT = -99; X50.ticks.push(() => { if (!S.home || S.demo || (S.t - holdT < 5 && S.t >= holdT)) return; holdT = S.t;
   for (const e of S.ents) { if (e.kind !== 'aphids' || e.dead || e.root || e.y >= surf(e.x) || Math.abs(e.x - S.home.x) > 260 || aphidHeld(e.x, e.y)) continue; const tr = leafTree(e.x, e.y); if (tr && leafF(tr) < 0.5) continue; /* a bare tree keeps its place for spring */
     let best = null, bd = 1e9; for (let dy = -7; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) { const x = e.x + dx, y = e.y + dy, d = Math.abs(dx) + Math.abs(dy); if (d < bd && y < surf(x) && tAt(x, y) === T.LEAF) { bd = d; best = [x, y]; } }
     if (!best) { let y = e.y; while (y < surf(e.x) - 1 && !SOLID[tAt(e.x, y + 1)]) y++; best = [e.x, y]; } e.x = best[0]; e.y = best[1]; if (e.px !== undefined) { e.px = e.x; e.py = e.y; } }
