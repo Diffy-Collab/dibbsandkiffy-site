@@ -377,7 +377,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.46';
+var APP_VERSION='1.0.2';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -730,7 +730,7 @@ function openTrophies(){const r=rankOf(PG.xp),bs=myBadges(),got=bs.filter(b=>PG.
   if(APP!=='words')h+=`<h3>Inventions ${PG.inv.length}/${INVENT.length}</h3><div class="bgs">${INVENT.map(v=>{const o=hasInv(v[0]);return`<div class="${o?'':'lk'}"><b>${esc(o?v[2]:'???')}</b><small>${esc(o?v[5]:'Recipe: '+v[3])}</small><small style="color:${LCOLR[v[1]]};font-weight:800">${esc(ALLLABS[v[1]].name)} lab</small></div>`}).join('')}</div>`;
   h+=`${APP!=='words'?`<h3>Lab connections</h3><div class="wps"><button data-opencross="1">🔗 Connections ${PG.cx.length}/${CROSS.length} · 🥚 Secrets ${PG.eggs.length}/${EGGS.length}</button></div>`:''}<h3>Settings</h3><div class="wps"><button data-set="tour">Replay the welcome tour</button><button data-set="cel" class="${PG.cel===0?'':'on'}">Celebrations: ${PG.cel===0?'off':'on'}</button><button data-set="triv">Trivia after solves: ${({often:'every time',some:'sometimes',off:'off'})[PG.triv||'some']}</button></div><p class="cu">Stars: ★★★ solve without a hint · ★★ you tapped Hint · ★ you used Show me. Replay any level to improve its stars. Facts discovered: ${factSeen()} of ${factCount()}.</p>`;
   h+=`<h3>Badges ${got}/${bs.length}</h3><div class="bgs">${bs.map(b=>{const o=PG.badges.includes(b[0]);return`<div class="${o?'':'lk'}">${medal(b,o)}<b>${esc(b[3])}</b><small>${esc(b[4])}</small></div>`}).join('')}</div>
-  <p style="color:var(--soft);font-size:13px">Earn XP by solving challenges (harder ones give more), getting stars, finishing missions, discovering molecules, inventing and opening lessons. Progress is saved in this browser.</p>`;
+  <p style="color:var(--soft);font-size:13px">Earn XP by solving challenges (harder ones give more), getting stars, finishing missions, discovering molecules, inventing and opening lessons. Progress is saved on this device.</p>`;
   openOv('Player card',h)}
 
 
@@ -2598,7 +2598,7 @@ function drawBuild(){const C=S.cr,N=C.N,hexc=C.cell==='hex';let cs,E;if(hexc){co
   const pr=at.map(a=>({...a,...cryProj(a.p)}));g.lineCap='round';for(const[i,j]of C.bonds){const a=pr[i],b=pr[j];g.strokeStyle='rgba(235,225,255,.35)';g.lineWidth=Math.max(1.5,a.cell*.035*a.s);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}
   if(N===1&&S.mode!=='challenge'||N===1){const dg=S.drag&&S.drag.o;for(const s of crySites()){if(C.occ[s.gk])continue;const on=C.sel===s.gk||C.hl===s.gk;g.strokeStyle=on?S.acc:'rgba(230,220,255,.45)';g.lineWidth=on?2.5:1.3;g.setLineDash(s.gk[0]==='t'?[3,3]:[]);g.beginPath();g.arc(s.x,s.y,on?9*s.s:6*s.s,0,TAU);g.stroke();g.setLineDash([]);if(on){g.fillStyle=S.acc+'44';g.fill()}}}
   if(C.dope)pr.forEach((a,i)=>{if(i%9===4)a.el=C.dope});pr.sort((a,b)=>a.z-b.z);for(const a of pr){const r=Math.max(4,a.cell*.17*crRad(a.el)*a.s/(N>1?1.15:1));sphere(a.x,a.y,r,crCol(a.el),N===1?a.el:'');if(N===1&&(C.sel===a.gk||C.hl===a.gk)){g.strokeStyle=S.acc;g.lineWidth=2.5;g.beginPath();g.arc(a.x,a.y,r+4,0,TAU);g.stroke()}}
-  const m=C.match,txt=m?(m.e?`${m.e[3]} · ${cryFormula(C.occ)}`:`${CTYPES[m.type][0]} with ${cryFormula(C.occ)}`):Object.keys(C.occ).length?`${cryFormula(C.occ)} · not a known pattern yet`:'Tap a dot, then tap an element below. Or drag an atom onto a dot.';
+  const m=C.match,txt=m?(m.e?`${m.e[3]} · ${cryFormula(C.occ)}`:`${CTYPES[m.type][0]} with ${cryFormula(C.occ)}`):Object.keys(C.occ).length?`${cryFormula(C.occ)} · not a known pattern yet`:'Tap a dot, then tap an element below.';
   if(C.dope){for(const a of pr)if(a.el===C.dope){const r=Math.max(4,a.cell*.17*a.s);for(let k=0;k<2;k++){const an=S.t*3+k*Math.PI;const ex=a.x+Math.cos(an)*r*1.8,ey=a.y+Math.sin(an)*r*1.8;if(C.dope==='P'){g.fillStyle='#ffd24a';g.beginPath();g.arc(ex,ey,3.5,0,TAU);g.fill()}else{g.strokeStyle='#ff8fc8';g.lineWidth=2;g.beginPath();g.arc(ex,ey,4,0,TAU);g.stroke()}if(C.dope==='P')break}}}
   const sub=m?CTYPES[m.type][0]+(m.e?'':' · not one of the crystals in this lab, but the pattern is real!')+(C.dope?` · doped with ${C.dope==='P'?'phosphorus (n-type)':'boron (p-type)'}`:''):`Selected: ${CGN[C.sel][0]} (${CGN[C.sel][1]} spots)`;
   const ty=cTop()-30;g.textAlign='center';g.font='800 17px Nunito,sans-serif';g.fillStyle=m&&m.e?'#fff':'#e4d9f5';fitText(txt,(W-56)/2+4,ty,W-80);g.font='700 13px Nunito,sans-serif';g.fillStyle=m?S.acc:'#b9a8d8';fitText(sub,(W-56)/2+4,ty+18,W-80)}
@@ -3414,7 +3414,7 @@ function checkCross(){if(APP==='words')return;let got=0;for(const c of CROSS){if
 function openCross(tab){tab=tab||'cx';const n=PG.cx.length,ne=PG.eggs.length;let h=`<div class="wps" style="margin-bottom:8px"><button data-cxt="cx" aria-pressed="${tab==='cx'}">Connections ${n}/${CROSS.length}</button><button data-cxt="perk" aria-pressed="${tab==='perk'}">Perks</button><button data-cxt="egg" aria-pressed="${tab==='egg'}">Secrets ${ne}/${EGGS.length}</button></div>`;
   if(tab==='cx'){h+=`<p class="cu">Labs work best together. Each connection links two or more labs. Some unlock perks.</p><div class="mus">${CROSS.map(c=>{const got=PG.cx.includes(c[0]);return`<article class="${got?'':'lk'}"><div class="mg"><span>${got?'✓':'?'}</span></div><div><b>${esc(c[1])}</b><small>${c[2].split(' ').map(l=>LN_[l]).join(' + ')}${c[5]?' · perk':''}</small><p>${esc(c[3])}</p></div></article>`}).join('')}</div>`}
   else if(tab==='perk')h+=`<div class="prep">${Object.entries(PERKS2).map(([k,v])=>{const c=CROSS.find(x=>x[5]===k);return`<article${perk(k)?'':' style="opacity:.6"'}><b>${perk(k)?'✓ ':''}${v[0]}</b><small>${v[1]}</small><p>${perk(k)?'Active!':'Unlock: '+esc(c[1])+' (connection).'}</p></article>`}).join('')}</div>`;
-  else{const LBL={M:'Molecules',L:'Light',S:'Sound',F:'Life',C:'Crystals',A:'Aquarium',E:'Electricity'};h+=`<p class="cu">${EGGS.length} secrets hide where three or more of these labs meet: Molecules, Light, Sound, Life, Crystals and the Aquarium. ${n>=10?'Riddles unlocked!':'Complete 10 connections to see the riddles.'}</p><div class="mus">${EGGS.map(e=>{const got=PG.eggs.includes(e[0]),lb=(e[4]||EGG_LABS[e[0]]||'').split(' ').filter(Boolean);return`<article class="${got?'':'lk'}"><div class="mg"><span>${got?'🥚':lb.length}</span></div><div><b>${got?esc(e[1]):'??? Secret'}</b><small>${lb.length} labs${got||n>=10?': '+lb.map(x=>LBL[x]).join(' + '):''}</small><p>${got||n>=10?esc(e[2]):'Keep exploring…'}</p></div></article>`}).join('')}</div>`}
+  else{const LBL={M:'Molecules',L:'Light',S:'Sound',F:'Life',C:'Crystals',A:'Aquarium',E:'Electricity'};h+=`<p class="cu">${EGGS.length} secrets hide where three or more of these labs meet: Molecules, Light, Sound, Life${PARKED.aqua?' and Crystals':', Crystals and the Aquarium'}. ${n>=10?'Riddles unlocked!':'Complete 10 connections to see the riddles.'}</p><div class="mus">${EGGS.map(e=>{const got=PG.eggs.includes(e[0]),lb=(e[4]||EGG_LABS[e[0]]||'').split(' ').filter(Boolean);return`<article class="${got?'':'lk'}"><div class="mg"><span>${got?'🥚':lb.length}</span></div><div><b>${got?esc(e[1]):'??? Secret'}</b><small>${lb.length} labs${got||n>=10?': '+lb.map(x=>LBL[x]).join(' + '):''}</small><p>${got||n>=10?esc(e[2]):'Keep exploring…'}</p></div></article>`}).join('')}</div>`}
   openOv('Lab connections',h)}
 
 /* ================= TAP-TO-GO: any "do this next" message takes you there ================= */
@@ -3526,11 +3526,11 @@ function readDone(id){try{const v=localStorage.getItem('dlab-'+(id?id+'-':'')+'d
 function openParent(){const ps=profiles(),LN={mol:'Molecules',light:'Light',sound:'Sound',life:'Life',cry:'Crystals',elec:'Electricity',air:'Airflow',grav:'Gravity',pipe:'Plumbing'};for(const k in PARKED)if(PARKED[k])delete LN[k];
   let h=`<p class="cu">Settings here apply to every player on this device. Nothing is sent anywhere: all progress stays on this device.</p><p class="cu" style="opacity:.7">Diffy Lab version ${APP_VERSION}</p><h3>Players</h3><div class="prep">`;
   for(const p of ps){const pg=readPG(p.id),dn=readDone(p.id),r=rankOf(pg.xp||0),sv=l=>Object.keys(dn).filter(k=>k.replace(/\d+$/,'')===l).length;
-    h+=`<article><b>${esc(p.name)}</b><small>Level ${r.lvl} · ${(pg.badges||[]).length} badges · ${Math.round(((pg.time||{})[todayK()]||0)/60)} min today · ${weekMins(pg)} min this week</small><p>${Object.keys(LN).map(l=>`${LN[l]} ${sv(l)}`).join(' · ')} challenges solved · ${(pg.gems||[]).length} museum pieces · ${(pg.notes||[]).filter(x=>x.ok).length} correct predictions</p><div class="wps"><button data-pren="${esc(p.id)}">Rename</button><button data-preset="${esc(p.id)}">Reset progress</button>${ps.length>1?`<button data-pdel="${esc(p.id)}">Delete player</button>`:''}</div></article>`}
+    h+=`<article><b>${esc(p.name)}</b><small>Level ${r.lvl} · ${(pg.badges||[]).length} badge${(pg.badges||[]).length===1?'':'s'} · ${Math.round(((pg.time||{})[todayK()]||0)/60)} min today · ${weekMins(pg)} min this week</small><p>${Object.keys(LN).map(l=>`${LN[l]} ${sv(l)}`).join(' · ')} challenges solved · ${(pg.gems||[]).length} museum pieces · ${(pg.notes||[]).filter(x=>x.ok).length} correct predictions</p><div class="wps"><button data-pren="${esc(p.id)}">Rename</button><button data-preset="${esc(p.id)}">Reset progress</button>${ps.length>1?`<button data-pdel="${esc(p.id)}">Delete player</button>`:''}</div></article>`}
   h+=`</div><h3>Daily play time</h3><div class="wps">${[0,15,30,45,60,90].map(m=>`<button data-plim="${m}" aria-pressed="${PAR.limit===m}">${m?m+' min':'No limit'}</button>`).join('')}</div><p class="cu">When time is up, a friendly “time for a break” screen appears. You can unlock more time from here.</p>
   <h3>Labs</h3><div class="wps">${Object.keys(LN).map(l=>`<button data-plab="${l}" aria-pressed="${!!PAR.labs[l]}">${LN[l]}: ${PAR.labs[l]?'on':'off'}</button>`).join('')}</div>
   <h3>Experience</h3><div class="wps"><button data-pset="cel" aria-pressed="${!!PAR.cel}">Celebrations: ${PAR.cel?'on':'off'}</button><button data-pset="audio" aria-pressed="${!!PAR.audio}">Sound playback: ${PAR.audio?'on':'off'}</button><button data-pset="names" aria-pressed="${!!PAR.names}">Naming critters: ${PAR.names?'on':'off'}</button><button data-pset="triv">Trivia after solves: ${({often:'every time',some:'sometimes',off:'off'})[PAR.triv]}</button></div>
-  ${(()=>{try{return bkHTML()}catch(e){return''}})()}${(()=>{try{return testerHTML()}catch(e){return''}})()}${(()=>{try{return freeParentHTML()}catch(e){return''}})()}<h3>Privacy</h3><p class="cu">This version collects no personal information: no email, no real names, no location, no ads, no chat. Nicknames and progress stay in this browser.</p>`;
+  ${(()=>{try{return bkHTML()}catch(e){return''}})()}${(()=>{try{return testerHTML()}catch(e){return''}})()}${(()=>{try{return freeParentHTML()}catch(e){return''}})()}<h3>Privacy</h3><p class="cu">This version collects no personal information: no email, no real names, no location, no ads, no chat. Nicknames and progress stay on this device.</p>`;
   openOv('Parent zone',h)}
 function applyParent(){PG.cel=PAR.cel?PG.cel:0;PG.triv=PAR.triv;document.querySelectorAll('#labs button').forEach(b=>{b.hidden=APP!=='words'&&!PAR.labs[b.dataset.lab]});if(APP!=='words'&&!PAR.labs[S.lab]){const f=Object.keys(PAR.labs).find(l=>PAR.labs[l]);if(f&&f!==S.lab)setLab(f)}}
 let breakShown=false;
@@ -6415,7 +6415,7 @@ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 let done=false;
 const unlock=()=>{
   try{const ctxs=[window.XF&&XF._ac,S&&S.listen&&S.listen.ac,S&&S.eaudio&&S.eaudio.ac];ctxs.forEach(c=>{if(c&&c.state==='suspended')c.resume()})}catch(e){}
-  if(done)return;done=true;
+  if(done)return;done=true;if(!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent))return;
   try{const a=new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAACAgICA');a.loop=true;a.volume=0.01;a.setAttribute('playsinline','');a.play().catch(()=>{});window.__iosKeep=a}catch(e){}
 };
 ['touchend','pointerup','click','keydown'].forEach(t=>addEventListener(t,unlock,{capture:true,passive:true}));
@@ -8413,6 +8413,97 @@ pkMark('end');
   if(await sha(v)===REV_HASH){try{localStorage.setItem(REV_KEY,String(Date.now()+REV_DAYS*864e5))}catch(e){}toast('🔑 Review access on: everything is unlocked on this device for 30 days.');try{closeOv();buildTray();buildCard();campBar()}catch(e){}}
   else toast('That code is not valid.')});
 }
+
+/* ===== 1.0.1: fixes from the launch review ===== */
+/* 1. Welcome tour: count and list the labs that are really showing (hidden or switched-off labs never leave a wrong number) */
+{const NUM=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'];
+ const labNames=()=>[...document.querySelectorAll('#labs button[data-lab]')].filter(b=>!b.hidden&&LABS[b.dataset.lab]).map(b=>(b.querySelector('span')||b).textContent.trim()).filter(Boolean);
+ const t0=tourSteps;tourSteps=function(){const st=t0(),s=st.find(x=>x.t==='Pick a lab');try{const nm=labNames(),n=nm.length;
+  if(s&&n>1){const li=nm.map(x=>'<b>'+esc(x)+'</b>');s.b=(NUM[n]||n)+' labs to explore: '+li.slice(0,-1).join(', ')+' and '+li[n-1]+'. Switch any time: each lab remembers what you built.'}}catch(e){}return st}}
+/* 2. Badge text always matches the real number of experiments and gear */
+for(const b of BADGES){const m=/^x(mol|light|sound|life|cry|elec|air|grav)$/.exec(b[0]);
+ if(m&&XHUB[m[1]])b[4]=`Try all ${XHUB[m[1]].length} ${({mol:'Molecules',light:'Light',sound:'Sound',life:'Life',cry:'Crystals',elec:'Electricity',air:'Airflow',grav:'Gravity'})[m[1]]} experiments.`;
+ if(b[0]==='gear40')b[4]='Build 40 pieces of gear.'}
+/* 3. Free version: every step of campaign chapter 1 opens */
+const FREE1={ch:{},ls:{},x:new Set()};
+for(const c of CAMP)if(c[0]===0){const[t,l,i]=c[4];if(t==='ch')(FREE1.ch[l]=FREE1.ch[l]||new Set()).add(i);if(t==='learn')(FREE1.ls[l]=FREE1.ls[l]||new Set()).add(i);if(t==='exp')FREE1.x.add(i)}
+setTimeout(()=>{for(const k of FREE1.x)FREEX.add(k)},0);
+{const f0=freeClamp;freeClamp=function(){const l=S.lab;if(S.mode==='challenge'&&FREE1.ch[l]&&FREE1.ch[l].has(S.lvl[l]))return;if(S.mode==='learn'&&FREE1.ls[l]&&FREE1.ls[l].has(S.les[l]))return;return f0()};
+ const d0=freeDecorate;freeDecorate=function(root){d0(root);if(isFull()||!root||root.id==='tray')return;const s=FREE1.ch[S.lab];if(s)root.querySelectorAll('[data-lv]').forEach(b=>{if(s.has(+b.dataset.lv))b.classList.remove('lk')});root.querySelectorAll('[data-hub]').forEach(b=>{if(FREE1.x.has(b.dataset.hub))b.classList.remove('lk')})}}
+/* free players get a molecule of the day they can build with the free elements */
+{const m0=motd;motd=function(){if(isFull())return m0();try{const it=LABS.mol.tray(),c=(it.find(t=>t.c)||{}).c,ok=new Set(it.filter(t=>t.c===c).map(t=>t.k)),pool=QPOOL.filter(q=>q.n>=3&&q.n<=14&&(q.f.match(/[A-Z][a-z]?/g)||[]).every(e=>ok.has(e)));
+  if(!pool.length)return m0();const r=rng32(parseInt(hs('motd'+todayK()).slice(0,7),36));return pool[Math.floor(r()*pool.length)]}catch(e){return m0()}}}
+/* 4. Pop-up messages: wrap instead of being cut off, and stay up long enough to read */
+showT=function(){if(!TQ.length)return;toastEl.textContent=TQ[0];try{markGo(toastEl,TQ[0])}catch(e){}toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{toastEl.classList.remove('on');TQ.shift();setTimeout(showT,260)},clamp(String(TQ[0]).length*60,2000,6500))};
+/* 5. Phones: the goal, lesson and quiz are always on screen (they were hidden behind the "i" button) */
+{const b0=buildCard;buildCard=function(){b0();document.documentElement.classList.toggle('qz',!!(S.lab==='mol'&&S.quiz));requestAnimationFrame(()=>{const p=document.querySelector('#card .gd p'),m=document.querySelector('#card .more');if(p&&m)m.classList.toggle('fits',!$('#card').classList.contains('full')&&p.scrollHeight<=p.clientHeight+3)})};
+ const st=document.createElement('style');st.textContent=`
+html body #toast{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;text-align:center;line-height:1.25!important;max-width:min(620px,calc(100% - 140px))!important;width:max-content;height:auto!important}
+html.ph body #toast{font-size:14px!important;left:8px!important;right:62px!important;max-width:none!important;width:auto!important;transform:none!important;padding:8px 12px!important;border-radius:14px!important}
+html.ph body #toast:not(.on){opacity:0!important}
+html.ph #modes button{font-size:12px!important;padding:0 1px!important;letter-spacing:-.1px;text-overflow:clip!important}
+@media (max-width:420px){html.ph .brand>svg{display:none!important}html.ph header.top{gap:5px!important}}
+html body #tray .tg .empty{white-space:normal!important;flex:1 1 auto!important;font-size:13px;line-height:1.35;margin:4px 6px}
+html body .coach [data-co=ok]{background:#2a1340!important;color:#fff!important;opacity:1!important}
+html.ph:not(.cardon) body[data-mode=challenge] #card,html.ph:not(.cardon) body[data-mode=learn] #card,html.ph.qz:not(.cardon) #card{display:block!important;position:static;margin:2px 6px 4px!important;padding:6px 10px!important;min-height:0!important;max-height:none;overflow:hidden}
+html.ph:not(.cardon):not(.qz) #card .cbadge,html.ph:not(.cardon) #card .camppill,html.ph:not(.cardon) #card .dyk,html.ph:not(.cardon) #card .gd>svg,html.ph:not(.cardon) #card .gd>img{display:none!important}
+html.ph.qz:not(.cardon) #card .cbadge{display:none!important}
+html.ph:not(.cardon) #card h2{font-size:14px!important;line-height:1.2!important;margin:0 0 2px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.ph:not(.cardon) #card h2 small{font-size:11px!important}
+html.ph:not(.cardon) #card #goal,html.ph:not(.cardon) #card .gd p{font-size:13px!important;line-height:1.3!important;margin:0 0 4px!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:5;min-height:0!important;overflow:hidden;max-height:none!important;white-space:normal!important}
+html.ph:not(.cardon) #card .gd{margin:0!important;padding:0!important;display:block!important}
+html.ph:not(.cardon) #card .row{gap:5px!important;margin:0!important;flex-wrap:nowrap!important;align-items:center}
+html.ph:not(.cardon) #card .row button,html.ph:not(.cardon) #card .row .stat{min-height:34px!important;font-size:12px!important;padding:3px 9px!important}
+html.ph:not(.cardon) #card .row .stat{flex:1 1 auto;min-width:0;white-space:normal!important;line-height:1.2!important;overflow:hidden}
+html.ph:not(.cardon) body[data-mode=learn] #card .row{flex-wrap:wrap!important}
+html.ph:not(.cardon) body[data-mode=learn] #card .row [data-c=basics]{display:none!important}
+html.ph:not(.cardon) body[data-mode=learn] #card .row .stat{display:block!important;flex:1 1 0!important}
+html.ph:not(.cardon) body[data-mode=learn] #card .row button{flex:none!important;width:auto!important;padding:3px 12px!important}
+html body .buyopt b,html body .buyopt small{display:block;text-align:left;width:100%}
+html.ph:not(.cardon) #card:not(.full) .gd p{-webkit-line-clamp:4!important}
+html.phl:not(.cardon) #card:not(.full) #goal,html.phl:not(.cardon) #card:not(.full) .gd p{-webkit-line-clamp:1!important}
+html.ph #card .more.fits{display:none!important}
+html.phl:not(.cardon) body[data-mode=challenge] #card,html.phl:not(.cardon) body[data-mode=learn] #card{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,auto)!important;column-gap:10px;align-items:center;padding:3px 10px!important}
+html.phl body #toast{right:118px!important}
+html.phl:not(.cardon) #card h2,html.phl:not(.cardon) #card #goal,html.phl:not(.cardon) #card .gd{grid-column:1}
+html.phl:not(.cardon) #card .row{grid-column:2;grid-row:1/span 2;max-width:46vw}
+.buyopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;height:auto!important;padding:10px 14px!important;white-space:normal!important}
+.buyopt b{font-size:16px}.buyopt small{font-size:12.5px;line-height:1.35;opacity:.85;font-weight:700}`;document.head.append(st)}
+/* 6. "More elements" tip: not for free players, whose periodic table is locked */
+{const c0=coach;coach=function(id,el,h){if(id==='ptable'&&!isFull())return;return c0(id,el,h)}}
+/* 7. Leaving the app (or locking the screen) silences every sound; coming back turns it on again */
+{let held=[];const all=()=>{const a=[];try{XF._ac&&a.push(XF._ac)}catch(e){}try{S.listen&&a.push(S.listen.ac)}catch(e){}try{S.eaudio&&a.push(S.eaudio.ac)}catch(e){}return a};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){held=all().filter(c=>c.state==='running');held.forEach(c=>{try{c.suspend()}catch(e){}});try{window.__iosKeep&&window.__iosKeep.pause()}catch(e){}}
+  else{held.forEach(c=>{try{c.state!=='closed'&&c.resume()}catch(e){}});held=[];try{window.__iosKeep&&window.__iosKeep.play().catch(()=>{})}catch(e){}}});
+ window.__audioT=()=>all().map(c=>c.state)}
+/* 8. Android back button: closes what is open first. Returns true when it did something. */
+window.__back=()=>{try{const h=document.documentElement,ov=$('#ov'),t=$('#tour');
+ if(t&&!t.hidden){endTour();return true}
+ if(!ov.hidden){if(!$('#ovx').hidden){closeOv();return true}return false}
+ if(h.classList.contains('cardon')){h.classList.remove('cardon');return true}
+ const c=document.querySelector('.coach');if(c){c.remove();return true}
+ if(!$('#cel').hidden){$('#cel').hidden=true;return true}
+ if(!$('#pun').hidden){$('#pun').hidden=true;return true}
+ if(!info.hidden){hideInfo();return true}
+ if(S.mode!=='play'){const p=document.querySelector('#modes [data-m=play]');if(p){p.click();return true}}
+}catch(e){}return false};
+/* 9. Buy screen: price, length, renewal and how to cancel are spelled out before anyone taps */
+{const inf=k=>{try{return window.DiffyStore&&DiffyStore.info?DiffyStore.info(k):{}}catch(e){return{}}};
+ const store=()=>{try{return DiffyStore.name}catch(e){return'the app store'}};
+ const opt=(k,t,d)=>`<button data-buy="${k}" class="tgo buyopt"><b>${t}</b><small>${d}</small></button>`;
+ openBuy=function(){const m=inf('month'),y=inf('year'),l=inf('life'),sn=esc(store());
+  openOv('Unlock the full Diffy Lab',`<p class="cu">Every lab, challenge, lesson and experiment on this device. Pick one:</p>
+ <div class="wps" id="buybox" style="flex-direction:column;align-items:stretch;gap:8px">
+ ${opt('month','Monthly'+(m.price?` · ${esc(m.price)} a month`:''),'Subscription. Renews every month until you cancel.')}
+ ${opt('year','Yearly'+(y.price?` · ${esc(y.price)} a year`:''),y.trial?`${esc(y.trial)} free, then ${y.price?esc(y.price)+' a year':'the yearly price'}. Renews every year until you cancel. Cancel before the free time ends and you pay nothing.`:'Subscription. Renews every year until you cancel.')}
+ ${opt('life','Own it forever'+(l.price?` · ${esc(l.price)}`:''),'One payment. Not a subscription, nothing to cancel.')}
+ <button data-buy="restore">Restore an earlier purchase</button></div>
+ <p class="cu" style="opacity:.85;margin-top:8px">Payment is handled by ${sn}, which shows the full price before you confirm. Cancel a subscription any time in your ${sn==='the app store'?'store':sn.replace(/^the /,'')} account. You can keep using the free version without buying anything.</p>
+ ${FREE_TEST_BUY?'<p class="cu" style="margin-top:10px;color:#ffb3d9"><b>Test build:</b> store purchases aren\'t connected yet.</p><div class="wps"><button data-buy="test">🧪 Test unlock (no charge)</button></div>':''}`);
+  if(!m.price||!y.price||!l.price)try{DiffyStore.refresh&&DiffyStore.refresh()}catch(e){}};
+ window.__buyMsg=m=>{const e=$('#paymsg');if(e&&!$('#ov').hidden){e.textContent=m;return}openOv('Purchases',`<p id="paymsg" role="status" style="font-size:17px;line-height:1.5;margin:6px 0 10px">${esc(m)}</p>`)};
+ window.__buyRefresh=()=>{if($('#buybox')&&!$('#ov').hidden)openBuy()};
+ const p0=freeParentHTML;freeParentHTML=function(){let h=p0();try{if(window.DiffyStore&&DiffyStore.manage)h=h.replace('<button data-buy="restore">','<button data-buy="manage">Manage or cancel subscription</button><button data-buy="restore">')}catch(e){}return h}}
 
 function openBasics(){const list=BASICS[S.lab]||[];openOv(`${L().name}: the basics`,`<p class="cu">Start here! These cards explain the big ideas behind this lab in plain words. Then try the lessons in Learn.</p><div class="bas">${list.map(([t,sv,b],i)=>{const sf=/safety/i.test(t);return `<article${sf?' class="safecard"':''}><div class="bimg">${sv}</div><div>${sf?'<span class="sftag">🛟 Safety card</span>':''}<h3><small>${i+1}</small> ${esc(t)}</h3><p>${b}</p></div></article>`}).join('')}</div>`);PG.basics=PG.basics||{};if(!PG.basics[S.lab]){PG.basics[S.lab]=1;saveP();addXP(5)}}
 
