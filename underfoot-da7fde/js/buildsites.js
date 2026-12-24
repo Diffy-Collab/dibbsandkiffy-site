@@ -177,8 +177,8 @@ function bsGhost(s, tx0, tx1, ty0, ty1) {
   if (A.arrs.thatch) swap('thatch', A.arrs.thatch, () => drawThatch(tx0, tx1));
   if (A.arrs.leafNests) swap('leafNests', A.arrs.leafNests, () => drawLeafNests(tx0, tx1));
   if (A.arrs.decor) swap('decor', A.arrs.decor, () => drawDecorItems(tx0, tx1, ty0, ty1));
-  for (const o of A.hotels) { ctx.save(); ctx.translate(wsx(o.x + 0.5), wsy(gtop(o.x))); HOTEL_CUR = { tubes: [], bees: 0 }; try { hotelArt(z, 0); } catch (e) { } HOTEL_CUR = null; ctx.restore(); }
-  for (const o of A.traps) { ctx.save(); ctx.translate(wsx(o.x + 0.5), wsy(o.y + 1)); try { trapSprite(ctx, o.k, z, 0); } catch (e) { } ctx.restore(); }
+  for (const o of A.hotels) { ctx.save(); ctx.translate(wsx(o.x + 0.5), wsy(gtop(o.x))); if (isFlip('hotel:' + o.x)) ctx.scale(-1, 1); HOTEL_CUR = { tubes: [], bees: 0 }; try { hotelArt(z, 0); } catch (e) { } HOTEL_CUR = null; ctx.restore(); }
+  for (const o of A.traps) { ctx.save(); ctx.translate(wsx(o.x + 0.5), wsy(o.y + 1)); if (isFlip('trap:' + o.x + ',' + o.k)) ctx.scale(-1, 1); try { trapSprite(ctx, o.k, z, 0); } catch (e) { } ctx.restore(); }
 }
 X50.draws.push((tx0, tx1, ty0, ty1) => {
   const L = S.x50 && S.x50.bsites; if (!L || !L.length) return; const z = cam.z; if (z < 5) return;

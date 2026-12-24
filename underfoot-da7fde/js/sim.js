@@ -248,7 +248,7 @@ function allocateJobs() {
 }
 
 // ---------- brains ----------
-const EDIBLE_ADULT = 'sfep', EDIBLE_LARVA = 'pefs';
+const EDIBLE_ADULT = 'sfep', EDIBLE_LARVA = 'jpefs';
 function brain(a, q) {
   if (a.caste === 'queen') return queenBrain(a);
   if (typeof upgBrain === 'function' && upgBrain(a)) return;
@@ -265,7 +265,7 @@ function brain(a, q) {
   if (CASTES[a.caste] && casteBrain(a)) return;
   if (a.hurtBy && !a.hurtBy.dead && a.hurtBy.kind === 'antlion' && dist(a.px, a.py, a.hurtBy.px, a.hurtBy.py) < 4) { const h = a.hurtBy; a.hurtBy = null; if (goTo(a, (x, y) => Math.abs(x - h.x) >= 4 && y < surf(x), null, 600)) { a.goal = 'Scrambling out of a pit!'; return; } }
   if (a.hurtBy && !a.hurtBy.dead && dist(a.px, a.py, a.hurtBy.px, a.hurtBy.py) < 2) { a.target = a.hurtBy; a.goal = 'Fighting back'; return; }
-  if (a.hp < a.maxHp * 0.55 && S.roomCount.rest > 0 && !a.carry) { if (S.rooms.get(K(a.x, a.y)) === 'rest') { a.goal = 'Resting to heal'; a.act = { t: 3 }; return; } if (goTo(a, (x, y, k) => roomOf(k) === 'rest', null, 6000)) { a.goal = 'Going to the rest hall'; return; } }
+  if (a.hp < a.maxHp * 0.55 && S.roomCount.rest > 0 && !a.carry) { if (S.rooms.get(K(a.x, a.y)) === 'rest') { a.goal = 'Resting to heal'; a.act = { t: 3 }; return; } if (goTo(a, (x, y, k) => roomOf(k) === 'rest' && standsFree(x, y), null, 6000)) { a.goal = 'Going to the rest hall'; return; } }
   let order = { forage: ['forage', 'nurse', 'haul', 'dig'], dig: ['dig', 'nurse', 'haul', 'forage'], nurse: ['nurse', 'haul', 'forage', 'dig'], haul: ['haul', 'nurse', 'dig', 'forage'] }[a.job];
   // emergencies: hungry brood or queen with no nurse nearby
   if (a.job !== 'nurse' && S.needNurse && R() < 0.6) order = ['nurse', ...order.filter(j => j !== 'nurse')];
@@ -307,7 +307,7 @@ const JOBS = {
       if (fetchFood(a, EDIBLE_LARVA, () => {
         if (b.dead || b.carried) { b.feeder = 0; return; }
         if (goTo(a, (x, y) => Math.abs(x - b.x) <= 1 && Math.abs(y - b.y) <= 1, () => {
-          if (a.carry && !b.dead) { const meat = 'pef'.includes(a.carry); b.hunger = Math.min(100, b.hunger + (meat ? 60 : 30)); b.fed += meat ? 1 : 0.5; a.carry = null; gainXP(a, 'nurse'); }
+          if (a.carry && !b.dead) { const meat = 'jpef'.includes(a.carry), j = a.carry === 'j'; b.hunger = Math.min(100, b.hunger + (j ? 80 : meat ? 60 : 30)); b.fed += j ? 1.6 : meat ? 1 : 0.5; a.carry = null; gainXP(a, 'nurse'); }
           b.feeder = 0;
         })) a.goal = 'Feeding a larva'; else b.feeder = 0;
       })) { a.goal = 'Getting food for a larva'; return true; }
@@ -324,8 +324,8 @@ const JOBS = {
       a.carry = c; a.goal = 'Taking ' + ITEM[c] + ' to the midden'; gainXP(a, 'haul'); deliver(a); if (c === 'c') unlock('midden');
     }, 7000)) { a.goal = 'Cleaning the nest'; return true; }
     // loose food lying in tunnels
-    if (S.foodFree > 0 && goTo(a, (x, y, k) => !roomOf(k) && itemHas(k, 'spefl'), () => {
-      const c = itemHas(K(a.x, a.y), 'spefl'); if (!c || !itemTake(K(a.x, a.y), c)) return;
+    if (S.foodFree > 0 && goTo(a, (x, y, k) => !roomOf(k) && itemHas(k, 'spefbjl'), () => {
+      const c = itemHas(K(a.x, a.y), 'spefbjl'); if (!c || !itemTake(K(a.x, a.y), c)) return;
       a.carry = c; a.fresh = false; a.goal = 'Tidying ' + ITEM[c]; gainXP(a, 'haul'); deliver(a);
     }, 3000)) { a.goal = 'Tidying up'; return true; }
     // leaves from larder to garden
@@ -737,7 +737,7 @@ function colonyTick() {
     // fungus gardens turn leaves into fungus
     if (r === 'garden' && o.l && R() < 0.02) { o.l--; if (!o.l) delete o.l; o.f = (o.f || 0) + 2; unlock('fungus'); }
   }
-  tot.food = tot.s + tot.p + tot.e + tot.f;
+  tot.food = tot.s + tot.p + tot.e + tot.f + (tot.b || 0) * 1.5 + (tot.j || 0) * 1.5; tot.food = Math.round(tot.food);
   tot.eggs = S.brood.filter(b => b.stage === 'egg').length;
   tot.larvae = S.brood.filter(b => b.stage === 'larva').length;
   tot.pupae = S.brood.filter(b => b.stage === 'pupa').length;

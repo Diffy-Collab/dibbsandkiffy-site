@@ -75,14 +75,14 @@ function litterTick() {
 function topSolid(x) { for (let y = surf(x) - 24; y < surf(x) + 6; y++) if (SOLID[getT(x, y)]) return y; return null; }
 // rotted leaves become a new layer of topsoil (at most 3 layers on any spot)
 function addHumus(x) {
-  if ((S.humus[x] || 0) >= 3) return;
+  if ((S.humus[x] || 0) >= 3) return false;
   const y = topSolid(x); if (y === null) return;
-  if (getT(x, y - 1) !== T.AIR || getT(x - 1, y - 1) === T.WATER || getT(x + 1, y - 1) === T.WATER) return;
+  const over = getT(x, y - 1); if ((over !== T.AIR && over !== T.WOOD) || getT(x - 1, y - 1) === T.WATER || getT(x + 1, y - 1) === T.WATER) return;
   for (let dx = -2; dx <= 2; dx++) { const ty = topSolid(x + dx); if (ty === null || getT(x + dx, ty + 1) === T.AIR || (S.mounds[x + dx] || 0) > 0) return; } // keep nest openings and hills clear
   if (S.decor && S.decor.some(d => d.x === x)) return;
   if (getT(x, y) === T.GRASS) setT(x, y, T.DIRT);
-  setT(x, y - 1, T.GRASS); S.humus[x] = (S.humus[x] || 0) + 1;
-  unlock('litter');
+  setT(x, y - 1, over === T.WOOD ? T.DIRT : T.GRASS); S.humus[x] = (S.humus[x] || 0) + 1;
+  unlock('litter'); return true;
 }
 // tiles held up by a wall, mud bricks or weaver silk don't collapse
 function braced(x, y) {

@@ -63,9 +63,11 @@ function nestTick() {
   const raining = S.rain && !S.rain.snow;
   let threat = false;
   if (S.gates.size) for (const e of S.ents) if (e.def && e.def.hostile && !e.dead) for (const k of S.gates) if (Math.abs(e.x - KX(k)) < 18 && Math.abs(e.y - KY(k)) < 18) { threat = true; break; }
-  const wasShut = S.gateShut; S.gateShut = S.gates.size > 0 && (raining || threat);
-  if (S.gateShut && !wasShut && S.gates.size) for (const k of S.gates) { removeWater(KX(k), KY(k)); setWaterTile(KX(k), KY(k), false); }
-  S.blockSet = new Set(S.pebbles); if (S.gateShut) for (const k of S.gates) S.blockSet.add(k);
+  // each gate can be left to decide for itself, or be told to stay open or shut
+  const modes = gateModes(), was = S.gateClosed || new Set(); S.gateWhy = raining ? 'rain' : threat ? 'enemy' : null; S.gateClosed = new Set();
+  for (const k of S.gates) if (modes[k] === 'shut' || (modes[k] !== 'open' && (raining || threat))) { S.gateClosed.add(k); if (!was.has(k)) { removeWater(KX(k), KY(k)); setWaterTile(KX(k), KY(k), false); } }
+  S.gateShut = S.gateClosed.size > 0;
+  S.blockSet = new Set(S.pebbles); for (const k of S.gateClosed) S.blockSet.add(k);
   S.awnX = new Set([...S.awnings].map(k => KX(k)));
   // air chimneys keep the nest fresh and dry out soaked soil around them
   if (S.chimneys.length) {
@@ -81,7 +83,7 @@ function covered(x, y) { if (!S.awnings || !S.awnings.size) return false; for (l
 
 // ---------- build tool entries ----------
 Object.assign(BUILDS, {
-  gate: ['Door-head gate', null, 'Tap a tunnel (4 food). A big-headed ant plugs it when rain or enemies come. Water and enemies can\'t pass; your ants can.'],
+  gate: ['Door-head gate', null, 'Tap a tunnel up to 3 wide (4 food). Shield-headed guards plug it when rain or enemies come. Water and enemies can\'t pass; your ants can. Tap a finished gate to hold it open or shut.'],
   thatch: ['Thatch dome', null, 'Tap an ant hill (12 food). Twigs and needles shed rain off the entrance and keep brood growing a little in winter.'],
   chimney: ['Air chimney', null, 'Tap the ground above your nest (6 food). Fresh air keeps the colony healthy and dries soaked soil nearby.'],
   pebble: ['Pebble barricade', null, 'Paint over tunnels or paths. Enemies can\'t get through. Your ants climb over, a little slower.'],
@@ -105,9 +107,9 @@ function nestTap(x, y) {
   const t = getT(x, y), s = landTop(x);
   if (buildType === 'gate') {
     if (t !== T.AIR && t !== T.WATER) { toast('Tap an open tunnel or entrance.'); return; }
-    if (S.gates.has(K(x, y))) return;
+    if (S.gates.has(K(x, y))) return; const span = gateSpan(x, y); if (!span) { toast('This opening is too wide to guard. Pick a spot 3 squares wide or less.'); return; }
     if (!spendFood(4)) { toast('A door-head gate needs 4 food from your stores.', 'bad'); return; }
-    S.gates.add(K(x, y)); toast('Door-head gate built. It shuts when rain or enemies come.', 'good'); unlock('doorhead');
+    for (const k of span) S.gates.add(k); toast('Door-head gate built. It shuts when rain or enemies come. Tap it to take control.', 'good'); unlock('doorhead');
   } else if (buildType === 'thatch') {
     let m = 0; for (let dx = -4; dx <= 4; dx++) m += S.mounds[x + dx] || 0;
     if (!m) { toast('Tap an ant hill: thatch is piled over a nest entrance.'); return; }

@@ -36,3 +36,6 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>
 const R = Math.random;
 function pick(a) { return a[Math.floor(R() * a.length)]; }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+// which placed things are mirrored left to right (see flip.js)
+function isFlip(key) { return !!(S && S.x50 && S.x50.flips && S.x50.flips[key]); }

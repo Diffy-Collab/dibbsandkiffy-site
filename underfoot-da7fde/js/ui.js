@@ -89,6 +89,8 @@ function roomAdvice(r) {
     garden: [Math.max(3, Math.ceil(n / 10)), 'One square for every 10 ants to keep fungus coming.'],
     glow: [Math.max(3, Math.ceil(n / 10)), 'One square for every 10 ants. Damp soil grows it faster.'],
     barn: [Math.max(3, Math.ceil(n / 12)), 'One square for every 12 ants.'],
+    kitchen: [10, 'One kitchen is plenty. Deep and cool ages food faster.'],
+    ranch: [Math.max(12, Math.min(30, Math.ceil(n / 4))), 'About one animal fits on each square.'],
     winterhall: [Math.max(4, Math.ceil(n / 3)), 'Room for most of the colony to rest in winter: one square for every 3 ants.'],
     rest: [Math.max(2, Math.ceil(n / 15)), 'One square for every 15 ants.'],
     court: [Math.max(2, Math.ceil(S.ants.filter(a => a.caste === 'alate').length / 2) + 1), 'One square for every 2 young queens.'],
@@ -238,7 +240,7 @@ function inspect(o, refresh) {
       h += `<div class="jobpick">${Object.keys(JOBNAME).map(j => `<button class="${o.lock && o.job === j ? 'on' : ''}" onclick="setAntJob(${o.id},'${j}')">${JOBNAME[j]}</button>`).join('')}<button class="${o.lock ? '' : 'on'}" onclick="setAntJob(${o.id},'auto')">Auto</button></div>`;
     }
     if ((o.caste === 'soldier' || o.caste === 'major') && !o.enemy && typeof SQUADS !== 'undefined') { const q = sqOf(o); h += `<div class="row"><span>Squad</span><b style="color:${SQUADS[q].c}">${SQUADS[q].n}${typeof sqLeader === 'function' && sqLeader(q) === o ? ' ★ leader' : ''}</b></div>${typeof antLvl === 'function' ? `<div class="row"><span>Combat level</span><b>${antLvl(o)}</b></div>${(o.arts || []).length ? `<div style="font-size:12.5px;margin:2px 0 4px">Arts: ${(o.arts).map(k => ARTS[k] ? ARTS[k].n : k).join(', ')}</div>` : ''}` : ''}<div class="sqpick-ins">${S.squads.map((s0, j) => `<button class="${j === q ? 'on' : ''}" style="--sqc:${SQUADS[j].c}" onclick="sqMove(${o.id},${j})"><i></i>${SQUADS[j].n.split(' ')[0]}</button>`).join('')}</div>`; }
-    if (CASTES[o.caste]) h += `<div style="font-size:13px">${({ tapper: 'Taps big tree roots for sap and brings it home as sugar. Needs tunnels beside roots.', weaver: 'Braces damp tunnels with silk. Helps haul when there is nothing to brace.', glow: 'Lights up the tunnels. Ants near it move faster.', chewer: 'Chews through rock you mark with Dig. Digs soil fast too.' })[o.caste]}</div>`;
+    if (CASTES[o.caste]) h += `<div style="font-size:13px">${({ tinker: 'Runs the Kitchen: fetches ingredients, cooks and gets faster with practice. Also helps feed the ranch.', tapper: 'Taps big tree roots for sap and brings it home as sugar. Needs tunnels beside roots.', weaver: 'Braces damp tunnels with silk. Helps haul when there is nothing to brace.', glow: 'Lights up the tunnels. Ants near it move faster.', chewer: 'Chews through rock you mark with Dig. Digs soil fast too.' })[o.caste]}</div>`;
     h += `<div class="row"><span>Age</span><b>${o.age.toFixed(1)} days${o.life < 1e8 ? ' of about ' + Math.round(o.life) : ''}</b></div>`;
     h += `Hunger${bar(o.hunger, o.hunger > 35 ? '#ffc53d' : '#ff5b5b', o.hunger, 100)}Health${bar(o.hp / o.maxHp * 100, '#5cc94a', o.hp, o.maxHp)}`;
     if (o.caste === 'queen' && S.colony.reserve > 0 && !workers().length) h += `Body reserves${bar(S.colony.reserve, '#c99bff', S.colony.reserve, 100)}`;
@@ -253,7 +255,7 @@ function inspect(o, refresh) {
     if (!o.found) h += '<div>Not discovered yet. Send scouts!</div>';
     if (o.fact) h += `<button class="link" onclick="openPedia('${o.fact}')">Learn more</button>`;
   } else if (o.custom) {
-    h += `<h4>${esc(o.custom)}</h4>${o.desc ? `<div>${esc(o.desc)}</div>` : ''}${o.act ? `<button class="btn" style="margin-top:8px;width:100%" onclick="${o.act[1]}">${esc(o.act[0])}</button>` : ''}${o.fact ? `<button class="link" onclick="openPedia('${o.fact}')">Learn more</button>` : ''}`;
+    h += `<h4>${esc(o.custom)}</h4>${o.desc ? `<div>${esc(o.desc)}</div>` : ''}${o.extra || ''}${o.act ? `<button class="btn" style="margin-top:8px;width:100%" onclick="${o.act[1]}">${esc(o.act[0])}</button>` : ''}${o.fact ? `<button class="link" onclick="openPedia('${o.fact}')">Learn more</button>` : ''}`;
   } else if (o.bush) {
     h += bushInspectHTML(o.bush);
   } else if (o.stage) {
@@ -262,7 +264,7 @@ function inspect(o, refresh) {
     h += `<button class="link" onclick="openPedia('${o.stage === 'egg' ? 'egg' : o.stage}')">Learn more</button>`;
   } else if (o.tile !== undefined) {
     h += `<h4>${o.room ? ROOMS[o.room].name : TNAME[o.tile]}</h4>`;
-    if (o.room) h += `<div>${ROOMS[o.room].tip}</div>`;
+    if (o.room) h += `<div>${ROOMS[o.room].tip}</div>`; if (o.room && typeof roomExtra === 'function') h += roomExtra(o);
     const it = S.items.get(K(o.x, o.y)); if (it && Object.values(it).some(n => n > 0)) h += '<div style="margin-top:4px">Stored here: ' + itemList(it) + '</div>';
     if (o.room && ROOMS[o.room].holds) { const tot = {}, tiles = roomTiles(o.x, o.y, o.room); let nT = tiles.length; for (const k of tiles) { const i2 = S.items.get(k); if (i2) for (const c in i2) tot[c] = (tot[c] || 0) + i2[c]; } if (nT > 1 && Object.keys(tot).length) h += '<div>Whole room: ' + itemList(tot) + '</div>'; const used = Object.values(tot).reduce((a, b) => a + b, 0), cap = ROOMS[o.room].cap * nT; if (cap) { const p = Math.round(100 * used / cap); h += `<div style="margin-top:4px"><b>${p}% full</b> (${used} of ${cap})${o.room === 'midden' ? (p >= 80 ? '. Nearly full: paint more Midden next to it.' : '. Each square holds ' + ROOMS.midden.cap + ' bits of trash.') : p >= 90 ? '. Full: make it bigger.' : ''}</div><div class="bar"><i style="width:${Math.min(100, p)}%;background:${p >= 90 ? '#ff5b5b' : p >= 70 ? '#ffb547' : '#7fd36a'}"></i></div>`; } }
     const wv = wetAt(o.x, o.y); if (wv > 0.05 && SOLID[o.tile]) h += `<div>${wv > 0.82 ? 'Soaked' : wv > 0.45 ? 'Damp' : 'A little damp'}${S.silk.has(K(o.x, o.y)) ? ', braced with silk' : ''}${soakedCeiling(o.x, o.y) ? '. Could cave in! Build a wall nearby to brace it.' : ''}</div><button class="link" onclick="openPedia('wetsoil')">Learn more</button>`;

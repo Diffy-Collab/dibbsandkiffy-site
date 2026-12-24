@@ -144,7 +144,7 @@ function trapSprite(g, k, z, t) {
 }
 X50.draws.push((tx0, tx1, ty0, ty1) => {
   const X = S.x50; if (!X) return; const z = cam.z, t = performance.now() / 1000;
-  for (const tr of X.traps || []) { if (!nearTile(tr.x, tr.y, tx0, tx1, ty0, ty1)) continue; ctx.save(); ctx.translate(wsx(tr.x + 0.5), wsy(tr.y + 1)); ctx.globalAlpha = tr.k === 'pit' && tr.ready > S.t ? 0.55 : 1; trapSprite(ctx, tr.k, z, t); ctx.restore(); }
+  for (const tr of X.traps || []) { if (!nearTile(tr.x, tr.y, tx0, tx1, ty0, ty1)) continue; ctx.save(); ctx.translate(wsx(tr.x + 0.5), wsy(tr.y + 1)); if (isFlip('trap:' + tr.x + ',' + tr.k)) ctx.scale(-1, 1); ctx.globalAlpha = tr.k === 'pit' && tr.ready > S.t ? 0.55 : 1; trapSprite(ctx, tr.k, z, t); ctx.restore(); }
   // ability effects
   if (X.cfx && X.cfx.length) { X.cfx = X.cfx.filter(f => (f.t += 1 / 60) < 0.8); for (const f of X.cfx) { const k = 1 - f.t / 0.8; ctx.save();
     if (f.k === 'acid') { const x1 = wsx(f.x + 0.5), y1 = wsy(f.y + 0.4), x2 = wsx(f.x2 + 0.5), y2 = wsy(f.y2 + 0.5), u = Math.min(1, f.t / 0.35); ctx.strokeStyle = `rgba(210,240,90,${k.toFixed(2)})`; ctx.lineWidth = Math.max(1.5, z * 0.08); ctx.setLineDash([z * 0.15, z * 0.1]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2, Math.min(y1, y2) - z * 1.2, x1 + (x2 - x1) * u, y1 + (y2 - y1) * u - Math.sin(u * Math.PI) * z * 0.6); ctx.stroke(); ctx.setLineDash([]); }

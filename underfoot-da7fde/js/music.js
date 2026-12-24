@@ -9,6 +9,7 @@ const TRACK_NAMES = {
   'goal-complete': 'Goal Complete', 'mating-flight': 'Mating Flight',
   'spring-bloom': 'Spring Bloom', 'summer-haze': 'Summer Haze', 'autumn-leaves': 'Autumn Leaves', 'winter-hush': 'Winter Hush',
   'wandering-trails': 'Wandering Trails', 'tunnel-hum': 'Tunnel Hum', 'starlit-meadow': 'Starlit Meadow', 'busy-colony': 'Busy Colony',
+  'year-1': 'First Winters', 'year-2': 'The Colony Rises', 'year-3': 'Kingdom Below', 'year-4': 'Legend of the Meadow',
 };
 // the variety songs: once a calm song has played through, the next one comes from its pool (never the same one twice in a row)
 const MUSIC_EXTRA = new Set(['spring-bloom', 'summer-haze', 'autumn-leaves', 'winter-hush', 'wandering-trails', 'tunnel-hum', 'starlit-meadow', 'busy-colony']);
@@ -83,7 +84,7 @@ function playTrack(name, fade = 2.5) {
   if (!Music.started || !musicOn() || document.hidden || Music.track === name) return;
   const c = Music.ctx, t = c.currentTime, nxt = Music.cur === 0 ? 1 : 0, old = Music.cur;
   const el = Music.el[nxt];
-  el.src = 'music/' + name + '.mp3'; el.currentTime = 0; el.loop = name !== 'game-over';
+  el.src = 'music/' + name + '.mp3'; el.currentTime = 0; el.loop = name !== 'game-over' && name !== Music.year; el.onended = name === Music.year ? () => { if (Music.year === name) { Music.year = null; Music.lastSwitch = -1e9; musicUpdate(true); } } : null;
   el.play().catch(() => {});
   const gn = Music.g[nxt].gain; gn.cancelScheduledValues(t); gn.setValueAtTime(0, t); gn.linearRampToValueAtTime(1, t + fade);
   if (old >= 0) {
@@ -112,6 +113,7 @@ function playSting(name) {
 function musicPick() {
   if (!S || S.demo) return 'main-theme';
   if (Music.hold) return Music.hold;
+  if (Music.year && Music.yearOpen) return Music.year;
   const h = S.home, nearHome = (x, y, r) => Math.abs(x - h.x) < r && Math.abs(y - h.y) < r;
   if (S.ents.some(e => (e.kind === 'raider' || e.kind === 'rmajor' || e.kind === 'anteater') && !e.dead && nearHome(e.x, e.y, 45))) return 'raid';
   let wet = 0; for (const [k, m] of W.M) { if (m < 0.5) continue; const x = KX(k), y = KY(k); if (y >= surf(x) && nearHome(x, y, 30) && gen(x, y) !== T.WATER) wet++; if (wet > 18) break; }
@@ -120,6 +122,7 @@ function musicPick() {
   if (S.colony.health < 35 || (q && q.hp < q.maxHp * 0.5) || (nW < 3 && S.stats.born > 3) || (S.tot.food === 0 && S.ants.length > 4 && S.tot.larvae > 0)) return 'colony-in-trouble';
   const threat = c => !c.dead && c.def && c.def.hostile && c.kind !== 'rqueen' && c.kind !== 'guard' && c.kind !== 'antlion' && c.kind !== 'frog';
   if (nearestCreature(cam.x, cam.y, 22, threat) || nearestCreature(h.x, h.y, 25, threat)) return 'danger-near';
+  if (Music.year) return Music.year; // the year's song plays on after the review closes, unless there's trouble
   if (S.ants.some(a => a.flying)) return 'mating-flight';
   if (S.rain && !S.rain.snow) return 'rainstorm';
   if (winter()) return 'winter';

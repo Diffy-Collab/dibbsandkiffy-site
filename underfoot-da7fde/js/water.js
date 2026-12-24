@@ -6,7 +6,7 @@
 const WMAX = 1, WCOMP = 0.02, WMIN = 0.004, WFLOW = 0.005, WDEEP = 0.55;
 
 function wInit() { W.M = new Map(); W.act = new Set(); }
-function wPass(x, y) { const t = getT(x, y); return (t === T.AIR || t === T.WATER || t === T.LEAF || t === T.WOOD) && !rimBlocks(x, y) && !(S && S.gateShut && S.gates.has(K(x, y))); }
+function wPass(x, y) { const t = getT(x, y); return (t === T.AIR || t === T.WATER || t === T.LEAF || t === T.WOOD) && !rimBlocks(x, y) && !(S && S.gateClosed && S.gateClosed.has(K(x, y))); }
 function mAt(x, y) { const m = W.M.get(K(x, y)); if (m !== undefined) return m; return getT(x, y) === T.WATER ? 1 : 0; }
 function wStable(total) {
   if (total <= WMAX) return WMAX;

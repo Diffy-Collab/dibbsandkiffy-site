@@ -697,14 +697,7 @@ function drawAnt(a) {
   const z = cam.z;
   const size = (a.caste === 'queen' ? 1.5 : a.caste === 'soldier' ? 1.05 : a.caste === 'alate' ? 1.15 : a.caste === 'chewer' ? 1.0 : a.nanitic ? 0.62 : 0.8) * z * (a.big || 1);
   // hug the ground, walls or ceiling so ants touch what they walk on
-  let tox = 0, toy = 0, up = false;
-  const tt = getT(a.x, a.y);
-  if (tt === T.AIR && !a.flying) {
-    if (solid(a.x, a.y + 1)) toy = 0.3;
-    else if (solid(a.x - 1, a.y)) tox = -0.3;
-    else if (solid(a.x + 1, a.y)) tox = 0.3;
-    else if (solid(a.x, a.y - 1)) { toy = -0.3; up = true; }
-  }
+  let tox = 0, toy = 0, up = false; if (a.enemy) { if (getT(a.x, a.y) === T.AIR) { if (solid(a.x, a.y + 1)) toy = 0.3; else if (solid(a.x - 1, a.y)) tox = -0.3; else if (solid(a.x + 1, a.y)) tox = 0.3; else if (solid(a.x, a.y - 1)) { toy = -0.3; up = true; } } } else [tox, toy, up] = antHug(a);
   a.ox = (a.ox || 0) + (tox - (a.ox || 0)) * 0.25; a.oy = (a.oy || 0) + (toy - (a.oy || 0)) * 0.25;
   const x = wsx(a.px + 0.5 + a.ox), y = wsy(a.py + 0.5 + a.oy);
   const col = antColor(a);

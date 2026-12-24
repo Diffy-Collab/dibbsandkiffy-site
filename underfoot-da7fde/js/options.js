@@ -50,13 +50,13 @@ function optionsScreen(tab) {
   if (tab) optTab = tab; const g = inGame(), needGame = g ? '' : 'Start or load a colony to change this.';
   const tabs = [['looks', 'Looks'], ['game', 'Game'], ['display', 'Display'], ['ui', 'Interface'], ['sound', 'Sound'], ['keys', 'Controls']];
   let body = '';
-  if (optTab === 'looks') body = `<p class="onote">Cosmetic packs only: they change how your colony looks, never how strong it is. Pick a tint when you found a new colony.</p>` +
+  if (optTab === 'looks') body = `<p class="onote">Looks only. Pick a tint when you start a new colony.</p>` +
     PACKS.map(p => `<div class="ordsec"><b>${p.n}</b><div class="ordb">${p.d}<div style="display:flex;gap:8px;margin:8px 0">${p.tints.map(([, n, c]) => `<span title="${n}" style="width:30px;height:30px;border-radius:50%;background:${c};border:2px solid rgba(255,255,255,.4)"></span>`).join('')}</div>${packOwned(p.id) ? '<b style="color:#7bd389">Owned</b>' : `<button class="btn sun mini" onclick="packUnlockQuiet('${p.id}')">${EDITION.shopFree ? 'Unlock (free in this test build)' : 'Unlock'}</button>`}</div></div>`).join('');
   else if (optTab === 'game') {
     body = optRow('Pause when I leave the game', ideaOn('awaypause'), "ideaSet('awaypause', this.checked)", 'Stops the clock when you switch tabs or apps.') +
       optRow('Slow mode', ideaOn('slow', false), "ideaSet('slow', this.checked)", 'The whole game runs at 60% speed. Good for younger players.') +
       optRow('Pip the guide', ideaOn('pip', true), "ideaSet('pip', this.checked)", 'Tips from Pip in sandbox games.') +
-      `<p class="onote">The game also autosaves every in-game day. Use Menu → Save game to keep a backup file.</p>`; }
+      `<p class="onote">Autosaves every in-game day.</p>`; }
   else if (optTab === 'display') {
     body = optRow('Underground darkness and lights', lightOn(), 'setLight(this.checked)') +
       optRow('Numbers on health bars', barNumsOn(), 'setBarNums(this.checked)') +
@@ -81,7 +81,7 @@ function optionsScreen(tab) {
       optRow('Raid drums', feel('music'), "ideaSet('f_music', this.checked)") +
       optRow('Night and digging sounds', feel('ambient'), "ideaSet('f_ambient', this.checked)") +
       optRow('Phone vibration', feel('vibe'), "ideaSet('f_vibe', this.checked)", 'On phones that support it.'); }
-  else if (optTab === 'keys') body = `<p class="onote">Click a key to change it, then press the new key. Esc cancels. The arrow keys always move the view, and Shift moves it faster.</p>
+  else if (optTab === 'keys') body = `<p class="onote">Click to change - Esc to cancel</p>
     <div class="kbgrid">${KB_DEF.map(([a, n]) => `<span>${n}</span><button class="kbk ${KB.wait === a ? 'wait' : ''} ${KB.b[a] !== undefined ? 'chg' : ''}" onclick="KB.wait='${a}';optionsScreen('keys')">${KB.wait === a ? 'Press a key…' : kbName(kbKey(a))}</button>`).join('')}</div>
     <div class="row2"><button class="btn ghost" onclick="KB.b={};kbSave();optionsScreen('keys')">Reset all keys</button></div>`;
   modal(`<div class="card optcard"><button class="close" onclick="${g ? 'closeModal()' : 'titleScreen()'}" aria-label="Close">×</button><div class="sub">Settings</div><h2>Options</h2>
