@@ -5,7 +5,7 @@ const DOCK_PRI = { // higher stays visible longer
   'look': 100, 'dig': 96, 'room': 90, 'fill': 86, 'build': 82, 'bAlerts': 78, 'bColony': 74, 'bJobs': 68, 'flag': 62, 'bDisc': 60,
   'erase': 56, 'spawn': 52, 'bRec': 48, 'bPedia': 44, 'brush': 40, 'bHome': 92, 'bTrails': 34, 'bSound': 30,
 };
-const DOCK_CORNER = 48; // the Claude page floats a round button in the bottom-right corner
+const DOCK_CORNER = (() => { try { return window.self !== window.top ? 48 : 2; } catch (e) { return 48; } })(); // the Claude page floats a round button in the bottom-right corner
 const dockId = b => b.dataset.t || b.id;
 function dockButtons() { return [...document.querySelectorAll('#tools .tool, #side .sbtn')].filter(b => !b.classList.contains('hidden')); }
 

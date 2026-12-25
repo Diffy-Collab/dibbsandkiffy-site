@@ -114,13 +114,15 @@ function initInput() {
     if (ptrs.size === 2) {
       const [a, b] = [...ptrs.values()];
       gesture = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
-      paintSet = null; return;
+      strokeCancel(); paintSet = null; return; // a second finger always means: move the view, and take back what the first one drew
     }
     if (ptrs.size > 2) return;
     const panMode = tool === 'look' || S.site === 'pick' || e.button === 1 || e.button === 2;
     gesture = { type: panMode ? 'pan' : (tool === 'flag' || tool === 'spawn' || (tool === 'build' && buildTap())) ? 'tap' : 'paint', moved: false, lx: e.clientX, ly: e.clientY };
     if (e.pointerType !== 'mouse' && tool === 'look') { const g0 = gesture, cx0 = e.clientX, cy0 = e.clientY; g0.lp = setTimeout(() => { if (gesture === g0 && !g0.moved && ptrs.size === 1) { g0.lpDone = true; const w = worldAt(cx0, cy0); qmOpen(cx0, cy0, w.x, w.y); } }, 550); } // press and hold: quick actions
-    if (gesture.type === 'paint') { paintSet = new Set(); strokeErase = null; const w = worldAt(e.clientX, e.clientY); gesture.lt = { x: Math.floor(w.x), y: Math.floor(w.y) }; gesture.pending = true; if (e.pointerType === 'mouse') { gesture.pending = false; applyTool(gesture.lt.x, gesture.lt.y); } }
+    gesture.touch = e.pointerType === 'touch';
+    if (gesture.type === 'paint' && gesture.touch && !touchDraw) { const g0 = gesture; g0.type = 'pan'; g0.tp = true; g0.hold = setTimeout(() => { if (gesture === g0 && !g0.moved && ptrs.size === 1) { strokeStart(g0, g0.lx, g0.ly); g0.type = 'paint'; applyTool(g0.lt.x, g0.lt.y); touchBuzz(g0.lx, g0.ly); } }, 300); return; } // one finger moves the view; press and hold to draw
+    if (gesture.type === 'paint') { strokeStart(gesture, e.clientX, e.clientY); const w = worldAt(e.clientX, e.clientY); gesture.lt = { x: Math.floor(w.x), y: Math.floor(w.y) }; gesture.pending = true; if (e.pointerType === 'mouse') { gesture.pending = false; applyTool(gesture.lt.x, gesture.lt.y); } }
   });
   cv.addEventListener('pointermove', e => {
     const p = ptrs.get(e.pointerId); if (!p || !gesture) return;
@@ -132,9 +134,11 @@ function initInput() {
       zoomAt(cx, cy, gesture.z * d / gesture.d);
       gesture.cx = cx; gesture.cy = cy; return;
     }
-    if (Math.hypot(p.x - p.sx, p.y - p.sy) > 7) gesture.moved = true;
+    if (Math.hypot(p.x - p.sx, p.y - p.sy) > (gesture.touch ? 10 : 7)) { gesture.moved = true; if (gesture.type === 'tap' && gesture.touch) gesture.type = 'pan'; }
+    if (gesture.tp && gesture.type === 'pan' && !gesture.moved) return; // a wobbly tap doesn't shake the view
     if (gesture.type === 'pan') { cam.x -= (e.clientX - gesture.lx) / cam.z; cam.y -= (e.clientY - gesture.ly) / cam.z; gesture.lx = e.clientX; gesture.ly = e.clientY; }
     else if (gesture.type === 'paint') {
+      if (gesture.pending && gesture.touch && !gesture.moved) return;
       if (gesture.pending) { gesture.pending = false; applyTool(gesture.lt.x, gesture.lt.y); }
       const w = worldAt(e.clientX, e.clientY), t = { x: Math.floor(w.x), y: Math.floor(w.y) }, l = gesture.lt;
       const n = Math.max(Math.abs(t.x - l.x), Math.abs(t.y - l.y));
@@ -147,20 +151,23 @@ function initInput() {
     if (!gesture || !p) return;
     if (gesture.type === 'pinch') { if (ptrs.size === 0) gesture = null; return; }
     const w = worldAt(e.clientX, e.clientY);
-    if (gesture.lp) clearTimeout(gesture.lp);
+    if (gesture.lp) clearTimeout(gesture.lp); if (gesture.hold) clearTimeout(gesture.hold);
+    if (e.type === 'pointercancel') { strokeCancel(); paintSet = null; gesture = null; return; }
+    if (gesture.tp && gesture.type === 'pan') { if (gesture.moved) { gesture = null; return; } strokeStart(gesture, p.sx, p.sy); gesture.type = 'paint'; gesture.pending = true; } // a quick tap marks one square
     if (gesture.type === 'pan' && !gesture.moved && e.button === 2) qmOpen(e.clientX, e.clientY, w.x, w.y);
     else if (gesture.type === 'pan' && !gesture.moved && e.button === 0 && !gesture.lpDone) pickAt(w.x, w.y);
     if (gesture.type === 'tap' && !gesture.moved) tapTool(Math.floor(w.x), Math.floor(w.y));
     if (gesture.type === 'paint' && gesture.pending) applyTool(gesture.lt.x, gesture.lt.y);
     if (S.roomsDirty) { S.roomsDirty = false; computeRoomLabels(); colonyTick(); }
     if (gesture.type === 'paint' && (tool === 'dig' || tool === 'room')) { computeDigReach(); if (paintSet && [...paintSet].some(k => S.digs.has(k) && !S.digOK.has(k)) && !S.reachTip) { S.reachTip = 1; toast('Red marks aren\'t connected to a tunnel or the surface yet. Link them up and diggers will reach them.', 'bad'); } }
+    if (gesture.type === 'paint') strokeEnd();
     paintSet = null; gesture = null;
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => { e.preventDefault(); if (!S || S.demo) return; zoomAt(e.clientX, e.clientY, cam.z * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT' || !S || S.demo) return;
-    const k = e.key.toLowerCase(); keys.add(k);
+    const k = e.key.toLowerCase(); if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); undoStroke(); return; } keys.add(k);
     if (e.target.tagName === 'BUTTON' && (k === ' ' || k === 'enter') && e.target.closest('#dock, .pop, #speed, #dockpop')) { e.preventDefault(); e.target.blur(); } // a shortcut never re-presses a menu button
     if (!$('modal').classList.contains('hidden')) { if (k === 'escape' && !S.over) closeModal(); return; }
     if (k === ' ') { S.paused = !S.paused; updateHud(true); e.preventDefault(); }
