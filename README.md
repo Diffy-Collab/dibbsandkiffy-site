@@ -9,3 +9,4 @@ Website of Dibbs & Kiffy LLC, hosted free on GitHub Pages.
 Edit a file and push to `main`; the site updates in a minute or two.
 
 - `underfoot-da7fde/`: hidden playable build of the Underfoot game (not linked, not indexed). Rebuild with the game folder copied in; saves stay in each player's browser.
+- `aquarium-4b7e2c/`: hidden test build of Diffy Aquarium for Jeff (not linked, not indexed). Rebuild with `tools/aqbuild.py` in the Diffy Lab source.
