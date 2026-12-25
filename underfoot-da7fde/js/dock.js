@@ -23,13 +23,17 @@ function layoutDock() {
   const W0 = Math.min(window.innerWidth, document.documentElement.clientWidth || 1e9), avail = W0 - 16 - DOCK_CORNER * 2; // keep clear of the host's button in the bottom-right corner
   const bw = (all[0] && all[0].offsetWidth) || 58, gap = 3, chrome = 10 + 14; // dock padding + the divider
   const need = n => n * bw + (n - 1) * gap + chrome;
-  if (need(all.length) <= avail) { closeDockMore(); syncDockMore(); syncDock && syncDock(); return; }
+  if (need(all.length) <= avail && !['tools', 'side'].some(id => { const e = $(id); return e && e.scrollWidth > e.clientWidth + 1; })) { closeDockMore(); syncDockMore(); syncDock && syncDock(); return; }
   const order = [...all].sort((a, b) => (DOCK_PRI[dockId(a)] || 0) - (DOCK_PRI[dockId(b)] || 0)); // lowest priority first
   let shown = all.length + 1; // + the More button
   for (const b of order) { if (need(shown) <= avail) break; b.classList.add('ovf'); shown--; }
   more.classList.remove('hidden');
+  // labels can be wider than the first button: keep folding until everything really fits
+  const tight = () => dock.offsetWidth > W0 - 8 || ['tools', 'side'].some(id => { const e = $(id); return e && e.scrollWidth > e.clientWidth + 1; });
+  for (const b of order) { if (!tight()) break; b.classList.add('ovf'); }
   syncDockMore(); syncDock && syncDock();
 }
+try { document.fonts.ready.then(() => layoutDock()); } catch (e) { } // the real letters can be wider than the stand-in ones
 // More lights up when the tool in use, or an unread badge, is folded inside it
 function syncDockMore() {
   const more = $('dockMore'); if (!more) return;
