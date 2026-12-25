@@ -162,7 +162,7 @@ const CHALLENGES = [
 ];
 function startChallenge(id) {
   const c = CHALLENGES.find(x => x.id === id);
-  let seed = 1000 + CHALLENGES.indexOf(c) * 77;
+  let seed = c.seed || 1000 + CHALLENGES.indexOf(c) * 77;
   const base = { name: 'Challenge colony', species: 'garden', tint: 'natural', diff: 'normal', mode: 'challenge', challenge: id, ...c.cfg };
   for (let tries = 0; tries < 40; tries++) {
     startGame({ ...base, seed }, { quiet: true });
@@ -170,7 +170,7 @@ function startChallenge(id) {
     // find a pond close by
     let found = null;
     for (const dir of [1, -1]) { for (let d = 8; d < 90; d++) { const x = S.home.x + dir * d; if (surf(x) >= WL) { let e = x; while (surf(e) >= WL) e += dir; if (Math.abs(e - x) > 6) found = { dir, far: e + dir * 2 }; break; } } if (found) break; }
-    if (found) { S.pondDir = found.dir; S.pondFar = found.far; break; }
+    if (found && (!c.seed || Math.abs(found.far - S.home.x) <= 85 || tries === 39)) { S.pondDir = found.dir; S.pondFar = found.far; break; }
     seed += 13;
   }
   if (c.cfg.spawnBiome && biome(S.home.x) !== 'desert') { /* fall back: fine */ }

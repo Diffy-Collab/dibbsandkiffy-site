@@ -314,7 +314,7 @@ function titleScreen() {
     ${hasSave() ? pl('play', 'main', 'continueGame()', 'Continue', 'Pick up where you left off', 'contBtn') : ''}
     ${pl('crown', hasSave() ? '' : 'main', "setupScreen('campaign')", 'Campaign', 'From one queen to a dynasty')}
     ${pl('shovel', '', "setupScreen('sandbox')", 'Sandbox', 'Endless world, your rules')}
-    ${pl('medal', '', 'challengeScreen()', 'Challenges', 'Short puzzles with stars')}
+    ${pl('medal', '', 'challengeScreen()', 'Challenges', 'Weekly contest and puzzles')}
     ${pl('scroll', '', "slotScreen('load')", 'Load game', 'Saves, imports and backups')}
     ${pl('book', '', 'helpScreen()', 'How to play', 'Controls and tips')}
   </div></div>`, { pause: false });
