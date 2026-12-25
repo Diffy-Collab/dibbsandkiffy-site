@@ -378,7 +378,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.2';
+var APP_VERSION='0.3';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -7492,7 +7492,7 @@ function aqSwitch(v){PG.aqMode=v;saveP();S.objs=[];const c0=TKS&&TKS.cfg||{};con
  const bar=document.createElement('div');bar.id='aqhab';bar.hidden=true;bar.innerHTML=[['f','💧 Fresh'],['s','🌊 Salt'],['t','🌿 Terrarium'],['o','🐋 Ocean']].map(([v,l])=>`<button data-aqh="${v}" aria-pressed="false">${l}</button>`).join('');
  const host=document.getElementById('stage');if(host){if(getComputedStyle(host).position==='static')host.style.position='relative';host.append(bar)}
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-aqh]');if(!b)return;const cur=TKS&&TKS.cfg?(TKS.cfg.ocean?'o':TKS.cfg.terra?'t':TKS.cfg.salt?'s':'f'):'';if(b.dataset.aqh===cur)return;aqSwitch(b.dataset.aqh)});
- setInterval(()=>{const show=S.lab==='aqua'&&S.mode==='play'&&!!TKS&&!!TKS.cfg;bar.hidden=!show;if(show){const cur=TKS.cfg.ocean?'o':TKS.cfg.terra?'t':TKS.cfg.salt?'s':'f';bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.aqh===cur))}},300)}
+ setInterval(()=>{const show=S.lab==='aqua'&&S.mode==='play'&&!!TKS&&!!TKS.cfg;bar.hidden=!show;if(show){const cur=TKS.cfg.black?'b':TKS.cfg.ocean?'o':TKS.cfg.terra?'t':TKS.cfg.salt?'s':'f';bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.aqh===cur))}},300)}
 Object.assign(TIC,{osurvey:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',ofish:'<path d="M12 3v9a4 4 0 1 1-4-4"/><circle cx="12" cy="3" r="1"/>',oreserve:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',oclean:'<path d="M5 7h14l-1 13H6z"/><path d="M9 7V4h6v3M10 11v6M14 11v6"/>',oban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',oship:'<path d="M3 15h18l-3 5H6z"/><path d="M7 15V9h10v6M11 9V5h3"/>',owarm:'<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/>',olisten:'<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/>'});
 
 /* ===== AQUARIUM v2: content (register, challenges, lessons, basics, trivia, experiments, gear, links, campaign) ===== */
@@ -8457,7 +8457,7 @@ aqMakeIcon=()=>null;ocMakeIcon=()=>null;
 
 /* ===== BLACKWATER NIGHT DIVE (Kona, Hawaii) 1: the animals and how they are painted =====
    Inspired by the work of Jeff Milisen. All text and drawings here are original. */
-const BGR=['Jellies & drifters','Snails, squid & octopus','Crustaceans & worms','Baby & night fish','Big visitors'];
+const BGR=['Drifters','Squid & snails','Crustaceans','Fish','Big visitors'];
 /* g group, L drawn length, d depth range in feet, sp speed, r how often it drifts by, gl glow color, len real size */
 const BSP={
  salp:{n:'Salp chain',sci:'Salpidae',g:0,L:170,d:[8,58],sp:9,r:10,len:'chains can be meters long',gl:'#6ac8ff',f:'Clear barrels that pump water through themselves to move and eat at the same time. One salp alone buds off a whole chain of clones. They look like jellies, but as babies they have the start of a backbone, so they are closer cousins to you.'},
@@ -8588,7 +8588,7 @@ function bDraw(){const st=TKS,c=st.cfg,t=S.t,on=c.lights,vs=bVS();for(const o of
  g.fillStyle=AQP.rg(g,W/2,(bTop()+H)/2,Math.max(W,H)*.68,[[0,'rgba(0,0,4,0)'],[.62,'rgba(0,0,4,0)'],[1,'rgba(0,0,4,.6)']]);g.fillRect(0,bTop(),W,H-bTop());
  const nm=Object.keys(BSP).length;aqHud([['Kona, Hawaii · night dive','#efeaff'],[`Logbook ${bGot()} of ${nm}`,'#ffd27a'],[BMOON[c.moon||0].replace(/^\S+\s/,''),'#cfe0ff'],[on?'Lights on':'Lights off',on?'#7fe0a0':'#9ad8ff']])}
 /* a photo: flash, and a new page in the logbook */
-function bShoot(o){if(!o||!BSP[o.k]||S.drag&&S.drag.o===o&&S.drag.fresh)return;const L=bLog(),k=o.k,nw=!L[k];if(o.shot&&!nw)return;o.shot=1;BWD.flash=1;TKS.shots=(TKS.shots||0)+1;TKS.pics=TKS.pics||{};TKS.pics[k]=1;if(!TKS.cfg.lights){TKS.dark=TKS.dark||{};if(BSP[k].gl)TKS.dark[k]=1}L[k]=(L[k]||0)+1;saveP();track('bw_photo');if(nw&&!S.quietSolve){const n=bGot(),m=Object.keys(BSP).length;toast(n===m?`📸 ${BSP[k].n}! Your logbook is complete!`:`📸 New in your logbook: ${BSP[k].n} (${n} of ${m})`)}}
+function bShoot(o){if(!o||!BSP[o.k]||S.drag&&S.drag.o===o&&S.drag.fresh)return;const L=bLog(),k=o.k,nw=!L[k];if(o.shot&&!nw)return;o.shot=1;BWD.flash=1;TKS.shots=(TKS.shots||0)+1;TKS.pics=TKS.pics||{};TKS.pics[k]=1;if(!TKS.cfg.lights){TKS.dark=TKS.dark||{};if(BSP[k].gl)TKS.dark[k]=1}L[k]=(L[k]||0)+1;saveP();track('bw_photo');if(nw){BWD.newK=k;BWD.newT=S.t;if(!S.quietSolve&&bGot()===Object.keys(BSP).length)toast('📸 Your logbook is complete! You found every animal.')}}
 const BTIC={blight:'<path d="M4 9h8l5-3v12l-5-3H4z"/><path d="M20 8l2-1M20 12h2M20 16l2 1"/>',bmoon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',blog:'<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M5 17h14M9 8h6M9 11h4"/>',bbook:'<path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/>',bhow:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/>'};Object.assign(TIC,BTIC);
 const BCRED=`<div style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:linear-gradient(120deg,rgba(255,196,90,.16),rgba(90,180,255,.12));border:1px solid rgba(255,214,130,.45);margin:0 0 12px"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#ffd27a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${BTIC.bbook}</svg><div>Inspired by <b>Jeff Milisen</b>, marine biologist, Kona dive guide and author of <b>The Field Guide to Blackwater Diving in Hawaii</b>. His book has hundreds of animals like these, photographed alive.<br><a href="https://www.divephotoguide.com/underwater-photography-scuba-ocean-news/new-book-jeff-milisen-field-guide-blackwater-diving-hawaii-second-edition" target="_blank" rel="noopener" style="color:#ffd27a;font-weight:800">Read about the book</a></div></div>`;
 function bOpenLog(focus){const L=bLog(),n=Object.keys(BSP).length;openOv('Blackwater logbook',`<div class="cu">${BCRED}<p><b>${bGot()} of ${n}</b> photographed. Tap an animal in the water to take its picture.</p>${BGR.map((G,gi)=>`<h3>${G}</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px">${Object.entries(BSP).filter(([,s])=>s.g===gi).map(([k,s])=>`<div id="aqg-${k}" style="padding:9px 10px;border-radius:12px;background:rgba(255,255,255,${k===focus?.13:.05});border:1px solid ${k===focus?'var(--acc)':L[k]?'rgba(255,214,130,.45)':'rgba(255,255,255,.1)'}"><img alt="" src="${aqIcon(k,'b')}" style="width:100%;height:84px;object-fit:contain;background:#04070f;border-radius:9px;margin-bottom:6px"><b>${L[k]?'📸 ':''}${s.n}</b> <small style="opacity:.75"><i>${s.sci}</i></small><br><small>${s.f}</small><br><small style="opacity:.85">Size: ${s.len}${s.gl?' · glows':''}${s.sting?' · <b style="color:#ffb0a0">stings</b>':''} · ${s.r>=6?'common':s.r>=3?'sometimes seen':s.r>1?'uncommon':'rare'}</small></div>`).join('')}</div>`).join('')}<p style="opacity:.8;margin-top:12px">Drawings and words are our own. How often each animal shows up is a best guess, guided by Jeff’s published Kona survey, which found salps, siphonophores and comb jellies most often.</p></div>`);if(focus)setTimeout(()=>{const e=document.getElementById('aqg-'+focus);if(e)e.scrollIntoView({block:'center'})},60);track('bw_log')}
@@ -8601,14 +8601,14 @@ function bTool(t){const c=TKS.cfg;if(t==='blight'){c.lights=c.lights?0:1;buildTo
  h('hit',(o,x,y)=>{if(o.type!=='tk'||!BSP[o.k])return false;const s=BSP[o.k],u=bVS();return Math.abs(o.x-x)<Math.max(26,s.L*.56*u)&&Math.abs(o.y-y)<Math.max(26,s.L*.34*u)});
  h('onDrop',o=>{if(!BSP[o.k]){removeObj(o);toast('That can’t live out here in the open ocean at night.');return}o.sd=Math.random()*20;o.vx=Math.random()<.5?-1:1;const s=BSP[o.k];o.y=clamp(o.y,bY(s.d[0])+8,bY(s.d[1]));o.hp=1});
  h('controls',o=>{if(S.sel!==o)return[];bShoot(o);return[{l:'📖 Open in the logbook',fn:()=>bOpenLog(o.k)}]});
- h('info',o=>{const s=BSP[o.k];return s?[s.n,s.sci,s.f,`Size: ${s.len}${s.gl?' · makes its own light':''}${s.sting?' · STINGS: keep away':''}`]:null});
+ h('info',o=>{const s=BSP[o.k];return s?[(BWD.newK===o.k&&S.t-BWD.newT<20?'📸 New! ':'')+s.n,s.sci,...(BWD.newK===o.k&&S.t-BWD.newT<20?[`Page ${bGot()} of ${Object.keys(BSP).length} in your logbook`]:[]),s.f,`Size: ${s.len}${s.gl?' · makes its own light':''}${s.sting?' · STINGS: keep away':''}`]:null});
  h('status',()=>{if(S.mode==='challenge'){const ch=aqua.ch[S.lvl.aqua];try{return ch&&ch.st?ch.st():''}catch(e){return''}}return`🤿 Blackwater dive · Kona, Hawaii · ${bGot()} of ${Object.keys(BSP).length} in your logbook`});
  const p0=aqua.play;aqua.play=function(){if(PG.aqMode==='b'){tkReset(null,{black:1});bStarter()}else p0.call(this)};
  const s0=aqSwitch;aqSwitch=function(v){if(v!=='b'){if(bOn())TKS.cfg={gal:20,name:'My tank'};s0(v);return}PG.aqMode='b';saveP();S.objs=[];S.sel=null;act.hidden=true;hideInfo();tkReset(null,{black:1});bStarter();buildTray();buildTools();buildCard();toast('🤿 Splash! You’re drifting off Kona at night. Tap an animal to photograph it.');track('aq_mode_b');S.dirty=true};
  const y0=aqTrayList;aqTrayList=function(){if(!bOn())return y0();return Object.entries(BSP).map(([k,s])=>({k,c:BGR[s.g],label:s.n,ic:`<img class="aic" src="${aqIcon(k,'b')}" alt="" style="width:52px;height:36px;object-fit:contain;background:#04070f;border-radius:8px">`}))};
  const LT=LABTOOL.aqua,t0=LT.tools,t1=LT.tool;LT.tools=b=>{if(bOn())bTools(b);else t0(b)};LT.tool=t=>bOn()&&bTool(t)?true:t1(t);
  const i0=aqIcon;aqIcon=function(k,m){if(m!=='b')return i0(k,m);const id='b'+k;if(AQICO[id])return AQICO[id];const s=BSP[k],big=AQP.cv(480,360),x=big.getContext('2d',{willReadFrequently:true}),g0=g,st=S.t;try{g=x;S.t=2.2;x.translate(260,150);const z=/salp|venus|lepto|boxj|leuco|whitet|bdolph|pelag/.test(k)?2:2.7;x.scale(z,z);BART[k](x,{x:0,sd:0},2.2);const d=x.getImageData(0,0,480,360).data;let a=999,b=999,e=0,f=0;for(let Y=0;Y<360;Y+=2)for(let X=0;X<480;X+=2)if(d[(Y*480+X)*4+3]>14){a=Math.min(a,X);e=Math.max(e,X);b=Math.min(b,Y);f=Math.max(f,Y)}a=Math.max(0,a-4);b=Math.max(0,b-4);const w=Math.min(480,e+6)-a,h=Math.min(360,f+6)-b,o=AQP.cv(w,h);o.getContext('2d').drawImage(big,a,b,w,h,0,0,w,h);AQICO[id]=o.toDataURL('image/png')}catch(e){AQICO[id]=''}finally{g=g0;S.t=st}return AQICO[id]};
- const bar=document.getElementById('aqhab');if(bar){const b=document.createElement('button');b.dataset.aqh='b';b.textContent='🤿 Blackwater';b.setAttribute('aria-pressed','false');bar.appendChild(b);bar.addEventListener('click',e=>{const q=e.target.closest('[data-aqh]');if(!q)return;if(q.dataset.aqh==='b'||bOn()){e.stopImmediatePropagation();e.preventDefault();if(q.dataset.aqh==='b'&&bOn())return;aqSwitch(q.dataset.aqh)}},true);setInterval(()=>{if(bOn()&&!bar.hidden)bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.aqh==='b'))},100)}}
+ const bar=document.getElementById('aqhab');if(bar){const b=document.createElement('button');b.dataset.aqh='b';b.textContent='🤿 Blackwater';b.setAttribute('aria-pressed','false');bar.appendChild(b);bar.addEventListener('click',e=>{const q=e.target.closest('[data-aqh]');if(!q)return;if(q.dataset.aqh==='b'||bOn()){e.stopImmediatePropagation();e.preventDefault();if(q.dataset.aqh==='b'&&bOn())return;aqSwitch(q.dataset.aqh)}},true)}}
 /* ---------- challenges, lessons and facts ---------- */
 SECN.push('Blackwater night dive');
 {const Q=SECN.length-1,bS=(items,cfg)=>{tkReset({},{black:1,moon:0,lights:1,...(cfg||{})});TKS.t=.9;TKS.pics={};TKS.dark={};items.forEach(([k,x,f])=>bMk(k,W*x,bY(f)))},P=()=>TKS.pics||{},n=L=>L.filter(k=>P()[k]).length,shoot=L=>()=>{for(const k of L){const o=S.objs.find(o=>o.k===k);if(o)bShoot(o)}};
@@ -8638,6 +8638,11 @@ function aqAuto(){const st=TKS,c=st.cfg;if(c.auto==null)c.auto=1;if(!c.auto)retu
 {const LT=LABTOOL.aqua,t0=LT.tools,t1=LT.tool;LT.tools=b=>{t0(b);if(TKS&&!TKS.cfg.ocean&&!TKS.cfg.black&&S.mode==='play'){const i=b.findIndex(x=>x[0]==='food');b.splice(i+1,0,['afeed','Auto feeder: '+(TKS.cfg.auto===0?'off':'on')])}};
  LT.tool=t=>{if(t==='afeed'){const c=TKS.cfg;c.auto=c.auto===0?1:0;buildTools();toast(c.auto?'🍽 Auto feeder on. Everyone gets the right food twice a day.':'🍽 Auto feeder off. Now it’s up to you: feed about once a day. Healthy fish can go several days without food.');return true}return t1(t)}}
 TIC.afeed='<circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 1.5M9 3h6M12 3v3"/>';
+/* tapping or moving something already in the habitat is not the same as adding a new animal */
+{const d0=aqua.onDrop;aqua.onDrop=o=>{const d=S.drag;if(d&&d.o===o&&!d.fresh&&TKS&&!TKS.cfg.black){(TKS.cfg.ocean?ocPlace:TKS.cfg.terra?trPlace:tkPlace)(o);S.dirty=true;return}d0(o)}}
+{const w0=aqSwitch;aqSwitch=v=>{select(null);hideInfo();w0(v)}}
+/* pop-up messages sit just under the readouts */
+{const h0=aqHud;let last=0;aqHud=L=>{const r=h0(L);if(r!==last){last=r;const T=vt();document.documentElement.style.setProperty('--hudb',(44+r*23+6)+'px')}return r}}
 
 /* everything added from here on belongs to Weather */
 pkMark('wx');
@@ -9163,6 +9168,10 @@ window.__back=()=>{try{const h=document.documentElement,ov=$('#ov'),t=$('#tour')
  window.__buyRefresh=()=>{if($('#buybox')&&!$('#ov').hidden)openBuy()};
  const p0=freeParentHTML;freeParentHTML=function(){let h=p0();try{if(window.DiffyStore&&DiffyStore.manage)h=h.replace('<button data-buy="restore">','<button data-buy="manage">Manage or cancel subscription</button><button data-buy="restore">')}catch(e){}return h}}
 
+/* swipe the item row sideways on touch screens; drag up to place an item */
+{const st=document.createElement('style');st.textContent='html body .tray .tg.scr,html body .tray .tg.scr .chip{touch-action:pan-x!important}html body .tray .ttabs,html body .tray .ttabs button{touch-action:pan-x!important}';document.head.append(st);
+ const mark=()=>{const t=document.querySelector('#tray .tg');if(t)t.classList.toggle('scr',t.scrollWidth>t.clientWidth+4)};const b0=buildTray;buildTray=function(){const r=b0.apply(this,arguments);mark();setTimeout(mark,120);return r};addEventListener('resize',()=>setTimeout(mark,150));new ResizeObserver(mark).observe(tray)}
+
 function openBasics(){const list=BASICS[S.lab]||[];openOv(`${L().name}: the basics`,`<p class="cu">Start here! These cards explain the big ideas behind this lab in plain words. Then try the lessons in Learn.</p><div class="bas">${list.map(([t,sv,b],i)=>{const sf=/safety/i.test(t);return `<article${sf?' class="safecard"':''}><div class="bimg">${sv}</div><div>${sf?'<span class="sftag">🛟 Safety card</span>':''}<h3><small>${i+1}</small> ${esc(t)}</h3><p>${b}</p></div></article>`}).join('')}</div>`);PG.basics=PG.basics||{};if(!PG.basics[S.lab]){PG.basics[S.lab]=1;saveP();addXP(5)}}
 
 function buildTools(){const b=[['basics','Basics'],[S.mode==='challenge'?'reset':'clear',S.mode==='challenge'?'Restart':'Clear'],['exp',S.lab==='words'?'Word games':'Experiments']];try{airTools(b)}catch(err){}try{const LT=window.LABTOOL&&window.LABTOOL[S.lab];if(LT)LT.tools(b)}catch(err){}try{bgTools(b)}catch(err){}if(APP!=='words')b.push(['undo','Undo']);
@@ -9264,12 +9273,13 @@ tray.addEventListener('pointerdown',e=>{const b=e.target.closest('.chip');if(!b|
 cv.addEventListener('pointerdown',e=>{const p=pos(e),o=pick(p.x,p.y);S.down={x:p.x,y:p.y,o};if(o&&!o.fixed){S.drag={o,dx:o.x-p.x,dy:o.y-p.y};L().grab&&L().grab(o)}try{cv.setPointerCapture(e.pointerId)}catch(err){}});
 window.addEventListener('pointermove',e=>{S.lastX=e.clientX;S.lastY=e.clientY;
   if((S.drag||S.pend)&&e.pointerType==='mouse'&&e.buttons===0){endPtr(e);return}
-  if(S.pend&&!S.drag&&Math.hypot(e.clientX-S.pend.x0,e.clientY-S.pend.y0)>10){const k=S.pend.k;S.pend=null;if(S.inv&&!(S.inv[k]>0))return;const p=pos(e);const o=spawn(k,p.x,p.y);S.drag={o,dx:0,dy:0,fresh:1};hideInfo()}
+  if(S.pend&&!S.drag&&e.pointerType!=='mouse'&&Math.hypot(e.clientX-S.pend.x0,e.clientY-S.pend.y0)>10&&Math.abs(e.clientX-S.pend.x0)>=Math.abs(e.clientY-S.pend.y0)&&S.pend.y0-e.clientY<28&&document.querySelector('#tray .tg.scr'))S.pend.mv=1;
+  else if(S.pend&&!S.drag&&Math.hypot(e.clientX-S.pend.x0,e.clientY-S.pend.y0)>10){const k=S.pend.k;S.pend=null;if(S.inv&&!(S.inv[k]>0))return;const p=pos(e);const o=spawn(k,p.x,p.y);S.drag={o,dx:0,dy:0,fresh:1};hideInfo()}
   if(!S.drag&&S.down&&!S.down.o&&L().pan&&e.target===cv){const p=pos(e);L().pan(p.x-(S.down.px??S.down.x),p.y-(S.down.py??S.down.y));S.down.px=p.x;S.down.py=p.y}
   if(S.drag){const p=pos(e),o=S.drag.o;o.x=p.x+S.drag.dx;o.y=p.y+S.drag.dy;S.dirty=true;L().onMove&&L().onMove(o)}
   else if(e.pointerType==='mouse'&&e.target===cv&&!S.down){const p=pos(e),o=pick(p.x,p.y);if(o&&o!==S.infoO)showInfo(o);else if(!o&&S.infoO&&S.infoO!==S.sel)hideInfo();cv.style.cursor=o?(o.fixed?'help':'grab'):'default'}});
 function endPtr(e){S.sliding=false;
-  if(S.pend){const k=S.pend.k;S.pend=null;if(!S.drag){tapSpawn(k);return}}
+  if(S.pend){const k=S.pend.k,mv=S.pend.mv;S.pend=null;if(mv)return;if(!S.drag){tapSpawn(k);return}}
   if(S.drag){const o=S.drag.o,r=stage.getBoundingClientRect();
     if(e.clientY>r.bottom||e.clientY<r.top||e.clientX<r.left||e.clientX>r.right){if(!o.fixed&&!o.keep)removeObj(o)}
     else{o.x=clamp(o.x,6,W-6);o.y=clamp(o.y,6,H-6);L().onDrop&&L().onDrop(o);if(S.drag.fresh&&S.objs.includes(o))select(o)}}
@@ -9332,8 +9342,15 @@ window.__dl={E:()=>({eput,ewire,eLoop,eparts,elSolve,ESL}),LT:()=>LT,MB:MBOOK,EG
  @media(max-width:560px){html.solo #aqhab img{display:none}html.solo #aqhab button{padding:0 9px!important}}
  @media(max-width:640px){html.solo #aqhab{left:6px;transform:none;right:58px;justify-content:space-between}html.solo #fbk span{display:none}html.solo #fbk{padding:0 12px}html.solo #aqhab button{padding:0 8px 0 3px;font-size:12px}html.solo #aqhab img{width:24px;height:18px}}
  html.solo.ph #aqhab button{min-height:26px}
- html.solo .toast{top:78px;z-index:7}html.solo .toast:not(.on){visibility:hidden}
+ html.solo .toast{top:var(--hudb,78px);z-index:7}html.solo .info{max-height:calc(100% - 90px);overflow:hidden}@media(max-width:900px){html.solo .toast{font-size:15px;padding:7px 14px;white-space:normal;width:max-content;max-width:min(92%,420px);text-align:center;border-radius:16px}html.solo .info{max-width:none;font-size:13px}html.solo.phl .info{font-size:12.5px;line-height:1.3}}html.solo .toast:not(.on){visibility:hidden}
  `;D.head.appendChild(css);
+ /* the generic Diffy Lab hint bubble doesn't fit here */
+ coach=()=>{};
+ /* on phones the info card docks on the side of the tank away from the animal, clear of the buttons and readouts */
+ const pi0=placeInfo;placeInfo=function(){const o=S.infoO;if(!o||info.hidden)return;if(innerWidth>900){info.style.width='';pi0();return}const T=vt(),ox=o.x*T.s+T.ox,oy=o.y*T.s+T.oy,top=parseFloat(getComputedStyle(D.documentElement).getPropertyValue('--hudb'))||90,wide=VW>VH*1.3,ah=!act.hidden?act.offsetHeight+16:8;
+  if(wide){info.style.width=Math.min(300,VW*.38)+'px';const w=info.offsetWidth,h=info.offsetHeight,right=ox<VW/2;let x=right?VW-w-66:8;info.style.left=x+'px';const act_=!right&&!act.hidden;info.style.top=clamp(top,8,Math.max(8,VH-h-(act_?ah:8)))+'px'}
+  else{info.style.width=(VW-16-(tools.classList.contains('shut')?58:58))+'px';const h=info.offsetHeight;info.style.left='8px';info.style.top=(oy>VH*.52?top:Math.max(top,VH-h-ah))+'px'}};
+ let li=null;setInterval(()=>{if(info.hidden){li=null;return}if(innerWidth<=900){const k=S.infoO&&(S.infoO.y>H*.52)+'|'+act.hidden+'|'+act.offsetHeight;if(k!==li){li=k;placeInfo()}}},250);
  /* only one lab */
  const sl0=setLab;setLab=function(){sl0('aqua')};try{campPill=()=>''}catch(e){}
  $('#bname').textContent='Diffy Aquarium';D.title='Diffy Aquarium';
