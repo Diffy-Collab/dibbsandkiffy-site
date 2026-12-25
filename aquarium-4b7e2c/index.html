@@ -378,7 +378,7 @@ html body .chip:hover:not([disabled]){background:rgba(255,255,255,.12);transform
 // Labs that are built but switched off for now. Delete a line to bring that lab back.
 var PARKED={pipe:true};
 // Version shown in the Parent zone. Raise it with every release and add a line to the changelog doc.
-var APP_VERSION='0.1';
+var APP_VERSION='0.2';
 // Host pages (e.g. claude.ai) add data-* tags to <html>/<body>; never treat those as app buttons.
 (()=>{const c=Element.prototype.closest;Element.prototype.closest=function(q){const r=c.call(this,q);return r&&(r===document.documentElement||r===document.body)&&/^\s*\[data-/.test(q)?null:r}})();
 
@@ -6844,7 +6844,7 @@ function tkStep(dt){const st=TKS;if(!st)return;const w=st.w,c=st.cfg,D=dt*st.spd
  const infected=A.filter(a=>a.ich>.05).length,susc=A.filter(a=>ASP[aqKey(a)].ich>0).length||1,cleaners=salt?A.filter(a=>ASP[aqKey(a)].clean).length:0;
  for(const a of A){const key=aqKey(a),s_=ASP[key];
   a.res=a.res||(.5+Math.random());a.life=a.life||(s_.life*(.7+Math.random()*.6));
-  if(st.day-(a.born||0)>a.life&&key!=='tadpole'&&key!=='frog'){a.dead=st.day;a.why='old age. It lived a full life.';w.NH3+=.03*fV;continue}
+  if(st.day-(a.born||0)>a.life*(S.mode==='challenge'?1:3)&&key!=='tadpole'&&key!=='frog'){a.dead=st.day;a.why='old age. It lived a full life.';w.NH3+=.03*fV;continue}
   /* eating */
   if(s_.diet.length){let ate=false;for(const f of s_.diet){if(f==='algae'){if(w.algae>.015){w.algae=Math.max(.005,w.algae-.003*D);ate=true;break}continue}if(w.food[f]>.001){const e=Math.min(w.food[f],.012*D*(s_.sz/5+.3)*(a.sz||1));w.food[f]-=e;ate=true;break}}
    if(!ate&&s_.scav){for(const f in w.food)if(w.food[f]>.001){w.food[f]-=Math.min(w.food[f],.003*D);ate=true;break}}if(ate)a.fed=st.day}
@@ -6857,8 +6857,8 @@ function tkStep(dt){const st=TKS;if(!st)return;const w=st.w,c=st.cfg,D=dt*st.spd
   if(!s_.inv){if(!a.rot&&(tox>.4||w.NO3>60)&&Math.random()<.15*D)a.rot=.08;if(a.rot>0){let g_=(tox>.3||w.NO3>50)?.15:-.12;if(w.ab>.1)g_-=.5;a.rot=clamp(a.rot+g_*D,0,1)}}
   let[sv,why]=aqStress(a,tox);a.sw=why;
   if(key==='guppy'||s_.lvl!=='bot'){/* growth */a.sz=Math.min(1,(a.sz||1)+.12*D)}else a.sz=Math.min(1,(a.sz||1)+.08*D);
-  if(st.day-(a.fed??0)>1.5&&s_.diet.length){sv+=.35;a.sw=a.sw||'It’s hungry: tap Feed (with the right food)'}
-  a.hp=clamp(a.hp+(sv>0?-sv/a.res:.25)*D,0,1);
+  const calm=S.mode!=='challenge',lone=calm&&/^Lonely/.test(why||'');if(st.day-(a.fed??0)>(calm?4:1.5)&&s_.diet.length){sv+=calm?.06:.35;if(calm)a.sw='';a.sw=a.sw||'It’s hungry: tap Feed (with the right food)'}
+  const hp0=a.hp;a.hp=clamp(a.hp+(sv>0?-sv/a.res:.25)*D,0,1);if(lone&&a.hp<.4&&hp0>=a.hp&&st.day-(a.fed??0)<=4)a.hp=Math.min(hp0,.4);if(calm&&hp0>=.5&&a.hp<.5)aqWarn(s_.n,a.sw);
   if(a.hp<=0){a.dead=st.day;a.why=(a.sw||'the water wasn’t healthy')+'.';w.NH3+=.05*fV;st.deaths++;if(!S.quietSolve)toast(`💀 A ${s_.n.toLowerCase()} died: ${a.why}`)}}
  /* predators eat small fish */
  for(const p of A){const ps=ASP[aqKey(p)];if(!ps.mouth||p.dead||(p.sz||1)<.8)continue;const prey=A.filter(o=>o!==p&&!o.dead&&!ASP[aqKey(o)].inv&&aqKey(o)!=='frog'&&ASP[aqKey(o)].sz*(o.sz||1)<ps.sz/3.2);if(prey.length&&Math.random()<.35*D){const v=pickr(prey);v.dead=st.day;v.gone=1;v.why='eaten';st.deaths++;st.eaten=(st.eaten||0)+1;if(!S.quietSolve)toast(`😬 The ${ps.n.toLowerCase()} ate a ${ASP[aqKey(v)].n.toLowerCase()}! Small fish are bite-size to big ones.`)}}
@@ -7231,8 +7231,8 @@ function trStep(dt){const st=TKS,w=st.w,c=st.cfg,D=dt*st.spd/20;if(D<=0)return;s
   if(c.gal<s_.gal)ad(.12*s_.gal/c.gal,`The tank is too small (needs ${s_.gal}+ gallons)`);
   if(s_.solo){const same=A.filter(q=>q!==a&&q.k===a.k&&q.male&&a.male);if(same.length)ad(.3,'Two males fight')}if(!s_.crew&&A.some(q=>q!==a&&!TSP[q.k].crew&&q.k!==a.k))ad(.15,'Different reptiles and frogs shouldn’t share a home');
   if(s_.grp&&A.filter(q=>q.k===a.k).length<s_.grp)ad(.03,'It does better in a small group');
-  if(!s_.crew&&st.day-(a.fed??0)>2)ad(.3,'It’s hungry: feed the right food');
-  R.sort((x,y)=>y[0]-x[0]);a.sw=R.length?R[0][1]:'';const sv=R.reduce((t,r)=>t+r[0],0);a.hp=clamp(a.hp+(sv>0?-sv:.2)*D,0,1);
+  if(!s_.crew&&st.day-(a.fed??0)>(S.mode==='challenge'?2:5))ad(S.mode==='challenge'?.3:.05,'It’s hungry: feed the right food');
+  R.sort((x,y)=>y[0]-x[0]);a.sw=R.length?R[0][1]:'';const sv=R.reduce((t,r)=>t+r[0],0);const hp0=a.hp;a.hp=clamp(a.hp+(sv>0?-sv:.2)*D,0,1);if(S.mode!=='challenge'&&hp0>=.5&&a.hp<.5)aqWarn(s_.n,a.sw);
   if(a.hp<=0){a.dead=st.day;a.why=(a.sw||'its habitat wasn’t right')+'.';st.deaths=(st.deaths||0)+1;if(!S.quietSolve)toast(`💀 The ${s_.n.toLowerCase()} died: ${a.why}`)}}
  /* small breeding: crew multiplies; dart frogs raise froglets with bromeliads */
  st.bt=(st.bt||0)+D;if(st.bt>.5){st.bt=0;for(const k of['iso','spring']){const n=A.filter(a=>a.k===k).length;if(n&&n<12&&(w.waste>.05||w.mold>.05)&&Math.random()<.3)trMk(k,W*rnd(.2,.8),tkBot()-4)}
@@ -8626,6 +8626,19 @@ SECN.push('Blackwater night dive');
  TRIVIA.aqua.push('The biggest migration on Earth happens every night, straight up and down in the ocean.','A siphonophore looks like one animal but is a whole colony of clones.','A salp is a closer cousin to you than to a jellyfish.','A baby lobster is as flat and clear as a window pane.','The paper nautilus is really an octopus.','Blackwater divers off Kona drift over water about 5,000 feet deep.','Box jellies come close to shore about 7 to 10 days after a full moon.');
  BADGES.push(['bw_first','aqua','🤿','Night diver','Photograph an animal on a blackwater dive.',()=>aqF('bw_photo')],['bw_20','aqua','📸','Blackwater photographer','Fill 20 pages of the blackwater logbook.',()=>bGot()>=20],['bw_all','aqua','🌌','Master of the dark','Photograph every blackwater animal.',()=>bGot()>=Object.keys(BSP).length])}
 
+/* ===== Kinder, more realistic Play mode: slower days, an auto feeder, early warnings, and a fresh start if a tank is lost =====
+   Challenges keep their own faster rules. */
+let aqWarnT=-99;
+function aqWarn(n,why){if(S.quietSolve||S.t-aqWarnT<6)return;aqWarnT=S.t;toast(`⚠️ Your ${n.toLowerCase()} isn’t doing well: ${(why||'check the habitat').replace(/: tap Feed.*|: feed the.*/,'')}. Tap it for help.`)}
+const AQDAY=3;/* a day in Play lasts about a minute */
+function aqAuto(){const st=TKS,c=st.cfg;if(c.auto==null)c.auto=1;if(!c.auto)return;if(st.day-(st.autoT??-9)<.5)return;st.autoT=st.day;let any=0;for(const a of S.objs){if(a.type!=='tk'||a.dead||a.gone)continue;const s_=c.terra?TSP[a.k]:ASP[aqKey(a)];if(!s_||!s_.diet||!s_.diet.length)continue;a.fed=st.day;any=s_}
+ if(any&&!c.terra){const f=any.diet.find(d=>st.w.food[d]!=null)||'flake';st.w.food[f]+=.02;st.lastFed=st.day}}
+{const a0=tkStep,b0=trStep,c0=ocStep;const run=(f,feed)=>dt=>{const pl=S.mode==='play'&&!S.quietSolve;if(pl&&feed&&TKS)aqAuto();f(pl?dt/AQDAY:dt);if(pl&&feed)aqLost()};tkStep=run(a0,1);trStep=run(b0,1);ocStep=run(c0,0);
+ function aqLost(){const st=TKS;if(!st||st.cfg.ocean||st.cfg.black)return;const n=S.objs.some(o=>o.type==='tk'&&!o.dead&&!o.gone&&(ASP[aqKey(o)]||TSP[o.k]&&!TSP[o.k].crew));if(n){st.had=1;return}if(!st.had||!(st.deaths>0)||st.told)return;st.told=1;const why=st.lastWhy;setTimeout(()=>{if(!TKS||TKS!==st||S.mode!=='play'||!$('#ov').hidden)return;openOv('Your tank is empty',`<p class="cu">You lost your last animal. It happens to every fishkeeper! Want to start over with a healthy tank, or keep this one and add new animals yourself?</p><div class="wps"><button class="tgo" id="aqfresh">Start a healthy tank</button><button data-uclose="1">Keep this one</button></div>`);const b=$('#aqfresh');if(b)b.addEventListener('click',()=>{closeOv();aqSwitch(st.cfg.terra?'t':st.cfg.salt?'s':'f')})},900)}}
+{const LT=LABTOOL.aqua,t0=LT.tools,t1=LT.tool;LT.tools=b=>{t0(b);if(TKS&&!TKS.cfg.ocean&&!TKS.cfg.black&&S.mode==='play'){const i=b.findIndex(x=>x[0]==='food');b.splice(i+1,0,['afeed','Auto feeder: '+(TKS.cfg.auto===0?'off':'on')])}};
+ LT.tool=t=>{if(t==='afeed'){const c=TKS.cfg;c.auto=c.auto===0?1:0;buildTools();toast(c.auto?'🍽 Auto feeder on. Everyone gets the right food twice a day.':'🍽 Auto feeder off. Now it’s up to you: feed about once a day. Healthy fish can go several days without food.');return true}return t1(t)}}
+TIC.afeed='<circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 1.5M9 3h6M12 3v3"/>';
+
 /* everything added from here on belongs to Weather */
 pkMark('wx');
 
@@ -9336,7 +9349,7 @@ window.__dl={E:()=>({eput,ewire,eLoop,eparts,elSolve,ESL}),LT:()=>LT,MB:MBOOK,EG
    tkMk('clown',W*.3,mid+30);tkMk('clown',W*.34,mid+50);many('chromis',5,.44,.035,mid-50);tkMk('ytang',W*.6,mid);tkMk('gramma',W*.66,mid+50);tkMk('goby',W*.52,bt-8);tkMk('cleaner',W*.47,bt-8);tkMk('hermit',W*.85,bt-6);TKS.w.b1=TKS.w.b2=.98;TKS.w.T=25}
   else{c.gal=40;c.name='River tank';c.sub='sand';c.bg='green';tkMk('light',W*.5,0,{lt:'plant',br:.8});tkMk('filter',W*.78,wl,{ft:'can'});tkMk('heater',W*.05+120,wl,{set:25});tkMk('driftwood',W*.4,bt);tkMk('cave',W*.7,bt);
    tkMk('sword',W*.24,bt,{sz:1.15});tkMk('elodea',W*.12,bt,{sz:1.2});tkMk('elodea',W*.18,bt,{sz:1});tkMk('fern',W*.52,bt,{sz:.95});tkMk('sword',W*.88,bt,{sz:1.05});tkMk('elodea',W*.81,bt,{sz:1.1});tkMk('moss',W*.6,bt);
-   many('neon',9,.36,.03,mid-10);many('cory',6,.42,.06,bt-10);tkMk('gourami',W*.62,wl+60);many('shrimp',5,.46,.06,bt-8);TKS.w.b1=TKS.w.b2=.96;TKS.w.T=25;TKS.w.pH=7;TKS.w.KH=6}
+   many('neon',9,.36,.03,mid-10);many('cory',6,.42,.06,bt-10);tkMk('gourami',W*.62,wl+60);many('shrimp',5,.46,.06,bt-8);TKS.w.b1=TKS.w.b2=.96;TKS.w.T=25;TKS.w.pH=7.1;TKS.w.KH=8}
   S.objs.forEach(tkPlace);TKS.lastFed=TKS.day};
  const or0=ocStarter;ocStarter=function(){or0();if(S.mode!=='play')return;const y=ocY;ocMk('whaleshark',.72*W,y(150));ocMk('hammer',.5*W,y(170));ocMk('moonjelly',.86*W,y(90));ocMk('moonjelly',.9*W,y(130));ocMk('tuna',.6*W,y(220));ocMk('tuna',.66*W,y(260));ocMk('gsquid',.75*W,y(700));S.objs.forEach(ocPlace)};
  const tr0=trStarter;trStarter=function(){tr0();if(S.mode!=='play')return;const bt=tkBot(),cl=TKS.cfg.clim;TKS.cfg.name='Terrarium';if(cl==='rain'){trMk('fern2',W*.12,bt);trMk('moss2',W*.33,bt);trMk('brom',W*.82,bt);trMk('pothos',W*.92,bt);trMk('iso',W*.5,bt-4);const mi=S.objs.find(o=>o.k==='mister');if(mi)mi.per=1;trMk('fan',W*.66,0)}else if(cl==='desert'){trMk('cactus',W*.14,bt);trMk('cactus',W*.88,bt);trMk('succ',W*.8,bt)}else{trMk('fern2',W*.12,bt);trMk('fern2',W*.86,bt);trMk('moss2',W*.45,bt);trMk('branch',W*.5,bt);trMk('spring',W*.4,bt-4)}S.objs.forEach(trPlace)};
@@ -9357,7 +9370,9 @@ window.__dl={E:()=>({eput,ewire,eLoop,eparts,elSolve,ESL}),LT:()=>LT,MB:MBOOK,EG
   $('#fbc').addEventListener('click',copy);$('#fbs').addEventListener('click',async()=>{if(!T.value.trim()){t0('Type something first.');T.focus();return}if(navigator.share){try{await navigator.share({title:'Diffy Aquarium feedback',text:msg()});return}catch(e){if(e&&e.name==='AbortError')return}}location.href='mailto:hello@dibbsandkiffy.com?subject='+encodeURIComponent('Diffy Aquarium feedback')+'&body='+encodeURIComponent(msg())})};
  const fb=D.createElement('button');fb.id='fbk';fb.setAttribute('aria-label','Send feedback');fb.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12.4h5"/></svg><span>Feedback</span>';fb.addEventListener('click',openFb);$('.top').appendChild(fb);
  /* first visit: a short hello instead of the full Diffy Lab tour */
- startTour=()=>{let seen=0;try{seen=localStorage.getItem('daqua-hi')}catch(e){}if(seen)return;try{localStorage.setItem('daqua-hi','1')}catch(e){}openOv('Welcome to Diffy Aquarium',`<div class="solopics">${[['w','clown'],['w','ytang'],['t','leo'],['o','hammer'],['o','turtle'],['b','pelag'],['b','beroe']].map(([m,k])=>`<img alt="" src="${ico(m,k)}">`).join('')}</div><p class="cu">Five living habitats: a planted freshwater tank, a coral reef, a terrarium, the open ocean and a <b>blackwater night dive</b> off Kona. Animals have real needs, and the water has real chemistry.</p><ul class="cu" style="line-height:1.7;padding-left:20px"><li><b>Drag</b> animals, plants and gear in from the bottom.</li><li><b>Tap</b> anything to see how it’s doing.</li><li>Try <b>Challenge</b> and <b>Learn</b> at the top.</li></ul><p class="cu">This is an early test version. Tap <b>Feedback</b> any time and tell us what you’d change.</p><div class="wps"><button class="tgo" data-uclose="1">Dive in</button></div>`)};
+ startTour=()=>{let seen=0;try{seen=localStorage.getItem('daqua-hi')}catch(e){}if(seen)return;try{localStorage.setItem('daqua-hi','1')}catch(e){}openOv('Welcome to Diffy Aquarium',`<div class="solopics">${[['w','clown'],['w','ytang'],['t','leo'],['o','hammer'],['o','turtle'],['b','pelag'],['b','beroe']].map(([m,k])=>`<img alt="" src="${ico(m,k)}">`).join('')}</div><p class="cu">Five living habitats: a planted freshwater tank, a coral reef, a terrarium, the open ocean and a <b>blackwater night dive</b> off Kona. Animals have real needs, and the water has real chemistry.</p><ul class="cu" style="line-height:1.7;padding-left:20px"><li><b>Drag</b> animals, plants and gear in from the bottom.</li><li><b>Tap</b> anything to see how it’s doing.</li><li>An <b>auto feeder</b> feeds everyone. Turn it off if you want the real job.</li><li>Try <b>Challenge</b> and <b>Learn</b> at the top.</li></ul><p class="cu">This is an early test version. Tap <b>Feedback</b> any time and tell us what you’d change.</p><div class="wps"><button class="tgo" data-uclose="1">Dive in</button></div>`)};
+ /* anyone whose tank was wiped out by the first version gets a healthy one back */
+ setTimeout(()=>{try{if(localStorage.getItem('daqua-v2'))return;localStorage.setItem('daqua-v2','1');if(S.mode==='play'&&TKS&&!TKS.cfg.ocean&&!TKS.cfg.black&&(TKS.deaths||0)>0){aqSwitch(TKS.cfg.terra?'t':TKS.cfg.salt?'s':'f');t0('🐟 Sorry about that! Here’s a fresh, healthy tank.')}}catch(e){}},900);
  S.lab='aqua';paintHab();requestAnimationFrame(()=>{place();setLab('aqua');size()});window.__solo={openFb,startTour};window.__ev=c=>eval(c);
 }
 
