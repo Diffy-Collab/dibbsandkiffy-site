@@ -48,7 +48,7 @@ function applyOne(x, y) {
   if (paintSet) { if (paintSet.has(k)) return; paintSet.add(k); }
   const t = getT(x, y);
   // the first square of a stroke decides: start on a marked square and the stroke unmarks
-  if (tool === 'build') { if (strokeErase === null) strokeErase = buildType !== 'rm' && ((buildType === 'hw' && S.hw.has(k)) || (buildType === 'lift' && S.lift.has(k)) || (buildType === 'pebble' && S.pebbles.has(k)) || (buildType === 'bridge' && S.bridges.has(k)) || (buildType === 'awning' && S.awnings.has(k))); applyBuild(x, y, strokeErase); return; }
+  if (tool === 'build') { if (strokeErase === null) strokeErase = buildType !== 'rm' && ((buildType === 'hw' && S.hw.has(k)) || (buildType === 'lift' && S.lift.has(k)) || (buildType === 'pebble' && S.pebbles.has(k)) || (buildType === 'carton' && S.cartons && S.cartons.has(k)) || (buildType === 'bridge' && S.bridges.has(k)) || (buildType === 'awning' && S.awnings.has(k))); applyBuild(x, y, strokeErase); return; }
   if (strokeErase === null) strokeErase = tool === 'dig' ? (S.digs.has(k) || S.chews.has(k)) : tool === 'fill' ? S.fills.has(k) : tool === 'room' ? S.rooms.get(k) === roomType : false;
   if (strokeErase) {
     if (tool === 'dig') { S.digs.delete(k); S.chews.delete(k); } else if (tool === 'fill') S.fills.delete(k);

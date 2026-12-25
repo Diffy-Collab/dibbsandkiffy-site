@@ -434,7 +434,7 @@ function smallThingAt(tx, ty) {
   }
   if (S.decor) for (const d of S.decor) if (d.x === x && Math.abs(d.y - y) <= 1 && DECOR[d.k]) return { custom: DECOR[d.k][0], desc: 'A decoration you placed. It makes the colony feel like home. Use Build > Remove to take it away.', x, y };
   if (S.silk && S.silk.has(K(x, y - 1)) && ty - y < 0.45 && !SOLID[getT(x, y)]) return { custom: 'Weaver silk', desc: 'Weaver ants spun silk across this ceiling to hold it up. A braced ceiling won\'t cave in, even when the soil is soaked.', x, y };
-  const k = K(x, y), bt = S.gates && S.gates.has(k) ? 'gate' : S.pebbles && S.pebbles.has(k) ? 'pebble' : S.bridges && S.bridges.has(k) ? 'bridge' : S.awnings && S.awnings.has(k) ? 'awning'
+  const k = K(x, y), bt = S.gates && S.gates.has(k) ? 'gate' : S.pebbles && S.pebbles.has(k) ? 'pebble' : S.cartons && S.cartons.has(k) ? 'carton' : S.bridges && S.bridges.has(k) ? 'bridge' : S.awnings && S.awnings.has(k) ? 'awning'
     : S.chimneys && S.chimneys.some(c => Math.abs(c.x - x) <= 1 && Math.abs(gtop(c.x) - 1 - y) <= 2) ? 'chimney' : S.dews && S.dews.some(d => Math.abs(d.x - x) <= 1 && Math.abs(gtop(d.x) - 1 - y) <= 2) ? 'dew'
     : S.thatch && S.thatch.some(t => Math.abs(t - x) <= 3 && Math.abs(gtop(t) - y) <= 4) ? 'thatch' : S.beacon && Math.abs(S.beacon.x - x) <= 1 && Math.abs(S.beacon.y - y) <= 2 ? 'beacon' : null;
   if (bt && BUILDS[bt]) return { custom: BUILDS[bt][0], desc: BUILDS[bt][2].replace(/^(Tap|Paint)[^.]*\.\s*(\([^)]*\)\.?\s*)?/, ''), x, y };
@@ -597,7 +597,7 @@ function buildPlan(x, y) {
 function paintOK(x, y) {
   const t = getT(x, y), bt = buildType;
   if (bt === 'rm') return 'del';
-  if (bt === 'pebble') return t === T.AIR ? 'ok' : 'no';
+  if (bt === 'pebble') return t === T.AIR ? 'ok' : 'no'; if (bt === 'carton') return (t === T.AIR || t === T.WATER) && kit().paste >= 1 ? 'ok' : 'no';
   if (bt === 'bridge') return t === T.AIR || t === T.WATER ? 'ok' : 'no';
   if (bt === 'awning') return t === T.AIR && y < surf(x) ? 'ok' : 'no';
   return openTile(x, y) || t === T.WATER ? 'ok' : 'no';

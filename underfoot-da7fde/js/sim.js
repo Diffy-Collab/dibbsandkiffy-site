@@ -304,7 +304,7 @@ const JOBS = {
     if (hungry.length && (S.tot.p + S.tot.e + S.tot.f + S.tot.s) > 0) {
       hungry.sort((b1, b2) => dist(a.x, a.y, b1.x, b1.y) - dist(a.x, a.y, b2.x, b2.y));
       const b = hungry[0]; b.feeder = S.t + 40;
-      if (fetchFood(a, EDIBLE_LARVA, () => {
+      if (fetchFood(a, larvaFood(), () => {
         if (b.dead || b.carried) { b.feeder = 0; return; }
         if (goTo(a, (x, y) => Math.abs(x - b.x) <= 1 && Math.abs(y - b.y) <= 1, () => {
           if (a.carry && !b.dead) { const meat = 'jpef'.includes(a.carry), j = a.carry === 'j'; b.hunger = Math.min(100, b.hunger + (j ? 80 : meat ? 60 : 30)); b.fed += j ? 1.6 : meat ? 1 : 0.5; a.carry = null; gainXP(a, 'nurse'); }
