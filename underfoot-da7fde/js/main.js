@@ -48,7 +48,7 @@ function applyOne(x, y) {
   if (paintSet) { if (paintSet.has(k)) return; paintSet.add(k); }
   const t = getT(x, y);
   // the first square of a stroke decides: start on a marked square and the stroke unmarks
-  if (tool === 'build') { if (strokeErase === null) strokeErase = buildType !== 'rm' && ((buildType === 'hw' && S.hw.has(k)) || (buildType === 'lift' && S.lift.has(k)) || (buildType === 'pebble' && S.pebbles.has(k)) || (buildType === 'carton' && S.cartons && S.cartons.has(k)) || (buildType === 'bridge' && S.bridges.has(k)) || (buildType === 'awning' && S.awnings.has(k))); applyBuild(x, y, strokeErase); return; }
+  if (tool === 'build') { if (strokeErase === null) strokeErase = buildType !== 'rm' && ((buildType === 'hw' && S.hw.has(k)) || (buildType === 'pebble' && S.pebbles.has(k)) || (buildType === 'carton' && S.cartons && S.cartons.has(k)) || (buildType === 'bridge' && S.bridges.has(k)) || (buildType === 'awning' && S.awnings.has(k))); applyBuild(x, y, strokeErase); return; }
   if (strokeErase === null) strokeErase = tool === 'dig' ? (S.digs.has(k) || S.chews.has(k)) : tool === 'fill' ? S.fills.has(k) : tool === 'room' ? S.rooms.get(k) === roomType || planAt(k) === roomType : false;
   if (strokeErase) {
     if (tool === 'dig') { if (S.digs.delete(k)) planDel(k); S.chews.delete(k); } else if (tool === 'fill') S.fills.delete(k); // no dig, no room plan: the two always go together
@@ -103,7 +103,7 @@ const ptrs = new Map();
 let gesture = null;
 function worldAt(sx, sy) { return { x: (sx - CW / 2) / cam.z + cam.x, y: (sy - CHh / 2) / cam.z + cam.y }; }
 function zoomAt(sx, sy, nz) {
-  nz = clamp(nz, 5, TOUCH ? 64 : 96);
+  nz = photoOn ? clamp(nz, PZ[0], PZ[1]) : clamp(nz, 5, TOUCH ? 64 : 96);
   const w = worldAt(sx, sy); if (nz !== cam.z) window.zoomT = performance.now(); cam.z = nz;
   cam.x = w.x - (sx - CW / 2) / nz; cam.y = w.y - (sy - CHh / 2) / nz;
 }
@@ -125,7 +125,7 @@ function initInput() {
     if (e.pointerType !== 'mouse' && tool === 'look') { const g0 = gesture, cx0 = e.clientX, cy0 = e.clientY; g0.lp = setTimeout(() => { if (gesture === g0 && !g0.moved && ptrs.size === 1) { g0.lpDone = true; const w = worldAt(cx0, cy0); qmOpen(cx0, cy0, w.x, w.y); } }, 550); } // press and hold: quick actions
     gesture.touch = e.pointerType === 'touch';
     if (gesture.type === 'paint' && gesture.touch && boxOn()) { strokeStart(gesture, e.clientX, e.clientY); gesture.type = 'box'; gesture.b0 = gesture.lt; return; } // drag out a box (phone.js)
-    if (gesture.type === 'paint' && gesture.touch && !touchDraw) { const g0 = gesture; g0.type = 'pan'; g0.tp = true; g0.hold = setTimeout(() => { if (gesture === g0 && !g0.moved && ptrs.size === 1) { strokeStart(g0, g0.lx, g0.ly); g0.type = 'paint'; applyTool(g0.lt.x, g0.lt.y); touchBuzz(g0.lx, g0.ly); } }, 300); return; } // one finger moves the view; press and hold to draw
+    if (gesture.type === 'paint' && gesture.touch && !touchDraw && !dragBuild()) { const g0 = gesture; g0.type = 'pan'; g0.tp = true; g0.hold = setTimeout(() => { if (gesture === g0 && !g0.moved && ptrs.size === 1) { strokeStart(g0, g0.lx, g0.ly); g0.type = 'paint'; applyTool(g0.lt.x, g0.lt.y); touchBuzz(g0.lx, g0.ly); } }, 300); return; } // one finger moves the view; press and hold to draw
     if (gesture.type === 'paint') { strokeStart(gesture, e.clientX, e.clientY); const w = worldAt(e.clientX, e.clientY); gesture.lt = { x: Math.floor(w.x), y: Math.floor(w.y) }; gesture.pending = true; if (e.pointerType === 'mouse') { gesture.pending = false; applyTool(gesture.lt.x, gesture.lt.y); } }
   });
   cv.addEventListener('pointermove', e => {

@@ -87,11 +87,12 @@ function nestMove(n, q) { const held = NEST_T.map(([dx, dy]) => { const k = K(n.
   n.x = q.x; n.y = q.y; const free = []; for (const [dx, dy] of NEST_T) { const x = n.x + dx, y = n.y + dy, k = K(x, y), t = getT(x, y); if (t === T.LEAF || t === T.WOOD) setT(x, y, T.AIR); S.rooms.set(k, 'store'); free.push(k); }
   held.forEach((o, i) => { if (!o) return; const e = S.items.get(free[i]); if (e) for (const c in o) e[c] = (e[c] || 0) + o[c]; else S.items.set(free[i], o); }); S.roomsDirty = true; }
 let nestChk = '';
+// a leaf nest comes down, and what was stored in it lands on the ground
+function nestDrop(n) { const sum = {}; for (const [dx, dy] of NEST_T) { const k = K(n.x + dx, n.y + dy), o = S.items.get(k); if (o) for (const c in o) sum[c] = (sum[c] || 0) + o[c]; S.items.delete(k); if (S.rooms.get(k) === 'store') S.rooms.delete(k); } S.roomsDirty = true;
+  let i = 0; for (const c in sum) if (sum[c] > 0) { const x = n.x + i++ * 2 - 1; mkFood('carcass', x, surf(x) - 1, { name: 'Food from a fallen leaf nest', food: c, amt: sum[c], found: true }); } }
 function nestsSettle() { S.nestK = null; if (!S.leafNests || !S.leafNests.length) return; let moved = false;
   S.leafNests = S.leafNests.filter(n => { if (nestStilts(n).length) return true; const q = nestPerch(n.x, n.y, n); if (q) { nestMove(n, q); moved = true; return true; }
-    // the tree itself is gone: the nest comes down, and what was stored in it lands on the ground
-    const sum = {}; for (const [dx, dy] of NEST_T) { const k = K(n.x + dx, n.y + dy), o = S.items.get(k); if (o) for (const c in o) sum[c] = (sum[c] || 0) + o[c]; S.items.delete(k); if (S.rooms.get(k) === 'store') S.rooms.delete(k); } S.roomsDirty = true; moved = true;
-    let i = 0; for (const c in sum) if (sum[c] > 0) { const x = n.x + i++ * 2 - 1; mkFood('carcass', x, surf(x) - 1, { name: 'Food from a fallen leaf nest', food: c, amt: sum[c], found: true }); } toast('A leaf nest came down with its tree. The food in it is on the ground.', 'bad', undefined, { x: n.x, y: surf(n.x) - 1 }); return false; });
+    nestDrop(n); moved = true; toast('A leaf nest came down with its tree. The food in it is on the ground.', 'bad', undefined, { x: n.x, y: surf(n.x) - 1 }); return false; });
   if (moved) computeRoomLabels(); S.nestK = new Set(); for (const n of S.leafNests) for (const [dx, dy] of NEST_T) S.nestK.add(K(n.x + dx, n.y + dy));
   for (const n of S.leafNests) for (const q of nestStilts(n)) { const L = Math.ceil(Math.hypot(q.x1 - q.x0, q.y1 - q.y0) * 2); for (let i = 0; i <= L; i++) { const u = i / L, k = K(Math.floor(q.x0 + (q.x1 - q.x0) * u), Math.floor(q.y0 + (q.y1 - q.y0) * u)); if (!SOLID[getT(KX(k), KY(k))]) S.nestK.add(k); } } }
 function leafSpot(x, y) { // the leaf tile under the tap, or the nearest one within 2 tiles (the leafy art is a bit bigger than its tiles)

@@ -120,6 +120,7 @@ window.shopScreen = () => optionsScreen('looks'); // old links to the Looks shop
     <div class="row2" style="flex-direction:column">
       <button class="btn sun" onclick="closeModal()">Resume</button>
       <button class="btn ghost" onclick="optionsScreen()">Options</button>
+      <button class="btn ghost" onclick="closeModal();photoMode(true)">Photo mode</button>
       <button class="btn ghost" onclick="helpScreen()">How to play</button>
       ${S.mode !== 'challenge' ? '<button class="btn ghost" onclick="slotScreen(\'save\')">Save game</button>' : '<button class="btn ghost" onclick="playChallenge(S.chal.id)">Restart challenge</button>'}
       <button class="btn ghost" onclick="slotScreen('load')">Load game</button>

@@ -124,8 +124,15 @@ function growTree(g, st, key) {
   if (o.grow >= 1 && key !== 'next') delete o.grow;
 }
 function nextTree(g, st) { if (!st || !st.next) return null; const b = treeBase(+g, st.next.gen, st.next.tx); if (!b) return null; const t = st.next.grow >= 0.999 ? b : scaleTree(b, st.next.grow); return Object.assign(Object.create(t), { isNext: true }); }
+// room for a trunk: a seedling never comes up against another tree, standing or still a seedling itself
+function trunkRoom(g, tx, w) { for (const o of treeSlots(tx - 30, tx + 30)) { if (o === +g) continue; const st = S.trees[o], b = st && st.stage === 'gone' && !st.next ? null : st && (st.stage === 'gone' || st.stage === 'log') && st.next ? treeBase(o, st.next.gen, st.next.tx) : treeBase(o, st && st.gen || 0, st && st.tx); if (b && Math.abs(b.cx - tx - 0.5) < b.w + w + (b.flare + 1) * 0.5 + 4) return false; } return true; }
+function seedSpot(g, gen, cx, reach) { for (let i = 0; i < 24; i++) { const tx = Math.round(cx + (R() - 0.5) * 2 * reach), b = treeBase(+g, gen, tx); if (b && trunkRoom(g, tx, b.w)) return tx; } return null; }
+// saves from before this rule can hold trees grown into each other: the younger one moves over to the nearest open ground, or is cleared away
+function treesApart() { const X = x50(); if (X.trApart || !S.trees || !S.home) return; X.trApart = 1; for (const g in S.trees) { const st = S.trees[g]; for (const o of [st, st.next]) { if (!o || !(o.gen > 0) || o === st && !['alive', 'sick', 'snag'].includes(st.stage)) continue; const b = treeBase(+g, o.gen, o.tx); if (!b || trunkRoom(g, o.tx, b.w)) continue;
+  const old = o === st ? treeInfo(+g) : null; let to = null; for (let d = 1; d <= 26 && to === null; d++) for (const s of [-1, 1]) { const tx = o.tx + s * d, q = treeBase(+g, o.gen, tx); if (q && trunkRoom(g, tx, q.w) && !(S.home && Math.abs(tx - S.home.x) < 14)) { to = tx; break; } }
+  if (to !== null) { o.tx = to; if (old) retile(old, treeInfo(+g)); } else if (o === st) { st.stage = 'gone'; st.next = null; if (old) retile(old); } else st.next = null; } } }
 function sproutAt(g) { // a sapling in an empty spot
-  const fr = g % 1, tx = fr === 0.5 ? Math.floor(g) * TG + 30 + Math.floor(R() * 12) : fr === 0.25 ? Math.floor(g) * TG + 24 + Math.floor(R() * 6) : fr === 0.75 ? Math.floor(g) * TG + 40 + Math.floor(R() * 6) : g * TG + 9 + Math.floor(R() * 26), b = treeBase(g, 1, tx); if (!b) return false;
+  const fr = g % 1, tx = fr === 0.5 ? Math.floor(g) * TG + 30 + Math.floor(R() * 12) : fr === 0.25 ? Math.floor(g) * TG + 24 + Math.floor(R() * 6) : fr === 0.75 ? Math.floor(g) * TG + 40 + Math.floor(R() * 6) : g * TG + 9 + Math.floor(R() * 26), b = treeBase(g, 1, tx); if (!b || !trunkRoom(g, tx, b.w)) return false;
   S.trees[g] = { stage: 'alive', gen: 1, tx, grow: 0.02, born: S.day, cut: [] }; retile(treeInfo(g)); return true;
 }
 function treeYear() { // each spring, very rarely: an old tree begins to fail, or a sapling sprouts somewhere open
@@ -136,7 +143,7 @@ function treeYear() { // each spring, very rarely: an old tree begins to fail, o
       S.trees[g] = { ...(st || { cut: [] }), stage: 'sick', natural: true, t0: S.day, lastHeal: S.day, cut: (st && st.cut) || [] };
       toast('A very old tree is failing: its leaves came in thin and yellow. Old trees die slowly.', 'bad', undefined, { x: t.tx, y: t.s - 3 });
     } else if (!t && !st && R() < 0.05) sproutAt(g);
-    else if (st && st.stage === 'gone' && !st.next && R() < 0.3) { const tx = Math.round(t.cx + (R() - 0.5) * 16), b = treeBase(g, (st.gen || 0) + 1, tx); if (b) st.next = { gen: (st.gen || 0) + 1, tx, grow: 0.02 }; }
+    else if (st && st.stage === 'gone' && !st.next && R() < 0.3) { const tx = seedSpot(g, (st.gen || 0) + 1, t.cx, 10); if (tx !== null) st.next = { gen: (st.gen || 0) + 1, tx, grow: 0.02 }; }
   }
 }
 function startFall(t, st) {
@@ -168,7 +175,7 @@ function layLog(t, st) {
   // anything caught under it climbs out on top
   const bump = o => { let x = Math.round(o.px ?? o.x), y = Math.round(o.py ?? o.y); if (getT(x, y) !== T.RWOOD) return; while (getT(x, y) === T.RWOOD) y--; o.x = x; o.y = y; o.px = x; o.py = y; o.path = null; };
   for (const a of S.ants) bump(a); for (const e of S.ents) bump(e);
-  { const tx = Math.round(t.cx - dir * (t.w + 6 + R() * 6)), gen = (st.gen || 0) + 1; if (treeBase(t.g, gen, tx)) st.next = { gen, tx, grow: 0.02 }; } // a seedling in the sunny gap
+  { const gen = (st.gen || 0) + 1, tx = seedSpot(t.g, gen, t.cx - dir * (t.w + 8), 8); if (tx !== null) st.next = { gen, tx, grow: 0.02 }; } // a seedling in the sunny gap
   emitCrumbs && (() => { for (let i = 0; i < 30; i++) { const x = x0 + Math.floor(R() * (x1 - x0 + 1)); emitCrumbs(x, Math.round(axis + rad(x)) - 1, 2, pick(['#8a6a48', '#b59a74', '#6b4e32'])); } })();
   rebuildLogIn(); S.shake = 0.6;
   toast('Crash! The dead tree fell in the storm. Ants can tunnel into the soft rotting log.', 'bad', undefined, { x: Math.round((x0 + x1) / 2), y: Math.round(axis) });

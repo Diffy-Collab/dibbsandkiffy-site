@@ -81,7 +81,7 @@ function bsCount(A) { let n = 0; for (const k in A.sets) n += A.sets[k].length; 
 function bsNeeds(s) { const sp = BSPEC[s.type] || ['d', 2, 20], n = BS_PAINT[s.type] ? Math.max(1, bsCount(s.add)) : 1;
   s.m = sp[0]; s.M = sp[0] ? Math.max(1, Math.round(BS_PAINT[s.type] ? sp[1] * n : sp[1])) : 0; s.W = BS_PAINT[s.type] ? Math.max(6, sp[2] * n) : sp[2]; s.box = bsBox(s.type, s.add); }
 function bsStage(s) { return s.got < s.M ? 'mat' : 'work'; }
-function bsWord(s) { return bsStage(s) === 'mat' ? `Bringing ${RMATN[s.m]}: ${s.got}/${s.M}` : `Building: ${Math.floor(s.w / s.W * 100)}%`; }
+function bsWord(s) { return s.type === 'raze' ? `Taking down: ${Math.floor(s.w / s.W * 100)}%` : bsStage(s) === 'mat' ? `Bringing ${RMATN[s.m]}: ${s.got}/${s.M}` : `Building: ${Math.floor(s.w / s.W * 100)}%`; }
 // place a site from a captured placement (paint builds join a site next to them)
 function bsPlace(type, c) {
   bsRevert(c);
@@ -97,6 +97,7 @@ function bsPlace(type, c) {
 }
 // finished: put everything back into the world and send the messages the game would have sent
 function bsFinish(s) {
+  if (s.type === 'raze') return razeDone(s);
   const A = s.add, X = x50();
   for (const n in A.sets) for (const k of A.sets[n]) S[n].add(k);
   for (const n in A.arrs) { S[n] ||= []; for (const o of A.arrs[n]) S[n].push(o); }
@@ -111,7 +112,7 @@ function bsFinish(s) {
 }
 function bsCancelAt(x, y) { // painting Remove (or erasing) over a site takes it away; a painted site just loses that tile
   const X = S.x50; if (!X || !X.bsites) return false; let hit = false;
-  for (const s of X.bsites.slice()) { if (BS_PAINT[s.type]) { for (const n in s.add.sets) { const i = s.add.sets[n].indexOf(K(x, y)); if (i >= 0) { s.add.sets[n].splice(i, 1); hit = true; } } if (!bsCount(s.add)) X.bsites = X.bsites.filter(o => o !== s); else bsNeeds(s); }
+  for (const s of X.bsites.slice()) { if (s.type === 'raze') continue; if (BS_PAINT[s.type]) { for (const n in s.add.sets) { const i = s.add.sets[n].indexOf(K(x, y)); if (i >= 0) { s.add.sets[n].splice(i, 1); hit = true; } } if (!bsCount(s.add)) X.bsites = X.bsites.filter(o => o !== s); else bsNeeds(s); }
     else if (s.box && x >= Math.floor(s.box[0]) && x < Math.ceil(s.box[2]) && y >= Math.floor(s.box[1]) && y < Math.ceil(s.box[3])) { X.bsites = X.bsites.filter(o => o !== s); hit = true; } }
   return hit;
 }
@@ -139,6 +140,7 @@ function bsTrackFee(type, k) { const f = BS_FEE[type] || 0; if (type === 'hw' &&
   return c.r; }; })();
 // ---------- workers ----------
 function bsNear(s, x, y) { const b = s.box; return b && x >= Math.floor(b[0]) - 1 && x <= Math.ceil(b[2]) && y >= Math.floor(b[1]) - 1 && y <= Math.ceil(b[3]); }
+const bsDoing = s => s.type === 'raze' ? `Taking down the ${s.nm.toLowerCase()}` : `Building the new ${BS_NAME(s.type)}`;
 function bsTask(a) {
   const L = S.x50 && S.x50.bsites; if (!L || !L.length || a.caste !== 'worker' || a.carry) return false;
   for (const s of L) { if (!s.box) continue;
@@ -149,14 +151,14 @@ function bsTask(a) {
         else a.goal = `Bringing ${RMATN[s.m]} to the new ${BS_NAME(s.type)}`; }, 9000)) { a.bsFor = s.id; a.goal = `Fetching ${RMATN[s.m]} for the new ${BS_NAME(s.type)}`; return true; }
     }
     if (bsStage(s) === 'work' && crew < 4) {
-      if (goTo(a, (x, y) => bsNear(s, x, y), () => { a.bsWork = S.t + 12; a.bsFor = s.id; }, 8000)) { a.bsFor = s.id; a.goal = `Building the new ${BS_NAME(s.type)}`; return true; }
+      if (goTo(a, (x, y) => bsNear(s, x, y), () => { a.bsWork = S.t + 12; a.bsFor = s.id; }, 8000)) { a.bsFor = s.id; a.goal = bsDoing(s); return true; }
     }
   }
   return false;
 }
 (() => { for (const j of ['haul', 'nurse', 'dig', 'forage']) { const f = JOBS[j]; JOBS[j] = function (a) { const L = S.x50 && S.x50.bsites; if (L && L.length && R() < (j === 'haul' ? 0.55 : 0.25) && bsTask(a)) return true; return f.apply(this, arguments); }; } })();
 (() => { const br = window.brain; window.brain = function (a) { // a builder stays at the site and works
-  if (a.bsWork > S.t && a.hunger >= 30 && !a.carry) { const s = S.x50 && S.x50.bsites && S.x50.bsites.find(o => o.id === a.bsFor); if (s && bsNear(s, a.x, a.y)) { a.goal = `Building the new ${BS_NAME(s.type)}`; return; } }
+  if (a.bsWork > S.t && a.hunger >= 30 && !a.carry) { const s = S.x50 && S.x50.bsites && S.x50.bsites.find(o => o.id === a.bsFor); if (s && bsNear(s, a.x, a.y)) { a.goal = bsDoing(s); return; } }
   return br.apply(this, arguments); }; })();
 (() => { const dv = window.deliver; window.deliver = function (a) { // diggers carrying soil drop it at a site that needs pellets
   const L = S.x50 && S.x50.bsites; if (a.carry === 'd' && L && L.length) { const s = L.find(o => o.box && o.m === 'd' && o.got + S.ants.filter(b => b.bsFor === o.id && b.carry).length < o.M);
@@ -187,11 +189,11 @@ X50.draws.push((tx0, tx1, ty0, ty1) => {
     ctx.save(); ctx.globalAlpha = 0.28 + p * 0.5; bsGhost(s, tx0, tx1, ty0, ty1); ctx.restore(); // fills in as it's built
     const X0 = wsx(b[0]), X1 = wsx(b[2]), Y0 = wsy(b[1]), Y1 = wsy(b[3]);
     ctx.save(); ctx.lineCap = 'round';
-    if (!BS_PAINT[s.type]) { for (const sx of [X0, X1]) { ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = Math.max(1, z * 0.06); ctx.beginPath(); ctx.moveTo(sx, Y1 + z * 0.1); ctx.lineTo(sx, Y0 - z * 0.1); ctx.stroke(); ctx.fillStyle = '#e0c060'; ctx.beginPath(); ctx.moveTo(sx, Y0 - z * 0.1); ctx.lineTo(sx + z * 0.3, Y0 + z * 0.02); ctx.lineTo(sx, Y0 + z * 0.14); ctx.fill(); } // stakes with little flags
+    if (!BS_PAINT[s.type] && s.type !== 'raze') { for (const sx of [X0, X1]) { ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = Math.max(1, z * 0.06); ctx.beginPath(); ctx.moveTo(sx, Y1 + z * 0.1); ctx.lineTo(sx, Y0 - z * 0.1); ctx.stroke(); ctx.fillStyle = '#e0c060'; ctx.beginPath(); ctx.moveTo(sx, Y0 - z * 0.1); ctx.lineTo(sx + z * 0.3, Y0 + z * 0.02); ctx.lineTo(sx, Y0 + z * 0.14); ctx.fill(); } // stakes with little flags
       ctx.strokeStyle = 'rgba(255,250,235,.7)'; ctx.lineWidth = Math.max(0.6, z * 0.02); ctx.setLineDash([z * 0.2, z * 0.14]); ctx.beginPath(); ctx.moveTo(X0, Y0 + z * 0.2); ctx.quadraticCurveTo((X0 + X1) / 2, Y0 + z * 0.45, X1, Y0 + z * 0.2); ctx.stroke(); ctx.setLineDash([]); } // a silk string between them
-    else if (s.type !== 'awning') { ctx.strokeStyle = 'rgba(255,230,160,.8)'; ctx.lineWidth = Math.max(1, z * 0.05); ctx.setLineDash([z * 0.2, z * 0.15]); ctx.lineDashOffset = -S.t * 2; for (const n in s.add.sets) for (const k of s.add.sets[n]) { ctx.strokeRect(wsx(KX(k)) + 1, wsy(KY(k)) + 1, z - 2, z - 2); } ctx.setLineDash([]); }
+    else if (s.type !== 'awning' && s.type !== 'raze') { ctx.strokeStyle = 'rgba(255,230,160,.8)'; ctx.lineWidth = Math.max(1, z * 0.05); ctx.setLineDash([z * 0.2, z * 0.15]); ctx.lineDashOffset = -S.t * 2; for (const n in s.add.sets) for (const k of s.add.sets[n]) { ctx.strokeRect(wsx(KX(k)) + 1, wsy(KY(k)) + 1, z - 2, z - 2); } ctx.setLineDash([]); }
     if (s.got && z >= 8) for (let i = 0; i < Math.min(s.got, 8) * (bsStage(s) === 'work' ? 1 - p : 1); i++) drawItem(s.m, X0 + z * (0.3 + (i % 4) * 0.2), Y1 - z * (0.12 + Math.floor(i / 4) * 0.16), z * 0.09); // delivered materials
-    if (z >= 11) { const cx = (X0 + X1) / 2, y = Y0 - z * 0.5, word = bsWord(s), name = BS_NAME(s.type); ctx.font = '700 10px Nunito, sans-serif'; const w = Math.max(ctx.measureText(word).width, 70) + 16, h = 30, x0 = cx - w / 2;
+    if (z >= 11) { const cx = (X0 + X1) / 2, y = Y0 - z * 0.5, word = bsWord(s), name = s.type === 'raze' ? s.nm : BS_NAME(s.type); ctx.font = '700 10px Nunito, sans-serif'; const w = Math.max(ctx.measureText(word).width, 70) + 16, h = 30, x0 = cx - w / 2;
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.roundRect(x0 + 1.5, y - h + 2, w, h, 5); ctx.fill(); ctx.fillStyle = '#4a3e32'; ctx.beginPath(); ctx.roundRect(x0, y - h, w, h, 5); ctx.fill(); ctx.strokeStyle = '#1e1208'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.textAlign = 'center'; ctx.fillStyle = '#f6e6c8'; ctx.font = '700 11px Nunito, sans-serif'; ctx.fillText(name.charAt(0).toUpperCase() + name.slice(1), cx, y - h + 12);
       const bw = w - 16, pp = bsStage(s) === 'mat' ? s.got / Math.max(1, s.M) : p; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(cx - bw / 2, y - 13, bw, 4); ctx.fillStyle = bsStage(s) === 'mat' ? '#ffb547' : '#6ec8ff'; ctx.fillRect(cx - bw / 2, y - 13, bw * pp, 4);
@@ -202,7 +204,7 @@ X50.draws.push((tx0, tx1, ty0, ty1) => {
 (() => { const st = window.smallThingAt; window.smallThingAt = function (tx, ty) {
   const r = st.apply(this, arguments); if (r) return r;
   const x = Math.floor(tx), y = Math.floor(ty), X = S.x50 || {};
-  for (const s of X.bsites || []) { const b = s.box; if (!b) continue; const hit = BS_PAINT[s.type] ? Object.values(s.add.sets).some(a => a.includes(K(x, y))) : tx >= b[0] - 0.3 && tx <= b[2] + 0.3 && ty >= b[1] - 1.4 && ty <= b[3] + 0.3;
+  for (const s of X.bsites || []) { const b = s.box; if (!b || s.type === 'raze') continue; const hit = BS_PAINT[s.type] ? Object.values(s.add.sets).some(a => a.includes(K(x, y))) : tx >= b[0] - 0.3 && tx <= b[2] + 0.3 && ty >= b[1] - 1.4 && ty <= b[3] + 0.3;
     if (!hit) continue; const nm = BS_NAME(s.type), crew = S.ants.filter(a => a.bsFor === s.id).length;
     return { custom: nm.charAt(0).toUpperCase() + nm.slice(1) + ' (being built)', desc: `${bsWord(s)}. ${bsStage(s) === 'mat' ? `Workers carry ${RMATN[s.m]} here from the surface, then build it.` : 'Up to 4 workers build at once.'} ${crew ? crew + (crew === 1 ? ' ant is' : ' ants are') + ' on it now.' : 'No ants on it right now: they come when they are free.'} Use Build > Remove to cancel it.`, x, y }; }
   for (const h of X.hotels || []) { const s = gtop(h.x); if (Math.abs(tx - h.x - 0.5) > 1.4 || ty < s - 4.6 || ty > s + 0.4) continue;
@@ -226,18 +228,5 @@ X50.draws.push((tx0, tx1, ty0, ty1) => {
     if (!near) for (const e of S.ents) { if (e.dead || (typeof entVisible === 'function' && !entVisible(e))) continue; const big = e.def ? (csz(e) - 1) * 0.5 : 0, dd = typeof drawnDist === 'function' ? drawnDist(e, tx, ty) : null, d = dd !== null ? dd : dist(tx, ty, (e.px ?? e.x) + 0.5, (e.py ?? e.y) + 0.5) - big; if (d < 0.45) { near = true; break; } }
     if (!near) { inspect(sm); return; } }
   return pa.apply(this, arguments); }; })();
-// ---------- silk lifts go straight up and down ----------
-// a stroke locks to the column it starts in (sideways painting is ignored), a lift tile can't sit beside another
-// lift tile, and a lift must be at least 2 tiles tall: a single square painted on its own is taken back
-let liftCol = null, liftStroke = [], liftTold = 0;
 const liftHas = k => S.lift.has(k) || ((S.x50 && S.x50.bsites) || []).some(s => s.type === 'lift' && s.add.sets.lift && s.add.sets.lift.includes(k));
-(() => { const ab = window.applyBuild; window.applyBuild = function (x, y, erase) {
-  if (buildType !== 'lift' || erase || BS_CAPTURE) return ab.apply(this, arguments);
-  if (liftCol === null) liftCol = x;
-  const sideways = x !== liftCol, beside = liftHas(K(x - 1, y)) || liftHas(K(x + 1, y));
-  if (sideways || beside) { if (S.t - liftTold > 3) { liftTold = S.t; toast(beside && !sideways ? 'Silk lifts need their own column: they can\'t sit side by side.' : 'Silk lifts only go straight up and down. Paint them up a shaft.', 'bad'); } return; }
-  const had = liftHas(K(x, y)), r = ab.apply(this, arguments); if (!had && liftHas(K(x, y))) liftStroke.push(K(x, y)); return r; }; })();
-function liftEnd() { const placed = liftStroke; liftStroke = []; liftCol = null; if (!placed.length) return;
-  for (const k of placed) { const x = KX(k), y = KY(k); if (liftHas(K(x, y - 1)) || liftHas(K(x, y + 1))) continue; // part of a column of 2 or more: fine
-    S.lift.delete(k); bsCancelAt(x, y); { let n = (BS_FEE.lift || 0) - (hwHas(k) ? BS_FEE.hw : 0); for (const [kk, r] of S.rooms) { if (n <= 0) break; while (n > 0 && r === 'store' && canHold(kk, 's')) { itemAdd(kk, 's'); n--; } } } if (S.t - liftTold > 3) { liftTold = S.t; toast('A silk lift needs at least 2 tiles in a column.', 'bad'); } } }
-window.addEventListener('pointerup', liftEnd, true); window.addEventListener('pointercancel', liftEnd, true);
+// (dragging a lift, its smallest size and the space between lifts: demolish.js)

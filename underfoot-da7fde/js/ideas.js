@@ -368,16 +368,12 @@ function scoreScreen() {
     <p style="font-size:13px;opacity:.85">The score grows with your colony: more ants, a deeper and bigger nest, a full larder, discoveries, and every winter you get through. A healthy colony keeps all of it; a sick or hungry one loses up to 40%.</p>
     <div class="row2"><button class="btn" onclick="closeModal()">Back to the colony</button></div></div>`);
 }
-// ---------- 2. photo mode ----------
-function photoMode() {
-  const hud = $('hud'); hud.classList.add('hidden'); closeModal(); const was = S.paused; S.paused = true;
-  setTimeout(() => { try { cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'underfoot-' + (S.cfg.name || 'colony').replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '-y' + (Math.floor(S.day / 24) + 1) + 'd' + (S.day % 24 + 1) + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); hud.classList.remove('hidden'); S.paused = was; toast('Photo saved.', 'good'); sfx.good(); }, 'image/png'); } catch (e) { hud.classList.remove('hidden'); S.paused = was; toast('Couldn\'t save the photo here.', 'bad'); } }, 120);
-}
+// (photo mode: polish.js)
 // ---------- 20. follow ----------
 function followSel() { if (S.sel) { S.follow = S.sel; toast('Following ' + (S.sel.caste ? (S.sel.caste === 'queen' ? 'the queen' : antName(S.sel)) : S.sel.def.name) + '. Drag the view to stop.', 'fact'); } }
 addEventListener('pointerdown', e => { if (S && S.follow && e.target === cv && e.button !== 0) S.follow = null; }, true);
 addEventListener('pointermove', e => { if (S && S.follow && e.buttons && e.target === cv && (Math.abs(e.movementX) + Math.abs(e.movementY) > 3)) S.follow = null; }, true);
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (S && ['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) S.follow = null; if (k === 'p' && S && !S.demo && $('modal').classList.contains('hidden')) photoMode(); if (k === '4' && S && !S.demo) { S.paused = false; S.speed = 8; updateHud(true); } });
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (S && ['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) S.follow = null; if (k === '4' && S && !S.demo) { S.paused = false; S.speed = 8; updateHud(true); } });
 // ---------- 13. pause when away ----------
 document.addEventListener('visibilitychange', () => {
   if (!S || S.demo || S.over) return;

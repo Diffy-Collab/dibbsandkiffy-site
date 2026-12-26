@@ -88,7 +88,7 @@ function htHTML(h) {
     ${row('Nectar speed-up', sea >= 2 ? 'none until spring' : (boost > 0 ? '+' + boost + '%' : '0'))}
     ${row('Young bees hatched here', h.hatched || 0)}
     <div style="font-size:12px;margin-top:6px;opacity:.85">${full ? 'No free stems: more bees can\'t nest. Build another hotel at least 20 tiles away. ' : ''}${h.lady ? 'In spring the ladybugs fly off, and ladybugs eat aphids, so keep soldiers near your aphid herds. ' : ''}More bees means more nectar for your foragers.</div>
-    <button class="link" onclick="openPedia('bughotel')">Learn more</button></div>`;
+    <button class="link" onclick="openPedia('bughotel')">Learn more</button>${razeBtn({ custom: 'Bug hotel', hotel: h })}</div>`;
 }
 (() => { const st = window.smallThingAt; window.smallThingAt = function (tx, ty) {
   const X = S.x50; if (X && X.hotels) for (const h of X.hotels) { const s = gtop(h.x); if (Math.abs(tx - h.x - 0.5) <= 1.4 && ty >= s - 4.6 && ty <= s + 0.4) return { custom: 'Bug hotel', hotel: h, x: Math.floor(tx), y: Math.floor(ty) }; }

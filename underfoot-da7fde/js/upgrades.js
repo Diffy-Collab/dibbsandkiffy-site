@@ -260,7 +260,8 @@ function drawUpgrades(tx0, tx1, ty0, ty1) {
     else if (f.burst) { const x = wsx(f.x + 0.5), y = wsy(f.y + 0.5), r = z * (1.4 - f.t) * 1.2; ctx.fillStyle = `rgba(245,214,110,${(f.t * 0.6).toFixed(2)})`; ctx.beginPath(); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, rr = r * (i % 2 ? 0.55 : 1); ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
     else if (f.stun && f.c && !f.c.dead) { const x = wsx(f.c.px + 0.5), y = wsy(f.c.py) - z * 0.6; ctx.fillStyle = '#ffe066'; for (let i = 0; i < 3; i++) { const a = S.t * 6 + i * 2.1; ctx.font = `${Math.max(8, z * 0.4)}px sans-serif`; ctx.fillText('✦', x + Math.cos(a) * z * 0.5, y + Math.sin(a) * z * 0.15); } }
   }
-  for (const c of S.ents) if (c.stuck > S.t && c.stuckGlue !== false && vis(c.px, c.py) && !c.dead && S.upgFx.every(f => f.c !== c)) { const x = wsx(c.px + 0.5), y = wsy(c.py + 0.8); ctx.fillStyle = 'rgba(240,210,100,.55)'; ctx.beginPath(); ctx.ellipse(x, y, z * 0.9 * csz(c) * 0.5 + z * 0.3, z * 0.3, 0, 0, TAU); ctx.fill(); }
+  // glue under a stuck enemy; never under one that's only asleep (lairs, winter) or still undiscovered
+  for (const c of S.ents) if (c.stuck > S.t && c.stuckGlue !== false && c.lair === undefined && !c.hib && vis(c.px, c.py) && !c.dead && entVisible(c) && S.upgFx.every(f => f.c !== c)) { const x = wsx(c.px + 0.5), y = wsy(c.py + 0.8); ctx.fillStyle = 'rgba(240,210,100,.55)'; ctx.beginPath(); ctx.ellipse(x, y, z * 0.9 * csz(c) * 0.5 + z * 0.3, z * 0.3, 0, 0, TAU); ctx.fill(); }
 }
 
 // ---------- the Upgrades screen ----------

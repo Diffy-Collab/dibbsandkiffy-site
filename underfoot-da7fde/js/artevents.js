@@ -55,7 +55,7 @@ function sprinklerArt(sx, sy, z, t) {
   if (i >= 0) X50.draws[i] = fn; else X50.draws.push(fn); })();
 (() => { const i = X50.draws.findIndex(f => String(f).includes('f.k === \'bloom\'')); if (i < 0) return; X50.draws[i] = () => {
   const f = S.x50 && S.x50.fest; if (!f || S.t > f.until) return; const t = performance.now() / 1000, k = Math.min(1, (f.until - S.t) / (DAY * 0.2));
-  ctx.save(); ctx.globalAlpha = 0.9 * k; ctx.lineCap = 'round';
+  ctx.save(); clipToSky(); /* petals and flakes stay out of the ground */ ctx.globalAlpha = 0.9 * k; ctx.lineCap = 'round';
   if (f.k === 'bloom') for (let i = 0; i < 26; i++) { const x = (hash(i, 1, 76) * CW + t * 40) % CW, y = (hash(i, 2, 76) * CHh * 0.6 + Math.sin(t + i) * 30 + t * 18) % (CHh * 0.7), sz = 4 + hash(i, 5, 76) * 3, flip = Math.cos(t * 2 + i);
     ctx.save(); ctx.translate(x, y); ctx.rotate(t + i); ctx.scale(1, 0.35 + Math.abs(flip) * 0.65);
     ctx.beginPath(); ctx.moveTo(0, sz); ctx.bezierCurveTo(-sz * 0.9, sz * 0.3, -sz * 0.7, -sz * 0.8, -sz * 0.15, -sz); ctx.lineTo(0, -sz * 0.75); ctx.lineTo(sz * 0.15, -sz); ctx.bezierCurveTo(sz * 0.7, -sz * 0.8, sz * 0.9, sz * 0.3, 0, sz); ctx.closePath(); // petal with a notch

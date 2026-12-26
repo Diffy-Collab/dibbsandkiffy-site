@@ -45,6 +45,7 @@ function buildLight(tx0, ty0, tw, th, W, L) {
   }
   for (const [k, r] of S.rooms) { const x = KX(k), y = KY(k); if (x >= tx0 - 3 && x <= tx1 + 3 && y >= ty0 - 3 && y <= ty1 + 3 && roomOf(k)) stamp(x + 0.5, y + 0.5, r === 'glow' ? 5 : 2.6, r === 'glow' ? 0.9 : 0.35); }
   for (const [x, y] of shroomLights(tx0, tx1)) stamp(x, y, 2.2, 0.75);
+  if (typeof lairLights === 'function') lairLights(stamp, tx0, tx1, ty0, ty1); // lairart.js
   for (const e of S.ents) if (e.kind === 'aphid' || e.kind === 'raphid') { if (e.x >= tx0 && e.x <= tx1 && e.y >= ty0 && e.y <= ty1 && e.y > surf(e.x)) stamp(e.x + 0.5, e.y + 0.5, 1.4, 0.25); }
   // darkness per tile
   const d = LImg.data, deep = 0.66, nd = nightDark();

@@ -80,7 +80,7 @@ for (const k of ['spider', 'jumper', 'centipede', 'raider', 'rmajor', 'rqueen', 
 (() => { const dc = window.drawCreature; window.drawCreature = function (c, x, y, z) {
   if (c.kind === 'mole') { drawMole(c, x, y, z); return; }
   if (!c.big) return dc.apply(this, arguments); ctx.save(); ctx.translate(x, y); ctx.scale(c.big, c.big); ctx.translate(-x, -y); try { dc.apply(this, arguments); } finally { ctx.restore(); }
-  if (c.stuck > S.t + 1e9 && z >= 8) { ctx.fillStyle = 'rgba(230,230,255,.7)'; ctx.font = `700 ${Math.max(8, z * 0.3)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('z', x + z * 0.6 + Math.sin(S.t) * 2, y - z * 1.2 - (S.t * 6 % 10)); } }; })();
+  if (c.stuck > S.t + 1e9 && z >= 8 && c.kind !== 'centipede') { ctx.fillStyle = 'rgba(230,230,255,.7)'; ctx.font = `700 ${Math.max(8, z * 0.3)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('z', x + z * 0.6 + Math.sin(S.t) * 2, y - z * 1.2 - (S.t * 6 % 10)); } }; })();
 function drawMole(c, x, y, z) { // a giant mole cricket: velvety brown body, a hard shield behind the head, shovel front legs
   const s = z * 1.6 * (c.big || 1), flip = Math.cos(c.ang || 0) < 0 ? -1 : 1, dig = Math.sin(S.t * 6 + c.id) * 0.25;
   ctx.save(); ctx.translate(x, y + z * 0.3); ctx.scale(flip, 1); ctx.lineJoin = ctx.lineCap = 'round';
@@ -98,29 +98,16 @@ function drawMole(c, x, y, z) { // a giant mole cricket: velvety brown body, a h
   ctx.restore();
   if (c.hp < c.maxHp && z > 6) { const hy = y - s * 0.5; ctx.fillStyle = '#300'; ctx.fillRect(x - s * 0.6, hy, s * 1.2, 4); ctx.fillStyle = '#ff5b5b'; ctx.fillRect(x - s * 0.6, hy, s * 1.2 * Math.max(0, c.hp / c.maxHp), 4); }
 }
-X50.draws.push((tx0, tx1, ty0, ty1) => { const L = S.x50 && S.x50.lairs; if (!L || !L.length || cam.z < 5) return; const z = cam.z;
-  for (const l of L) { if (!l.found || l.x1 < tx0 - 2 || l.x0 > tx1 + 2 || l.y1 < ty0 - 2 || l.y0 > ty1 + 2) continue; ctx.save(); ctx.lineCap = 'round';
-    if (l.i === 0) { ctx.strokeStyle = 'rgba(240,240,250,.35)'; ctx.lineWidth = Math.max(0.6, z * 0.02); for (let n = 0; n < 6; n++) { const k = l.keys[Math.floor(hash(n, l.cx, 31) * l.keys.length)], x = KX(k), y = KY(k); const cx = wsx(x + 0.5), cy = wsy(y + 0.5), r = z * (1 + hash(n, 2, 32)); for (let s = 0; s < 6; s++) { const a = s / 6 * TAU; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke(); } for (let ring = 1; ring <= 3; ring++) { ctx.beginPath(); for (let s = 0; s <= 6; s++) { const a = s / 6 * TAU; ctx.lineTo(cx + Math.cos(a) * r * ring / 3, cy + Math.sin(a) * r * ring / 3); } ctx.stroke(); } } } // cobwebs
-    else if (l.i === 1) { ctx.fillStyle = 'rgba(200,150,90,.35)'; for (let n = 0; n < 8; n++) { const k = l.keys[Math.floor(hash(n, l.cx, 33) * l.keys.length)]; if (SOLID[getT(KX(k), KY(k) + 1)]) { ctx.beginPath(); ctx.ellipse(wsx(KX(k) + 0.5), wsy(KY(k) + 1) - z * 0.06, z * 0.4, z * 0.06, 0, 0, TAU); ctx.fill(); } } } // shed husks
-    else if (l.i === 2) { ctx.fillStyle = 'rgba(160,40,30,.5)'; const k = l.keys.slice().sort((p, q) => KY(p) - KY(q))[0], x = wsx(KX(k) + 0.5), y = wsy(KY(k)); ctx.beginPath(); ctx.moveTo(x - z * 0.3, y); ctx.lineTo(x + z * 0.3, y); ctx.lineTo(x + z * 0.3, y + z * 0.7); ctx.lineTo(x, y + z * 0.5); ctx.lineTo(x - z * 0.3, y + z * 0.7); ctx.fill(); } // the fortress banner
-    else { const gl = ctx.createRadialGradient(wsx(l.cx), wsy(l.cy), 0, wsx(l.cx), wsy(l.cy), z * 6); gl.addColorStop(0, 'rgba(255,180,60,.14)'); gl.addColorStop(1, 'rgba(255,180,60,0)'); ctx.fillStyle = gl; ctx.fillRect(wsx(l.cx) - z * 6, wsy(l.cy) - z * 6, z * 12, z * 12); } // amber glow
-    ctx.restore(); }
-});
+// (webs, husks, banners and crystals: lairart.js)
 // tapping inside a lair tells you about it
 (() => { const st = window.smallThingAt; window.smallThingAt = function (tx, ty) { const L = S.x50 && S.x50.lairs; if (L) for (const l of L) { if (!l.found || tx < l.x0 - 1 || tx > l.x1 + 2 || ty < l.y0 - 1 || ty > l.y1 + 2) continue; if (!l.keys.includes(K(Math.floor(tx), Math.floor(ty))) && l.open) continue; const D = LAIR[l.i], left = S.ents.filter(c => c.lair === l.i && !c.dead && !c.lairBoss).length;
     const desc = l.cleared ? `Cleared. Your colony beat the ${D.boss[1].toLowerCase()} here.` : !l.open ? `Sealed behind solid rock. Clear the ${LAIR[l.i - 1].name.toLowerCase()} to open it.` : l.awake ? `Awake! ${left} guard${left === 1 ? '' : 's'} and the ${D.boss[1].toLowerCase()} are fighting back, and hunters come up into your tunnels every few days until the boss falls.` : `Asleep: ${left} guard${left === 1 ? '' : 's'} and a ${D.boss[1].toLowerCase()}. Leave it alone and it stays quiet. Attack anything in it and the whole lair wakes up. Beating the boss gives research, a relic and food.`;
     return { custom: D.name, desc, x: Math.floor(tx), y: Math.floor(ty) }; } return st.apply(this, arguments); }; })();
 // deep lairs sit in near-total darkness, so once found their outline and name are drawn over the dark, like a map:
 // red while awake, grey while sealed, gold once cleared
-const lairLines = new Map();
-function lairLine(l) { let o = lairLines.get(l); if (o) return o; const inside = new Set(l.keys), p = new Path2D(), v = (x, y) => inside.has(K(x, y)) ? 1 : 0;
-  for (let y = l.y0 - 1; y <= l.y1; y++) for (let x = l.x0 - 1; x <= l.x1; x++) { const a = v(x, y), b = v(x + 1, y), c = v(x + 1, y + 1), d = v(x, y + 1), n = a * 8 + b * 4 + c * 2 + d; if (!n || n === 15) continue;
-    const T_ = [x + 1, y + 0.5], R_ = [x + 1.5, y + 1], B_ = [x + 1, y + 1.5], L_ = [x + 0.5, y + 1], seg = (P, Q) => { p.moveTo(P[0], P[1]); p.lineTo(Q[0], Q[1]); };
-    switch (n) { case 1: case 14: seg(L_, B_); break; case 2: case 13: seg(B_, R_); break; case 3: case 12: seg(L_, R_); break; case 4: case 11: seg(T_, R_); break; case 5: seg(L_, T_); seg(B_, R_); break; case 6: case 9: seg(T_, B_); break; case 7: case 8: seg(L_, T_); break; case 10: seg(T_, R_); seg(L_, B_); break; } }
-  o = p; lairLines.set(l, o); return o; }
 (() => { const dl = window.drawLighting; window.drawLighting = function (tx0, tx1, ty0, ty1) { const r = dl.apply(this, arguments); const L = S && S.x50 && S.x50.lairs; if (!L || !L.length || cam.z < 2) return r;
   for (const l of L) { if (!l.found || l.x1 < tx0 - 2 || l.x0 > tx1 + 2 || l.y1 < ty0 - 2 || l.y0 > ty1 + 2) continue; const z = cam.z, col = l.cleared ? '255,215,120' : !l.open ? '190,190,200' : l.awake ? '255,110,90' : '255,225,170';
-    ctx.save(); ctx.setTransform(z * DPR, 0, 0, z * DPR, wsx(0) * DPR, wsy(0) * DPR); ctx.strokeStyle = `rgba(${col},.5)`; ctx.lineWidth = 2 / z; ctx.lineJoin = ctx.lineCap = 'round'; if (!l.open) ctx.setLineDash([4 / z, 3 / z]); ctx.stroke(lairLine(l)); ctx.restore();
+    ctx.save(); ctx.setTransform(z * DPR, 0, 0, z * DPR, wsx(0) * DPR, wsy(0) * DPR); ctx.strokeStyle = `rgba(${col},${!l.open ? 0.4 : z > 13 ? 0.16 : 0.45})`; ctx.lineWidth = 2 / z; ctx.lineJoin = ctx.lineCap = 'round'; if (!l.open) ctx.setLineDash([4 / z, 3 / z]); ctx.stroke(denInfo(l).line); ctx.restore();
     if (z >= 5) { const D = LAIR[l.i], t = D.name + (l.cleared ? ' (cleared)' : !l.open ? ' (sealed)' : l.awake ? ' (awake!)' : ' (asleep)'), x = wsx(l.cx + 0.5), y = wsy(l.y0) - 8; ctx.save(); ctx.font = '700 11px Nunito, sans-serif'; const w = ctx.measureText(t).width + 16;
       ctx.fillStyle = 'rgba(30,18,8,.85)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 10, w, 18, 6); ctx.fill(); ctx.strokeStyle = `rgba(${col},.8)`; ctx.lineWidth = 1.2; ctx.stroke(); ctx.fillStyle = `rgb(${col})`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y); ctx.restore(); } }
   return r; }; })();

@@ -277,7 +277,7 @@ function inspect(o, refresh) {
     if (!o.found) h += '<div>Not discovered yet. Send scouts!</div>';
     if (o.fact) h += `<button class="link" onclick="openPedia('${o.fact}')">Learn more</button>`;
   } else if (o.custom) {
-    h += `<h4>${esc(o.custom)}</h4>${o.desc ? `<div>${esc(o.desc)}</div>` : ''}${o.extra || ''}${o.act ? `<button class="btn" style="margin-top:8px;width:100%" onclick="${o.act[1]}">${esc(o.act[0])}</button>` : ''}${o.fact ? `<button class="link" onclick="openPedia('${o.fact}')">Learn more</button>` : ''}`;
+    h += `<h4>${esc(o.custom)}</h4>${o.desc ? `<div>${esc(o.desc)}</div>` : ''}${o.extra || ''}${o.act ? `<button class="btn" style="margin-top:8px;width:100%" onclick="${o.act[1]}">${esc(o.act[0])}</button>` : ''}${o.fact ? `<button class="link" onclick="openPedia('${o.fact}')">Learn more</button>` : ''}${razeBtn(o)}`;
   } else if (o.bush) {
     h += bushInspectHTML(o.bush);
   } else if (o.stage) {
@@ -298,6 +298,7 @@ function inspect(o, refresh) {
       if (st) h += `<div><b>${({ alive: st.doom ? 'Roots badly chewed: it will be sick next spring' : 'Healthy', sick: 'Sick from chewed roots', snag: 'Dead, still standing', falling: 'Falling!' })[st.stage] || ''}</b>${st.cut && st.cut.length ? ' · ' + st.cut.length + ' of ' + tr.roots.length + ' roots cut' : ''}</div>`; }
     if (o.tile === T.CLAY) h += `<button class="link" onclick="openPedia('clay')">Learn more</button>`;
   }
+  if (o.room && o.tile !== undefined && !o.plan) h += razeBtn(o);
   if (o.def && !o.dead && flagWorthy(o) && uiOK('flag')) h += `<button class="btn ghost" style="margin-top:8px;min-height:44px" onclick="huntIt(${o.id})">${o.def.hostile ? 'Send soldiers to attack' : 'Send soldiers to hunt'}</button>`;
   // a live refresh must not rebuild the panel under the player's finger or mouse (that swallowed clicks on its buttons)
   if (refresh && (inspHold || box.matches(':hover'))) { if (inspLast !== h) { const bars = box.querySelectorAll('.bar i'), nb = h.match(/width:[\d.]+%/g) || []; bars.forEach((b, i) => { if (nb[i]) b.style.width = nb[i].slice(6); }); } return; }

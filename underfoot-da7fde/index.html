@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <script>/* always the newest version: phones like to keep old copies */
-(function(){var V="20261226145755";function look(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():V}).then(function(n){n=n.trim();if(!n||n===V)return;var k="uf_tried_"+n;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){return}var idle=true;try{idle=!S||S.demo}catch(e){}if(idle)location.replace(location.pathname+"?v="+n)}).catch(function(){})}look();document.addEventListener("visibilitychange",function(){if(!document.hidden)look()})})();</script>
+(function(){var V="20261226153207";function look(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():V}).then(function(n){n=n.trim();if(!n||n===V)return;var k="uf_tried_"+n;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){return}var idle=true;try{idle=!S||S.demo}catch(e){}if(idle)location.replace(location.pathname+"?v="+n)}).catch(function(){})}look();document.addEventListener("visibilitychange",function(){if(!document.hidden)look()})})();</script>
 <meta name="theme-color" content="#15100c">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Underfoot">
 <title>Underfoot: ant colony</title>
@@ -621,7 +621,8 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
 #photoBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;padding:12px 16px;border-radius:16px;max-width:calc(100vw - 20px);background:var(--tex-grain) 0 0/300px,var(--glass2);border:1px solid rgba(0,0,0,.6);box-shadow:inset 0 0 0 1px rgba(232,186,110,.4),0 12px 30px rgba(0,0,0,.5);color:var(--txt)}
 #photoBar.hidden{display:none}#photoBar>b{font-family:Gluten,Fredoka,sans-serif;color:#ffd08a}#photoBar .pf{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #photoBar .pf button{padding:6px 11px;border-radius:9px;border:2px solid rgba(255,208,138,.3);background:rgba(0,0,0,.3);color:var(--txt);font-weight:700;font-family:Nunito,sans-serif;cursor:pointer}#photoBar .pf button.on{border-color:#ffb547;background:rgba(255,181,71,.2)}
-#photoBar .pa{display:flex;gap:8px}#photoBar small{color:var(--dim)}
+#photoBar .pa{display:flex;gap:8px}#photoBar small{color:var(--dim)}#photoBar .pz{display:flex;gap:8px;align-items:center;width:100%;justify-content:center}#photoBar .pz button{min-width:44px;min-height:44px;border-radius:10px;font-weight:800;font-size:20px;padding:0 10px;background:rgba(0,0,0,.35);border:2px solid rgba(255,208,138,.3);color:var(--txt);cursor:pointer}body.photo>*:not(canvas):not(#photoBar):not(#modal){visibility:hidden!important}#photoBar{width:min(460px,calc(100vw - 16px))!important;padding:10px 12px!important}#photoBar .pf{flex-wrap:nowrap!important;justify-content:flex-start!important;overflow-x:auto;width:100%;scrollbar-width:none}#photoBar .pf::-webkit-scrollbar{display:none}#photoBar .pf button{flex:none;min-height:40px;white-space:nowrap}#photoBar .pf i{flex:none;width:1px;background:rgba(255,208,138,.35);margin:4px 2px}#photoBar .pa{width:100%}#photoBar .pa .btn{flex:1 1 auto;min-height:44px;padding:8px 10px;font-size:15px;white-space:nowrap}#photoBar small{font-size:12px;text-align:center}#photoBar .pz input{flex:1;min-width:80px;max-width:220px;touch-action:none}#photoBar{bottom:max(12px,calc(env(safe-area-inset-bottom) + 6px))}@media(max-height:500px){#photoBar{padding:8px 12px;gap:5px}#photoBar small,#photoBar>b{display:none}}
+
 #cv.vign{box-shadow:inset 0 0 200px rgba(40,20,0,.7)}
 
 /* looks shop, title extras, chat vote */
@@ -633,102 +634,104 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
 
 
 
-<script src="js/util.js?v=20261226145755"></script>
-<script src="js/content.js?v=20261226145755"></script>
-<script src="js/world.js?v=20261226145755"></script>
-<script src="js/water.js?v=20261226145755"></script>
-<script src="js/soil.js?v=20261226145755"></script>
-<script src="js/sim.js?v=20261226145755"></script>
-<script src="js/creatures.js?v=20261226145755"></script>
-<script src="js/tech.js?v=20261226145755"></script>
-<script src="js/deadwood.js?v=20261226145755"></script>
-<script src="js/curios.js?v=20261226145755"></script>
-<script src="js/worms.js?v=20261226145755"></script>
-<script src="js/bushes.js?v=20261226145755"></script>
-<script src="js/nest.js?v=20261226145755"></script>
-<script src="js/progress.js?v=20261226145755"></script>
-<script src="js/canopy.js?v=20261226145755"></script>
-<script src="js/butterflies.js?v=20261226145755"></script>
-<script src="js/floatleaves.js?v=20261226145755"></script>
-<script src="js/plants.js?v=20261226145755"></script>
-<script src="js/dock.js?v=20261226145755"></script>
-<script src="js/volume.js?v=20261226145755"></script>
-<script src="js/growth.js?v=20261226145755"></script>
-<script src="js/site.js?v=20261226145755"></script>
-<script src="js/render.js?v=20261226145755"></script>
-<script src="js/light.js?v=20261226145755"></script>
-<script src="js/critters.js?v=20261226145755"></script>
-<script src="js/terrain.js?v=20261226145755"></script>
-<script src="js/modes.js?v=20261226145755"></script>
-<script src="js/saves.js?v=20261226145755"></script>
-<script src="js/ui.js?v=20261226145755"></script>
-<script src="js/music.js?v=20261226145755"></script>
-<script src="js/qmenu.js?v=20261226145755"></script>
-<script src="js/ideas.js?v=20261226145755"></script>
-<script src="js/menuart.js?v=20261226145755"></script>
-<script src="js/gamestyle.js?v=20261226145755"></script>
-<script src="js/upgrades.js?v=20261226145755"></script>
-<script src="js/life.js?v=20261226145755"></script>
-<script src="js/threats.js?v=20261226145755"></script>
-<script src="js/events.js?v=20261226145755"></script>
-<script src="js/squads.js?v=20261226145755"></script>
-<script src="js/manage.js?v=20261226145755"></script>
-<script src="js/story.js?v=20261226145755"></script>
-<script src="js/learn.js?v=20261226145755"></script>
-<script src="js/species2.js?v=20261226145755"></script>
-<script src="js/polish.js?v=20261226145755"></script>
-<script src="js/biz.js?v=20261226145755"></script>
-<script src="js/options.js?v=20261226145755"></script>
-<script src="js/progression.js?v=20261226145755"></script>
-<script src="js/combat.js?v=20261226145755"></script>
-<script src="js/artrooms.js?v=20261226145755"></script>
-<script src="js/artcreatures.js?v=20261226145755"></script>
-<script src="js/artbuilds.js?v=20261226145755"></script>
-<script src="js/artdecor.js?v=20261226145755"></script>
-<script src="js/artitems.js?v=20261226145755"></script>
-<script src="js/artcurios.js?v=20261226145755"></script>
-<script src="js/artevents.js?v=20261226145755"></script>
-<script src="js/artgear.js?v=20261226145755"></script>
-<script src="js/roomsetup.js?v=20261226145755"></script>
-<script src="js/chronicle.js?v=20261226145755"></script>
-<script src="js/variety.js?v=20261226145755"></script>
-<script src="js/buildsites.js?v=20261226145755"></script>
-<script src="js/hotel.js?v=20261226145755"></script>
-<script src="js/trophies.js?v=20261226145755"></script>
-<script src="js/midden.js?v=20261226145755"></script>
-<script src="js/caves.js?v=20261226145755"></script>
-<script src="js/forecast.js?v=20261226145755"></script>
-<script src="js/roomquality.js?v=20261226145755"></script>
-<script src="js/mazes.js?v=20261226145755"></script>
-<script src="js/lairs.js?v=20261226145755"></script>
-<script src="js/snow.js?v=20261226145755"></script>
-<script src="js/flowerlife.js?v=20261226145755"></script>
+<script src="js/util.js?v=20261226153207"></script>
+<script src="js/content.js?v=20261226153207"></script>
+<script src="js/world.js?v=20261226153207"></script>
+<script src="js/water.js?v=20261226153207"></script>
+<script src="js/soil.js?v=20261226153207"></script>
+<script src="js/sim.js?v=20261226153207"></script>
+<script src="js/creatures.js?v=20261226153207"></script>
+<script src="js/tech.js?v=20261226153207"></script>
+<script src="js/deadwood.js?v=20261226153207"></script>
+<script src="js/curios.js?v=20261226153207"></script>
+<script src="js/worms.js?v=20261226153207"></script>
+<script src="js/bushes.js?v=20261226153207"></script>
+<script src="js/nest.js?v=20261226153207"></script>
+<script src="js/progress.js?v=20261226153207"></script>
+<script src="js/canopy.js?v=20261226153207"></script>
+<script src="js/butterflies.js?v=20261226153207"></script>
+<script src="js/floatleaves.js?v=20261226153207"></script>
+<script src="js/plants.js?v=20261226153207"></script>
+<script src="js/dock.js?v=20261226153207"></script>
+<script src="js/volume.js?v=20261226153207"></script>
+<script src="js/growth.js?v=20261226153207"></script>
+<script src="js/site.js?v=20261226153207"></script>
+<script src="js/render.js?v=20261226153207"></script>
+<script src="js/light.js?v=20261226153207"></script>
+<script src="js/critters.js?v=20261226153207"></script>
+<script src="js/terrain.js?v=20261226153207"></script>
+<script src="js/modes.js?v=20261226153207"></script>
+<script src="js/saves.js?v=20261226153207"></script>
+<script src="js/ui.js?v=20261226153207"></script>
+<script src="js/music.js?v=20261226153207"></script>
+<script src="js/qmenu.js?v=20261226153207"></script>
+<script src="js/ideas.js?v=20261226153207"></script>
+<script src="js/menuart.js?v=20261226153207"></script>
+<script src="js/gamestyle.js?v=20261226153207"></script>
+<script src="js/upgrades.js?v=20261226153207"></script>
+<script src="js/life.js?v=20261226153207"></script>
+<script src="js/threats.js?v=20261226153207"></script>
+<script src="js/events.js?v=20261226153207"></script>
+<script src="js/squads.js?v=20261226153207"></script>
+<script src="js/manage.js?v=20261226153207"></script>
+<script src="js/story.js?v=20261226153207"></script>
+<script src="js/learn.js?v=20261226153207"></script>
+<script src="js/species2.js?v=20261226153207"></script>
+<script src="js/polish.js?v=20261226153207"></script>
+<script src="js/biz.js?v=20261226153207"></script>
+<script src="js/options.js?v=20261226153207"></script>
+<script src="js/progression.js?v=20261226153207"></script>
+<script src="js/combat.js?v=20261226153207"></script>
+<script src="js/artrooms.js?v=20261226153207"></script>
+<script src="js/artcreatures.js?v=20261226153207"></script>
+<script src="js/artbuilds.js?v=20261226153207"></script>
+<script src="js/artdecor.js?v=20261226153207"></script>
+<script src="js/artitems.js?v=20261226153207"></script>
+<script src="js/artcurios.js?v=20261226153207"></script>
+<script src="js/artevents.js?v=20261226153207"></script>
+<script src="js/artgear.js?v=20261226153207"></script>
+<script src="js/roomsetup.js?v=20261226153207"></script>
+<script src="js/chronicle.js?v=20261226153207"></script>
+<script src="js/variety.js?v=20261226153207"></script>
+<script src="js/buildsites.js?v=20261226153207"></script>
+<script src="js/hotel.js?v=20261226153207"></script>
+<script src="js/trophies.js?v=20261226153207"></script>
+<script src="js/midden.js?v=20261226153207"></script>
+<script src="js/caves.js?v=20261226153207"></script>
+<script src="js/lairart.js?v=20261226153207"></script>
+<script src="js/forecast.js?v=20261226153207"></script>
+<script src="js/roomquality.js?v=20261226153207"></script>
+<script src="js/mazes.js?v=20261226153207"></script>
+<script src="js/lairs.js?v=20261226153207"></script>
+<script src="js/snow.js?v=20261226153207"></script>
+<script src="js/flowerlife.js?v=20261226153207"></script>
 
-<script src="js/queen.js?v=20261226145755"></script>
-<script src="js/broodpanel.js?v=20261226145755"></script>
-<script src="js/alarm.js?v=20261226145755"></script>
-<script src="js/seasons.js?v=20261226145755"></script>
-<script src="js/faraway.js?v=20261226145755"></script>
-<script src="js/ropes.js?v=20261226145755"></script>
-<script src="js/bail.js?v=20261226145755"></script>
-<script src="js/rising.js?v=20261226145755"></script>
-<script src="js/haul.js?v=20261226145755"></script>
-<script src="js/gates.js?v=20261226145755"></script>
-<script src="js/yearsong.js?v=20261226145755"></script>
-<script src="js/flip.js?v=20261226145755"></script>
-<script src="js/crowd.js?v=20261226145755"></script>
-<script src="js/kitchen.js?v=20261226145755"></script>
-<script src="js/ranch.js?v=20261226145755"></script>
-<script src="js/farmui.js?v=20261226145755"></script>
-<script src="js/wargear.js?v=20261226145755"></script>
-<script src="js/phone.js?v=20261226145755"></script>
-<script src="js/leafroof.js?v=20261226145755"></script>
-<script src="js/online.js?v=20261226145755"></script>
-<script src="js/passon.js?v=20261226145755"></script>
-<script src="js/neighbors.js?v=20261226145755"></script>
-<script src="js/shared.js?v=20261226145755"></script>
-<script src="js/honeytitle.js?v=20261226145755"></script>
-<script src="js/menuicons.js?v=20261226145755"></script>
-<script src="js/main.js?v=20261226145755"></script>
+<script src="js/queen.js?v=20261226153207"></script>
+<script src="js/broodpanel.js?v=20261226153207"></script>
+<script src="js/alarm.js?v=20261226153207"></script>
+<script src="js/seasons.js?v=20261226153207"></script>
+<script src="js/faraway.js?v=20261226153207"></script>
+<script src="js/ropes.js?v=20261226153207"></script>
+<script src="js/bail.js?v=20261226153207"></script>
+<script src="js/rising.js?v=20261226153207"></script>
+<script src="js/haul.js?v=20261226153207"></script>
+<script src="js/gates.js?v=20261226153207"></script>
+<script src="js/yearsong.js?v=20261226153207"></script>
+<script src="js/flip.js?v=20261226153207"></script>
+<script src="js/crowd.js?v=20261226153207"></script>
+<script src="js/kitchen.js?v=20261226153207"></script>
+<script src="js/ranch.js?v=20261226153207"></script>
+<script src="js/farmui.js?v=20261226153207"></script>
+<script src="js/wargear.js?v=20261226153207"></script>
+<script src="js/phone.js?v=20261226153207"></script>
+<script src="js/leafroof.js?v=20261226153207"></script>
+<script src="js/demolish.js?v=20261226153207"></script>
+<script src="js/online.js?v=20261226153207"></script>
+<script src="js/passon.js?v=20261226153207"></script>
+<script src="js/neighbors.js?v=20261226153207"></script>
+<script src="js/shared.js?v=20261226153207"></script>
+<script src="js/honeytitle.js?v=20261226153207"></script>
+<script src="js/menuicons.js?v=20261226153207"></script>
+<script src="js/main.js?v=20261226153207"></script>
 </body>
 </html>

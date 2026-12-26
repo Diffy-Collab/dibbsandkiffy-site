@@ -3,6 +3,7 @@
 'use strict';
 let touchDraw = false, touchBox = false, touchRub = false; // Draw, Box and Erase buttons on the small bar
 const TMODE = { room: 'box' }; // how each tool was last used: 'box', 'draw' or 'tap'. Rooms start with Box.
+const dragBuild = () => tool === 'build' && (buildType === 'awning' || buildType === 'lift'); // canopies and lifts are always dragged out
 const boxOn = () => TOUCH && touchBox && ['dig', 'fill', 'room', 'erase'].includes(tool);
 function setMode(m) { const on = m === 'box' ? !touchBox : !touchDraw; touchBox = m === 'box' && on; touchDraw = m === 'draw' && on; TMODE[tool] = on ? m : 'tap'; popOpen = false; tbarSync(); }
 function rubToggle() { touchRub = !touchRub; popOpen = false; tbarSync(); }
@@ -63,10 +64,10 @@ function tbarSync() { let el = $('tbar'); if (!el) { el = document.createElement
   const on = !!tbarOn(), b = document.body.classList; el.classList.toggle('hidden', !on); b.toggle('tbon', on); b.toggle('popshut', on && hasPop() && !popOpen); b.toggle('popup', on && hasPop() && popOpen); if (!on) { tbarKey = ''; return; }
   const tap = tbarTap(), n = undoFor === S ? UNDO.length : 0, key = [tool, tbarName(), tap, touchDraw, touchBox, touchRub, n > 0, popOpen, brush, phoneNow()].join('|'); if (key === tbarKey) return; tbarKey = key;
   const four = !tap && tool !== 'build', B = (on, act, t) => `<button class="tbi ${on ? 'on' : ''}" aria-pressed="${on}" onclick="${act}">${t}</button>`, undo = `<button class="tbi" ${n ? '' : 'disabled'} onclick="undoStroke()">Undo</button>`;
-  const hint = tap ? 'Tap to place' : touchBox ? (touchRub ? 'Drag a box to erase' : 'Drag a box, corner to corner') : touchDraw ? (touchRub ? 'Drag to erase' : 'Drag to mark') : four ? (touchRub ? 'Tap a square to erase it' : 'Tap a square, or hold and drag') : 'Tap or hold to mark';
+  const hint = tap ? 'Tap to place' : dragBuild() ? (buildType === 'lift' ? 'Drag up or down a shaft' : 'Drag from end to end') : touchBox ? (touchRub ? 'Drag a box to erase' : 'Drag a box, corner to corner') : touchDraw ? (touchRub ? 'Drag to erase' : 'Drag to mark') : four ? (touchRub ? 'Tap a square to erase it' : 'Tap a square, or hold and drag') : 'Tap or hold to mark';
   el.className = 'panel' + (four ? ' two' : ''); // two rows on a narrow phone: what you're doing, then how
   const head = `<button class="tbn" ${hasPop() ? `onclick="popOpen=!popOpen;tbarSync()" aria-expanded="${popOpen}"` : 'onclick="tbarInfo()"'}><b>${tbarName()}</b><small>${hint}</small></button>${hasPop() ? `<button class="tbi" onclick="popOpen=!popOpen;tbarSync()">${popOpen ? 'Hide' : 'Change'}</button>` : ''}${tool !== 'flag' ? '<button class="tbi q" onclick="tbarInfo()" aria-label="What is this?">i</button>' : ''}`, done = `<button class="tbi ok" onclick="setTool('look')">Done</button>`;
-  el.innerHTML = four ? `<div class="tr1">${head}${done}</div><div class="tr2">${B(touchBox, "setMode('box')", 'Box')}${B(touchDraw, "setMode('draw')", 'Draw')}${tool === 'erase' ? '' : B(touchRub, 'rubToggle()', 'Erase')}${undo}</div>` : head + (tap ? '' : B(touchDraw, "setMode('draw')", 'Draw')) + done;
+  el.innerHTML = four ? `<div class="tr1">${head}${done}</div><div class="tr2">${B(touchBox, "setMode('box')", 'Box')}${B(touchDraw, "setMode('draw')", 'Draw')}${tool === 'erase' ? '' : B(touchRub, 'rubToggle()', 'Erase')}${undo}</div>` : head + (tap || dragBuild() ? '' : B(touchDraw, "setMode('draw')", 'Draw')) + done;
   document.documentElement.style.setProperty('--tbH', el.offsetHeight + 'px'); }
 (() => { const st = window.setTool; window.setTool = function (t) { const was = tool, r = st.apply(this, arguments); if (tool !== was) { touchBox = TMODE[tool] === 'box'; touchDraw = TMODE[tool] === 'draw' && tool !== 'build'; touchRub = false; popOpen = true; if (TOUCH && PAINT_TOOLS[tool] && cam.z < 20) zoomTo(20); } tbarSync(); return r; };
   const rt = window.refreshTools; window.refreshTools = function () { const r = rt.apply(this, arguments); tbarSync(); return r; };

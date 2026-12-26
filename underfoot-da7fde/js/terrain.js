@@ -600,24 +600,33 @@ function treeSprite(t, sea, P) {
   if (treeSpr.size > 60) { let old = null; for (const [k, v] of treeSpr) if (!old || v.used < treeSpr.get(old).used) old = k; treeSpr.delete(old); }
   return sp;
 }
-// a pine: tiers of needles, darker underneath, snow on top in winter
+// a pine or fir: rows of real boughs from the skirt to the spire. Each bough droops from the trunk and lifts at its tip, with
+// sprays of needles hanging off it. Rows are painted from the bottom up, so every row rests on the one below, like shingles.
 function drawPine(g, t, X, Y, P, sea, stg) {
-  const col = stg === 'sick' ? ['#4d4a1c', '#6e6a28', '#8f8a3a'] : t.vr === 'fir' ? ['#0e2e22', '#174431', '#285f43'] : ['#173f26', '#245a33', '#3a7a46'], rnd = k => hash(Math.floor(t.g * 2), k, 777);
-  const tiers = [...t.blobs].sort((a, b) => b.y - a.y), yLo = tiers.length ? tiers[0].y : 0, yHi = tiers.length ? tiers[tiers.length - 1].y : 0;
-  for (const b of tiers) {
-    // a full conifer silhouette: broad skirts at the bottom tapering to a narrow spire (the old tiers were barely wider than the trunk)
-    const low = yLo === yHi ? 1 : (b.y - yHi) / (yLo - yHi), base = b.y + b.ry * 0.6, top = b.y - b.ry * 1.5, w = b.rx * (t.vr === 'fir' ? 1.35 + low * 0.75 : 1.5 + low * 0.9), n = Math.max(5, Math.round(w * 1.6));
-    const shape = () => { g.beginPath(); g.moveTo(X(t.cx), Y(top)); g.quadraticCurveTo(X(t.cx + w * 0.55), Y(b.y - b.ry * 0.2), X(t.cx + w), Y(base));
-      for (let i = n; i >= 0; i--) { const xx = t.cx - w + (2 * w) * i / n, dip = i % 2 ? 0.35 : 0; g.lineTo(X(xx), Y(base - dip * b.ry)); }
-      g.quadraticCurveTo(X(t.cx - w * 0.55), Y(b.y - b.ry * 0.2), X(t.cx), Y(top)); g.closePath(); };
-    g.fillStyle = col[0]; shape(); g.fill();
-    g.save(); shape(); g.clip();
-    g.fillStyle = col[1]; g.beginPath(); g.ellipse(X(t.cx - w * 0.25), Y(b.y - b.ry * 0.3), w * 0.7 * P, b.ry * 0.9 * P, -0.2, 0, 7); g.fill();
-    g.strokeStyle = col[2]; g.lineWidth = Math.max(1, P * 0.08);
-    for (let i = 0; i < n * 3; i++) { const xx = t.cx + (rnd(i + b.tier * 50) - 0.5) * 2 * w, yy = top + (base - top) * (0.3 + rnd(i + b.tier * 50 + 20) * 0.7); g.beginPath(); g.moveTo(X(xx), Y(yy)); g.lineTo(X(xx + (xx > t.cx ? 0.5 : -0.5)), Y(yy + 0.35)); g.stroke(); }
-    if (snowK() > 0.05) { g.fillStyle = `rgba(246,249,255,${(0.95 * snowK()).toFixed(2)})`; g.beginPath(); g.ellipse(X(t.cx), Y(b.y - b.ry * 0.55), w * 0.75 * P, b.ry * 0.45 * P, 0, Math.PI, 0); g.fill(); }
-    g.restore();
-  }
+  if (!t.blobs.length) return; const fir = t.vr === 'fir', sick = stg === 'sick', sn = snowK(), H = (k, m = 0) => hash(Math.floor(t.g * 4) + (t.gen || 0) * 31, k, 777 + m);
+  const C = sick ? ['#2e2c10', '#5a561f', '#7d7830', '#a8a24c'] : fir ? ['#0b2820', '#1b4c3e', '#34765e', '#79b898'] : ['#10301a', '#235c34', '#418a4a', '#8cc46a'];
+  const tiers = [...t.blobs].sort((a, b) => b.y - a.y), lo = tiers[0], hi = tiers[tiers.length - 1], yB = lo.y + lo.ry * 0.7, yT = Math.max(t.s - t.H - 0.6, hi.y - hi.ry * 1.6), span = yB - yT; if (span < 0.3) return;
+  const wAt = y => { let q = clamp((y - hi.y) / Math.max(0.01, lo.y - hi.y), 0, 1); return (hi.rx + (lo.rx - hi.rx) * q) * (fir ? 1.32 : 1.36) * Math.min(1, (y - yT) / (span * 0.13) + 0.12) + 0.35; };
+  const step = clamp(span / 30, 0.5, 1.55), rows = Math.ceil(span / step), fine = P >= 11;
+  // one spray: a pointed tuft of needles from (x,y), pointing along angle a
+  const spray = (p, x, y, a, l, w) => { const ca = Math.cos(a), sa = Math.sin(a), ex = x + ca * l, ey = y + sa * l, nx = -sa * w, ny = ca * w; p.moveTo(X(x - nx * 0.35), Y(y - ny * 0.35)); p.quadraticCurveTo(X(x + ca * l * 0.45 + nx), Y(y + sa * l * 0.45 + ny), X(ex), Y(ey)); p.quadraticCurveTo(X(x + ca * l * 0.45 - nx), Y(y + sa * l * 0.45 - ny), X(x + nx * 0.35), Y(y + ny * 0.35)); };
+  for (let r = 0; r <= rows; r++) { const y0 = yB - r * step, W = wAt(y0) * (0.86 + H(r, 1) * 0.26); if (W < 0.12) continue; const dark = new Path2D(), mid = new Path2D(), lite = new Path2D(), pins = new Path2D(), wood = new Path2D(), snowP = new Path2D(), cones = [];
+    const drop = fir ? 0.16 : 0.24, big = clamp(W * 0.17, Math.min(0.95, step * 0.72), 1.55), nF = W > 2.4 ? 4 + Math.floor(H(r, 2) * 2) : W > 1 ? 3 : 2;
+    // boughs of this row: two long ones to the sides, shorter ones in between coming toward us
+    const B = []; for (const s of [-1, 1]) B.push([s, W * (0.92 + H(r, s + 4) * 0.12), 0]); for (let i = 0; i < nF; i++) { const u = (i + 0.5) / nF * 2 - 1 + (H(r * 7 + i, 5) - 0.5) * 0.3; B.push([u < 0 ? -1 : 1, W * (0.28 + Math.abs(u) * 0.45), 1]); }
+    for (let bi = 0; bi < B.length; bi++) { const [s, L, front] = B[bi], h0 = H(r * 13 + bi, 6), oy = front ? step * (0.25 + h0 * 0.4) : 0, sag = L * drop + (front ? big * 0.5 : 0), at = u => [t.cx + s * L * u, y0 + oy + sag * (1.35 * u - 0.55 * u * u * u) - (u > 0.8 ? (u - 0.8) * L * 0.1 : 0)];
+      const n = Math.max(3, Math.round(L / (big * 0.42))); { const [ax, ay] = at(0), [bx, by] = at(0.5), [cx2, cy2] = at(1); wood.moveTo(X(ax), Y(ay)); wood.quadraticCurveTo(X(bx * 2 - (ax + cx2) / 2), Y(by * 2 - (ay + cy2) / 2), X(cx2), Y(cy2)); }
+      for (let i = front ? 0 : 1; i <= n; i++) { const u = i / n, [x, y] = at(u), q = H(r * 97 + bi * 23 + i, 7), l = big * (1.35 - u * 0.5) * (0.8 + q * 0.45), out = 0.95 - u * 0.75 + (q - 0.5) * 0.5, a = s > 0 ? out : Math.PI - out, w = l * 0.24;
+        spray(dark, x, y + l * 0.12, a + s * 0.3, l * 1.18, w * 1.25); spray(mid, x, y, a, l, w); if (q > 0.32) spray(lite, x + s * l * 0.05, y - l * 0.1, a - s * 0.38, l * 0.72, w * 0.6);
+        if (fine) for (let k = 0; k < 3; k++) { const v = 0.35 + k * 0.25, px = x + Math.cos(a) * l * v, py = y + Math.sin(a) * l * v, d = a + (k % 2 ? 0.75 : -0.75); pins.moveTo(X(px), Y(py)); pins.lineTo(X(px + Math.cos(d) * l * 0.3), Y(py + Math.sin(d) * l * 0.3)); }
+        if (sn > 0.05 && i % 2 === 0) { const e = l * 0.42; snowP.moveTo(X(x - e), Y(y + l * 0.02)); snowP.quadraticCurveTo(X(x - e * 0.4), Y(y - l * 0.36), X(x + s * e * 0.3), Y(y - l * 0.24)); snowP.quadraticCurveTo(X(x + e), Y(y - l * 0.1), X(x + e), Y(y + l * 0.1)); snowP.quadraticCurveTo(X(x), Y(y - l * 0.02), X(x - e), Y(y + l * 0.02)); }
+        if (!fir && !front && i === n - 1 && H(r * 5 + bi, 8) > 0.72 && P >= 8 && L > 2) cones.push([x, y + l * 0.35]); if (fir && r > rows * 0.72 && i === 2 && H(r * 5 + bi, 8) > 0.6 && P >= 8) cones.push([x, y - l * 0.5]); } }
+    g.fillStyle = C[0]; g.fill(dark); g.strokeStyle = sick ? '#4a3a1e' : '#3c2513'; g.lineWidth = Math.max(0.8, big * 0.1 * P); g.lineCap = 'round'; g.stroke(wood); g.fillStyle = C[1]; g.fill(mid); g.fillStyle = C[2]; g.fill(lite);
+    if (fine) { g.strokeStyle = C[3]; g.globalAlpha = 0.55; g.lineWidth = Math.max(0.6, P * 0.035); g.stroke(pins); g.globalAlpha = 1; }
+    for (const [x, y] of cones) { const c = Math.min(0.42, big * 0.4); g.fillStyle = '#4a2c14'; g.beginPath(); g.ellipse(X(x), Y(y), c * 0.55 * P, c * P, 0, 0, TAU); g.fill(); g.strokeStyle = '#9a6a3a'; g.lineWidth = Math.max(0.5, P * 0.04); g.beginPath(); for (let k = -1; k <= 1; k++) { g.moveTo(X(x - c * 0.45), Y(y + k * c * 0.5)); g.quadraticCurveTo(X(x), Y(y + k * c * 0.5 + c * 0.3), X(x + c * 0.45), Y(y + k * c * 0.5)); } g.stroke(); }
+    if (sn > 0.05) { g.fillStyle = `rgba(244,248,255,${(0.95 * Math.min(1, sn * 1.2)).toFixed(2)})`; g.fill(snowP); } }
+  // the leader at the very top
+  g.strokeStyle = C[1]; g.lineCap = 'round'; g.lineWidth = Math.max(1, P * 0.16); g.beginPath(); g.moveTo(X(t.cx), Y(yT + Math.min(1.6, span * 0.1))); g.lineTo(X(t.cx), Y(yT - Math.min(0.9, span * 0.06))); g.stroke();
 }
 // a clump of pointed leaves around a point, added to the current path (filled later in one go)
 function leafClump(g, cx, cy, r, seed, n = 4) {
