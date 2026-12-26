@@ -114,6 +114,13 @@ function waterSoak(rain) {
 }
 
 // ---------- drawing: a layer between the tunnel back wall and the soil ----------
+// light seen through moving water: a net of bright lines and a slow cloudy mottle, made once as seamless pictures
+let WTEX = null;
+function waterTex() { if (WTEX) return WTEX; const N = 192, C = 7, mk = f => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N), d = im.data; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const [r, gg, b, a] = f(x / N, y / N), i = (y * N + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = a; } g.putImageData(im, 0, 0); return ctx.createPattern(c, 'repeat'); };
+  const cell = (i, j) => { i = (i + C) % C; j = (j + C) % C; return [hash(i, j, 841), hash(i, j, 842)]; }, per = (u, v, n, s) => { const x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, e = t => t * t * (3 - 2 * t), h = (p, q) => hash((p + n) % n, (q + n) % n, s); return (h(i, j) * (1 - e(a)) + h(i + 1, j) * e(a)) * (1 - e(b)) + (h(i, j + 1) * (1 - e(a)) + h(i + 1, j + 1) * e(a)) * e(b); };
+  const net = mk((u0, v0) => { const u = u0 + (per(u0, v0, 6, 845) - 0.5) * 0.07, v = v0 + (per(u0, v0, 6, 846) - 0.5) * 0.07, x = u * C, y = v * C, i = Math.floor(x), j = Math.floor(y); let f1 = 9, f2 = 9; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const o = cell(i + p, j + q), dd = Math.hypot(i + p + o[0] - x, j + q + o[1] - y); if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd; } const k = Math.max(0, 1 - (f2 - f1) * 4.2), pa = per(u0, v0, 4, 847); return [205, 242, 255, 255 * k * k * 0.17 * sstep(0.35, 0.8, pa)]; });
+  const fog = mk((u, v) => { const n = per(u, v, 4, 843) * 0.65 + per(u, v, 9, 844) * 0.35, k = n - 0.5; return k > 0 ? [120, 205, 245, 255 * k * 0.5] : [4, 26, 60, -255 * k * 0.9]; }); return (WTEX = { net, fog, N }); }
+function waterPat(p, tiles, dx, dy) { const s = cam.z * tiles / WTEX.N; p.setTransform(new DOMMatrix([s, 0, 0, s, wsx(0) + dx * cam.z, wsy(0) + dy * cam.z])); return p; }
 function drawWater(tx0, tx1, ty0, ty1) {
   const z = cam.z, t = S.t;
   ctx.beginPath();
@@ -123,23 +130,26 @@ function drawWater(tx0, tx1, ty0, ty1) {
     if (tt !== T.WATER && tt !== T.AIR && tt !== T.LEAF && tt !== T.WOOD) continue;
     const m = mAt(x, y); if (m < 0.02) continue;
     const ma = mAt(x, y - 1);
-    let top;
-    if (ma > 0.02) { top = y; if (m > 0.6) deepW.push([x, y]); }                       // water above: full column
-    else { top = y + 1 - Math.min(1, m) + Math.sin(t * 2 + x * 0.9) * 0.025; tops.push([x, top, m, y]); continue; }
-    ctx.rect(wsx(x) - 0.5, wsy(top), z + 1, wsy(y + 1) - wsy(top) + 0.5);
+    // under the edge of the soil: the soil's corners are rounded, so water has to reach a little way behind them
+    const xl = SOLID[tAt(x - 1, y)] ? 0.5 : 0, xr = SOLID[tAt(x + 1, y)] ? 0.5 : 0, yb = SOLID[tAt(x, y + 1)] ? 0.5 : 0, roof = ma <= 0.02 && m > 0.9 && SOLID[tAt(x, y - 1)]; let top;
+    if (roof) top = y - 0.5; // full to the ceiling: no surface to see
+    else if (ma > 0.02) { top = y; if (m > 0.6) deepW.push([x, y]); }                       // water above: full column
+    else { top = y + 1 - Math.min(1, m) + Math.sin(t * 2 + x * 0.9) * 0.025; tops.push([x, top, m, y, 0, 0, xl, xr, yb]); continue; }
+    ctx.rect(wsx(x - xl) - 0.5, wsy(top), z * (1 + xl + xr) + 1, wsy(y + 1 + yb) - wsy(top) + 0.5);
   }
   // the surface: each top tile becomes a slanted quad whose edges meet its neighbors halfway, so a shallow edge
   // over a slope reads as one smooth sheet instead of a staircase of different-height blocks
   const topAt = new Map(); for (const s of tops) topAt.set(K(s[0], s[3]), s[1]);
   const nb = (x, y, top) => { let best = null, bd = 1.15; for (const yy of [y, y - 1, y + 1]) { const v = topAt.get(K(x, yy)); if (v !== undefined && Math.abs(v - top) < bd) { bd = Math.abs(v - top); best = v; } }
     if (best === null && tAt(x, y) !== T.AIR && SOLID[tAt(x, y)]) return null; return best; };
-  for (const s of tops) { const [x, top, , y] = s, l = nb(x - 1, y, top), r = nb(x + 1, y, top);
+  for (const s of tops) { const [x, top, , y, , , xl, xr, yb] = s, l = nb(x - 1, y, top), r = nb(x + 1, y, top);
     s[4] = l === null ? top : (top + l) / 2; s[5] = r === null ? top : (top + r) / 2;
-    ctx.moveTo(wsx(x) - 0.5, wsy(s[4])); ctx.lineTo(wsx(x + 1) + 0.5, wsy(s[5])); ctx.lineTo(wsx(x + 1) + 0.5, wsy(y + 1) + 0.5); ctx.lineTo(wsx(x) - 0.5, wsy(y + 1) + 0.5); ctx.closePath(); }
-  ctx.fillStyle = 'rgba(52,150,226,.72)'; ctx.fill();
+    const X0 = wsx(x - xl) - 0.5, X1 = wsx(x + 1 + xr) + 0.5, YB = wsy(y + 1 + yb) + 0.5; ctx.moveTo(X0, wsy(s[4])); if (xl) ctx.lineTo(wsx(x), wsy(s[4])); if (xr) ctx.lineTo(wsx(x + 1), wsy(s[5])); ctx.lineTo(X1, wsy(s[5])); ctx.lineTo(X1, YB); ctx.lineTo(X0, YB); ctx.closePath(); }
+  ctx.fillStyle = 'rgba(46,142,218,.74)'; ctx.fill();
+  if (z >= 4 && (tops.length || deepW.length)) { const X = waterTex(); ctx.fillStyle = waterPat(X.fog, 26, Math.sin(t * 0.05) * 3, Math.cos(t * 0.04) * 1.5); ctx.fill(); if (z >= 7) { ctx.fillStyle = waterPat(X.net, 11, t * 0.22 % 11, Math.sin(t * 0.21) * 0.6); ctx.fill(); ctx.fillStyle = waterPat(X.net, 17, -t * 0.16 % 17, Math.cos(t * 0.17) * 0.8); ctx.fill(); } }
   // bright surface line and a soft shine below it, following the same slants
   ctx.strokeStyle = 'rgba(190,235,255,.85)'; ctx.lineWidth = Math.max(1.5, z * 0.07); ctx.lineCap = 'round'; ctx.beginPath();
-  for (const [x, , , , hl, hr] of tops) { ctx.moveTo(wsx(x) - 0.3, wsy(hl) + ctx.lineWidth / 2); ctx.lineTo(wsx(x + 1) + 0.3, wsy(hr) + ctx.lineWidth / 2); }
+  for (const [x, , , , hl, hr, xl, xr] of tops) { ctx.moveTo(wsx(x - xl) - 0.3, wsy(hl) + ctx.lineWidth / 2); if (xl) ctx.lineTo(wsx(x), wsy(hl) + ctx.lineWidth / 2); if (xr) ctx.lineTo(wsx(x + 1), wsy(hr) + ctx.lineWidth / 2); ctx.lineTo(wsx(x + 1 + xr) + 0.3, wsy(hr) + ctx.lineWidth / 2); }
   ctx.stroke();
   ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = z * 0.08; ctx.beginPath();
   for (const [x, , m, , hl, hr] of tops) if (m > 0.3) { ctx.moveTo(wsx(x), wsy(hl) + z * 0.16); ctx.lineTo(wsx(x + 1), wsy(hr) + z * 0.16); }
@@ -147,9 +157,4 @@ function drawWater(tx0, tx1, ty0, ty1) {
   // little wavelets and sparkles on the surface
   if (z >= 8) { ctx.fillStyle = 'rgba(255,255,255,.75)';
     for (const [x, top] of tops) { const s = Math.sin(t * 1.7 + x * 2.3 + hash(x, 0, 830) * 6); if (s > 0.93) { const w = z * 0.22 * (s - 0.93) / 0.07 + 1; ctx.fillRect(wsx(x + hash(x, 1, 830) * 0.7) - w / 2, wsy(top) - 1, w, Math.max(1, z * 0.04)); } } }
-  // drifting caustic light in deep water
-  if (z >= 8 && deepW.length) { ctx.strokeStyle = 'rgba(200,240,255,.13)'; ctx.lineWidth = Math.max(1, z * 0.05); ctx.beginPath();
-    for (const [x, y] of deepW) { const o = Math.sin(t * 0.9 + x * 1.3 + y * 0.7) * 0.25, o2 = Math.cos(t * 0.7 + x * 0.8 - y * 1.1) * 0.25;
-      ctx.moveTo(wsx(x + 0.1), wsy(y + 0.5 + o)); ctx.quadraticCurveTo(wsx(x + 0.5), wsy(y + 0.5 + o2), wsx(x + 0.9), wsy(y + 0.5 - o)); }
-    ctx.stroke(); }
 }

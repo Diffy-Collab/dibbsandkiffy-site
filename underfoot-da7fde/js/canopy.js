@@ -87,10 +87,21 @@ function nestMove(n, q) { const held = NEST_T.map(([dx, dy]) => { const k = K(n.
   n.x = q.x; n.y = q.y; const free = []; for (const [dx, dy] of NEST_T) { const x = n.x + dx, y = n.y + dy, k = K(x, y), t = getT(x, y); if (t === T.LEAF || t === T.WOOD) setT(x, y, T.AIR); S.rooms.set(k, 'store'); free.push(k); }
   held.forEach((o, i) => { if (!o) return; const e = S.items.get(free[i]); if (e) for (const c in o) e[c] = (e[c] || 0) + o[c]; else S.items.set(free[i], o); }); S.roomsDirty = true; }
 let nestChk = '';
+// every nest belongs to one tree and keeps its place in that tree's crown: as the tree grows, the nest rides outward and up with it
+const crownOK = g => { const st = treeSt(g); return !st || st.stage === 'alive' || st.stage === 'sick'; };
+function crownBox(t) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const o of t.blobs) { a = Math.min(a, o.x - o.rx); c = Math.max(c, o.x + o.rx); b = Math.min(b, o.y - o.ry); d = Math.max(d, o.y + o.ry); } return [a, b, c, d]; }
+const inCrown = (t, x, y, k) => t.blobs.some(o => ((x - o.x) / (o.rx * k)) ** 2 + ((y - o.y) / (o.ry * k)) ** 2 < 1);
+function nestTree(n) { const at = g => { const t = crownOK(g) && treeInfo(g); return t && t.blobs && t.blobs.length && t.rx > 2.5 ? t : null; }; if (n.g !== undefined) { const t = at(n.g); if (t) return [n.g, t]; }
+  let best = null, bd = 14; for (const g of treeSlots(n.x - 20, n.x + 20)) { const t = at(g); if (!t) continue; let d = 1e9; for (const o of t.blobs) d = Math.min(d, Math.max(0, Math.hypot(n.x + 0.5 - o.x, n.y - o.y) - Math.min(o.rx, o.ry))); if (d < bd) { bd = d; best = [g, t]; } } return best; }
+function nestRide(n) { const T0 = nestTree(n); if (!T0) return false; const [g, t] = T0, B = crownBox(t), w = B[2] - B[0], h = B[3] - B[1]; if (n.g !== g || n.u === undefined) { n.g = g; n.u = clamp((n.x + 0.5 - B[0]) / w, 0.1, 0.9); n.v = clamp((n.y - B[1]) / h, 0.12, 0.85); }
+  n.k = Math.round(clamp(0.8 + t.rx / 60, 0.85, 1.3) * 20) / 20; const tx = B[0] + n.u * w, ty = B[1] + n.v * h; if (inCrown(t, n.x + 0.5, n.y, 0.8) && Math.hypot(n.x + 0.5 - tx, n.y - ty) < 1.6) return false;
+  const limbs = nestLimbs(tx, ty); let best = null, bd = 1e9; for (let y = Math.ceil(B[1]) + 1; y <= B[3] - 1; y++) for (let x = Math.ceil(B[0]) + 1; x <= B[2] - 1; x++) { const d = Math.hypot(x + 0.5 - tx, y - ty); if (d >= bd || y > surf(x) - 6 || !inCrown(t, x + 0.5, y, 0.78)) continue; if (S.leafNests.some(o => o !== n && Math.abs(o.x - x) < 5 && Math.abs(o.y - y) < 4)) continue; if (!limbs.some(b => segDist(x + 0.5, y, b.x0, b.y0, b.x1, b.y1) < 6 + b.r)) continue; bd = d; best = { x, y }; }
+  if (!best || (best.x === n.x && best.y === n.y)) return false; const was = NEST_T.map(([dx, dy]) => [n.x + dx, n.y + dy]); nestMove(n, best); n._hk = null; const own = new Set(S.leafNests.flatMap(o => NEST_T.map(([dx, dy]) => K(o.x + dx, o.y + dy)))); for (const [x, y] of was) { const q = gen(x, y); if (!own.has(K(x, y)) && getT(x, y) === T.AIR && (q === T.LEAF || q === T.WOOD)) setT(x, y, q); } return true; }
 // a leaf nest comes down, and what was stored in it lands on the ground
 function nestDrop(n) { const sum = {}; for (const [dx, dy] of NEST_T) { const k = K(n.x + dx, n.y + dy), o = S.items.get(k); if (o) for (const c in o) sum[c] = (sum[c] || 0) + o[c]; S.items.delete(k); if (S.rooms.get(k) === 'store') S.rooms.delete(k); } S.roomsDirty = true;
   let i = 0; for (const c in sum) if (sum[c] > 0) { const x = n.x + i++ * 2 - 1; mkFood('carcass', x, surf(x) - 1, { name: 'Food from a fallen leaf nest', food: c, amt: sum[c], found: true }); } }
 function nestsSettle() { S.nestK = null; if (!S.leafNests || !S.leafNests.length) return; let moved = false;
+  for (const n of S.leafNests) if (nestRide(n)) moved = true;
   S.leafNests = S.leafNests.filter(n => { if (nestStilts(n).length) return true; const q = nestPerch(n.x, n.y, n); if (q) { nestMove(n, q); moved = true; return true; }
     nestDrop(n); moved = true; toast('A leaf nest came down with its tree. The food in it is on the ground.', 'bad', undefined, { x: n.x, y: surf(n.x) - 1 }); return false; });
   if (moved) computeRoomLabels(); S.nestK = new Set(); for (const n of S.leafNests) for (const [dx, dy] of NEST_T) S.nestK.add(K(n.x + dx, n.y + dy));
@@ -103,7 +114,7 @@ function leafNestTap(x, y) {
   if ((S.leafNests || []).some(n => Math.abs(n.x - x) < 8 && Math.abs(n.y - y) < 8)) { toast('There is already a leaf nest close by.'); return; }
   if (!spendFood(15)) { toast('A leaf nest needs 15 food from your stores.', 'bad'); return; }
   S.leafNests ||= [];
-  S.leafNests.push({ x, y });
+  const made = { x, y }; S.leafNests.push(made); nestChk = '';
   for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 1; dx++) { const tx = x + dx, ty = y + dy; if (getT(tx, ty) === T.LEAF) setT(tx, ty, T.AIR); S.rooms.set(K(tx, ty), 'store'); }
   S.roomsDirty = true; computeRoomLabels();
   toast('A leaf nest is woven into the canopy. Foragers up here can store food in it.', 'good', undefined, { x, y }); unlock('weaver');
@@ -112,7 +123,7 @@ function drawLeafNests(tx0, tx1) {
   const z = cam.z; if (!S.leafNests || z < 4) return;
   for (const n of S.leafNests) {
     if (n.x < tx0 - 4 || n.x > tx1 + 4) continue;
-    const x = wsx(n.x + 0.5), y = wsy(n.y + 0.2), w = z * 2.1, h = z * 1.5, LP = leafPalAt(n.x, n.y), C = LP ? LP.c : ['#1d5e2a', '#2f8f3d', '#45b04a', '#86d65e'], dry = LP ? LP.dry : 0, H = (i, k) => hash(n.x * 7 + i, n.y + k, 871);
+    const x = wsx(n.x + 0.5), y = wsy(n.y + 0.2), w = z * 2.1 * (n.k || 1), h = z * 1.5 * (n.k || 1), LP = leafPalAt(n.x, n.y), C = LP ? LP.c : ['#1d5e2a', '#2f8f3d', '#45b04a', '#86d65e'], dry = LP ? LP.dry : 0, H = (i, k) => hash(n.x * 7 + i, n.y + k, 871);
     ctx.save(); ctx.lineCap = 'round';
     // the stilts: peeled twigs lashed on with silk. Leaves hide them in summer; they show as the crown thins out
     if (dry > 0.04) { const st = nestStilts(n); ctx.globalAlpha = Math.min(1, dry * 2.2);

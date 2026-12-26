@@ -130,7 +130,7 @@ function bfsArea(sx, sy, limit, raft) {
   return q;
 }
 function goTo(a, goal, then, limit) {
-  if (pathBudget <= 0) return false;
+  if (pathBudget <= -14000) return false; // an ant that has started thinking gets to finish; the debt is paid back over the next steps
   const p = bfs(a.x, a.y, goal, limit || 7000, a.raft);
   if (!p) return false;
   a.path = p; a.pi = 0; a.next = then || null;
@@ -211,7 +211,8 @@ function updateAnts(dt) {
     if (a.path) { a.path = null; }
     if (a.next) { const f = a.next; a.next = null; f(); continue; }
     a.think -= dt;
-    if (a.think <= 0) { a.think = 0.25 + R() * 0.35; brain(a, q); }
+    if (a.think <= 0) { if (pathBudget <= 0) { a.think = 0.05 + R() * 0.1; continue; } // too many ants looking for a route at once: wait a moment, don't give up
+      a.think = 0.25 + R() * 0.35; brain(a, q); }
   }
   S.ants = S.ants.filter(a => !a.dead);
 }
@@ -261,7 +262,7 @@ function brain(a, q) {
   if (a.caste === 'alate') { if (a.hunger < 40 && S.tot.food > 0 && tryEat(a)) return; return alateBrain(a); }
   if (tAt(a.x, a.y) === T.WATER && !a.raft) { if (goTo(a, (x, y) => tAt(x, y) !== T.WATER, null, 400)) return; }
   if (a.carry && !a.next) { if (deliver(a)) return; }
-  if (a.hunger < (Math.abs(a.x - S.home.x) > 40 ? 60 : 40)) {
+  if (a.hunger < (Math.abs(a.x - S.home.x) <= 40 ? 40 : S.squads && isFighter(a) && sqFlag(sqOf(a)) ? 30 : 60)) { // soldiers on a mission don't turn back for lunch so soon
     if (S.tot.food > 0 && tryEat(a)) return;
     // too far from the larder: snack at a flower, aphids or carcass instead
     if (S.foodAdj.size && goTo(a, (x, y, k) => { const e = S.foodAdj.get(k); return e && e.food !== 'l'; }, () => harvest(a), 6000)) { a.goal = 'Looking for a snack'; return; }
@@ -362,6 +363,7 @@ function chase(a, c, label) {
     if (a.path.length > 6) a.path.length = 6; // re-aim often as prey moves
     return true;
   }
+  if (pathBudget <= -14000) return false;
   // no way there: don't stand around pretending to fight, go and do something else
   let m = NOPE.get(a); if (!m) NOPE.set(a, m = new Map()); if (m.size > 30) m.clear(); const o = m.get(c.id), n = o && o.S === S ? o.n + 1 : 1; m.set(c.id, { S, n, until: S.t + (c.def.hostile ? Math.min(8, 2 * n) : Math.min(60, 4 * n * n)) });
   if (a.target === c) a.target = null; return false;
@@ -539,22 +541,24 @@ function sqAdd() { sqInit(); if (S.squads.length >= SQ_MAX) return toast('Eight 
 function sqDisband(i) { sqInit(); if (S.squads.length <= 1) return; const nm = SQUADS[S.squads.length - 1].n; S.squads.splice(i, 1); for (const a of fighters()) { if (a.sq === i) a.sq = undefined; else if (a.sq > i) a.sq--; } for (const a of fighters()) sqOf(a); S.sqSel = 0; toast('Squad disbanded. Its soldiers joined the other squads.'); if (typeof sqPickFill === 'function') sqPickFill(); }
 // soldiers
 function soldierBrain(a) {
-  const sq = sqOf(a), mark = flagTarget(sq); if (mark && chase(a, mark, 'Attacking the marked ' + mark.def.name.toLowerCase())) return; // a flagged enemy comes first
-  if (mark && goTo(a, (x, y) => dist(x, y, mark.x, mark.y) < 3, null, 16000)) { a.goal = 'Hunting the marked ' + mark.def.name.toLowerCase(); return; }
-  const c = nearestCreature(a.px, a.py, 16, c => !c.dead && !cantReach(a, c) && (c.def.hostile || (c.kind === 'ladybug' && c.nearAphids) || (c.def.prey && c.kind !== 'termite' && (c.kind !== 'worm' || c.exposed))));
+  const sq = sqOf(a), mark = flagTarget(sq); let lost = false; // a flagged enemy comes first
+  if (mark) { const nm = mark.def.name.toLowerCase(), f = navGet('c' + mark.id, mark.x, mark.y), n = navSteps(f, a);
+    if ((n < 14 || dist(a.x, a.y, mark.x, mark.y) < 4) && chase(a, mark, 'Attacking the marked ' + nm)) return;
+    const c = nearestCreature(a.px, a.py, 5, c => !c.dead && c !== mark && c.def.hostile && !denAsleep(c) && !cantReach(a, c)); if (c && chase(a, c, 'Attacking ' + c.def.name.toLowerCase())) return; // something in the way
+    const r = navGo(a, f); if (r > 0) { a.goal = 'Hunting the marked ' + nm; return; } if (!r) { a.goal = 'Finding a way to the ' + nm; a.act = { t: 0.3 }; return; } lost = true; navLost(sq, sqFlag(sq) || {}, 'the ' + nm); }
+  const flag = !lost && sqFlag(sq), here = c => flag ? dist(c.x, c.y, flag.x, flag.y) < 14 || dist(c.x, c.y, a.x, a.y) < 6 : nestNear(c.x, c.y); // guards stay with the nest, and don't pick fights with sleeping dens
+  const c = nearestCreature(a.px, a.py, 16, c => !c.dead && !denAsleep(c) && here(c) && !cantReach(a, c) && (c.def.hostile || (c.kind === 'ladybug' && c.nearAphids) || (c.def.prey && c.kind !== 'termite' && (c.kind !== 'worm' || c.exposed))));
   if (c && chase(a, c, 'Attacking ' + c.def.name.toLowerCase())) return;
-  const near = nearestCreature(S.home.x, S.home.y, 30, c => !c.dead && c.def.hostile && !cantReach(a, c));
-  if (near && chase(a, near, 'Defending the nest')) return;
-  if (sqFlag(sq)) {
-    const f = sqFlag(sq);
-    const fc = nearestCreature(f.x, f.y, 10, c => !c.dead && !cantReach(a, c) && (c.def.hostile || (c.def.prey && (c.kind !== 'worm' || c.exposed))));
-    if (fc && chase(a, fc, 'Fighting at the rally flag')) return;
-    if (dist(a.x, a.y, f.x, f.y) > 4) { if (goTo(a, (x, y) => dist(x, y, f.x, f.y) < 3, null, 16000)) { a.goal = 'Marching to the rally flag'; return; } }
-    return wander(a);
+  if (flag) {
+    const f = flag, fc = nearestCreature(f.x, f.y, 10, c => !c.dead && !cantReach(a, c) && (c.def.hostile || (c.def.prey && (c.kind !== 'worm' || c.exposed))));
+    if (fc && dist(a.x, a.y, fc.x, fc.y) < 20 && chase(a, fc, 'Fighting at the rally flag')) return;
+    if (dist(a.x, a.y, f.x, f.y) > 4) { const r = navGo(a, navGet('f' + f.x + ',' + f.y, f.x, f.y)); if (r > 0) { a.goal = 'Marching to the rally flag'; return; } if (!r) { a.goal = 'Finding a way to the rally flag'; a.act = { t: 0.3 }; return; } navLost(sq, f, 'its rally flag'); }
+    else return wander(a);
   }
-  if (S.rooms.get(K(a.x, a.y)) !== 'barracks' && S.hasBarracks && goTo(a, (x, y, k) => roomOf(k) === 'barracks', null, 6000)) { a.goal = 'Returning to barracks'; return; }
-  if (!S.hasBarracks && dist(a.x, a.y, S.home.x, S.home.y) > 10 && goTo(a, (x, y) => dist(x, y, S.home.x, S.home.y) < 6, null, 8000)) { a.goal = 'Guarding the entrance'; return; }
-  if (S.digs.size && R() < 0.3 && JOBS.dig(a)) return;
+  const near = nearestCreature(S.home.x, S.home.y, 30, c => !c.dead && c.def.hostile && !denAsleep(c) && !cantReach(a, c));
+  if (near && chase(a, near, 'Defending the nest')) return;
+  if (S.hasBarracks ? S.rooms.get(K(a.x, a.y)) !== 'barracks' && R() < (nestNear(a.x, a.y) ? 0.5 : 1) : dist(a.x, a.y, S.home.x, S.home.y) > 10) { const r = navHome(a); if (r > 0) { a.goal = S.hasBarracks ? 'Returning to barracks' : 'Guarding the entrance'; return; } }
+  if (S.digs.size && R() < 0.3 && S.ants.length < 25 && JOBS.dig(a)) return; // in a small colony everybody digs
   wander(a); a.goal = 'On guard';
 }
 // the founding queen's own chamber plan: a shaft that steps around roots and rock, then a small chamber
@@ -838,7 +842,7 @@ function weatherTick(dt) {
 // ---------- main step ----------
 let secAcc = 0;
 function simStep(dt) {
-  pathBudget = 14000;
+  pathBudget = Math.min(14000, Math.max(-28000, pathBudget) + 14000);
   const prevDay = S.day;
   S.t += dt; S.day = Math.floor(dayOf(S.t));
   if (S.day !== prevDay) newDay();

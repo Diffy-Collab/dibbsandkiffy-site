@@ -67,7 +67,7 @@ X50.ticks.push(() => {
     if (q.stance === 'careful' && a.hp < a.maxHp * 0.4) { if (!underground(a.x, a.y) || Math.abs(a.x - S.home.x) > 10) { if (goTo(a, (x, y) => underground(x, y) && Math.abs(x - S.home.x) < 8, null, 6000)) { a.goal = 'Pulling back to heal'; return; } } a.goal = 'Healing'; a.act = { t: 1.5 }; return; }
     if (q.stance === 'defend') { const f = q.flag, ax = f ? f.x : S.home.x, ay = f ? f.y : surf(S.home.x);
       const c = nearestCreature(ax, ay, 6, c => !c.dead && c.def && c.def.hostile); if (c && chase(a, c, 'Defending the post')) return;
-      if (dist(a.x, a.y, ax, ay) > 4) { if (goTo(a, (x, y) => dist(x, y, ax, ay) < 3, null, 12000)) { a.goal = 'Holding the post'; return; } }
+      if (dist(a.x, a.y, ax, ay) > 4) { const r = navGo(a, navGet('p' + ax + ',' + ay, ax, ay)); if (r > 0) { a.goal = 'Holding the post'; return; } }
       a.goal = 'Holding the post'; return wander(a); }
     return sb.apply(this, arguments);
   };
@@ -87,10 +87,10 @@ X50.draws.push((tx0, tx1, ty0, ty1) => {
 function sqPickFill() {
   const el = $('sqpick'); if (!el || !S || S.demo) return; sqInit();
   const n = sqCounts(), st = i => { const q = S.squads[i], f = q.flag; if (!f && q.duty && q.duty.k && q.duty.k !== 'free' && typeof DUTIES !== 'undefined') return DUTIES[q.duty.k][0]; if (!f) return sqMembers(i).some(a => a.spar) ? 'Sparring' : q.stance === 'defend' ? 'Holding the nest' : 'Guarding the nest'; return f.on !== undefined ? 'Hunting the ' + (f.name || 'enemy') : 'At its rally flag'; };
-  const card = (i, name, col, cnt, s, q) => `<button class="sqc ${S.sqSel === i ? 'on' : ''}" style="--sqc:${col}" data-sq="${i}"><b><span class="shield"></span>${name}</b><small>${q ? 'Lv ' + sqLvl(q) + ' · ' : ''}${cnt} soldier${cnt === 1 ? '' : 's'}</small>${q ? `<i class="mor"><i style="width:${Math.round(q.morale)}%"></i></i>` : ''}<small>${s}</small></button>`;
-  const h = S.squads.map((q, i) => card(i, SQUADS[i].n, SQUADS[i].c, n[i], st(i), q)).join('') + card(SQ_ALL, 'All squads', '#f6ecdc', n.reduce((a, b) => a + b, 0), S.squads.some(q => q.flag) ? 'Flags out' : 'Everyone together')
-    + (S.squads.length < SQ_MAX ? '<button class="sqc sqadd" data-add="1"><b>+ New squad</b><small>Up to 8</small></button>' : '')
-    + `<div class="sqrow"><span>Pick a squad, then tap the map or an enemy. Tap its flag to call it back.</span><span style="display:flex;gap:6px"><button data-det="1">Squads</button><button data-bal="1">Even out</button></span></div>`;
+  const card = (i, name, col, cnt, q) => `<button class="sqc ${S.sqSel === i ? 'on' : ''}" style="--sqc:${col}" data-sq="${i}" title="${esc(name)}"><b><span class="shield"></span>${name.replace(/ squads?$/i, '')}<em>${cnt}</em></b>${q ? `<i class="mor"><i style="width:${Math.round(q.morale)}%"></i></i>` : ''}${q && q.flag ? '<span class="sqf">⚑</span>' : ''}</button>`, sel = S.sqSel, sq = S.squads[sel];
+  const h = S.squads.map((q, i) => card(i, SQUADS[i].n, SQUADS[i].c, n[i], q)).join('') + card(SQ_ALL, 'All squads', '#f6ecdc', n.reduce((a, b) => a + b, 0))
+    + (S.squads.length < SQ_MAX ? '<button class="sqc sqadd" data-add="1" title="New squad" aria-label="New squad"><b>+</b></button>' : '')
+    + `<div class="sqrow"><span>${sq ? `Lv ${sqLvl(sq)} · ${st(sel)}` : S.squads.some(q => q.flag) ? 'Flags out' : 'Tap an enemy or the map'}</span><span style="display:flex;gap:6px"><button data-det="1">Squads</button><button data-bal="1">Even out</button></span></div>`;
   if (el._h !== h) { el._h = h; el.innerHTML = h; el.querySelectorAll('[data-sq]').forEach(b => b.onclick = () => { S.sqSel = +b.dataset.sq; sqPickFill(); });
     el.querySelector('[data-bal]').onclick = () => sqBalance(); el.querySelector('[data-det]').onclick = () => sqScreen(); const ad = el.querySelector('[data-add]'); if (ad) ad.onclick = () => sqAdd(); }
 }
