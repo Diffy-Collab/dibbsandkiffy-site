@@ -45,22 +45,7 @@ function drawBuildArt2(tx0, tx1, ty0, ty1, B) {
   if (B.bridges && B.bridges.size) { const col = antColor({});
     for (const k of B.bridges) { const x = KX(k), y = KY(k); if (!vis(x, y)) continue; const sy = wsy(y + 0.7);
       for (let i = 0; i < 3; i++) { const u = (i + 0.5) / 3, bx = wsx(x) + u * z, sag = Math.sin((x + u) * 1.3) * z * 0.04, wob = Math.sin(S.t * 3 + x + i) * z * 0.02; bridgeAnt(bx, sy + sag + wob, z, col, S.t * 4 + x + i); } } }
-  // leaf awnings: arched leaves on twig props, veined and shaded
-  for (const k of B.awnings || []) { const x = KX(k), y = KY(k); if (!vis(x, y)) continue;
-    const lx = wsx(x + 0.5), ly = wsy(y + 0.3), tilt = (hash(x, y, 7) - 0.5) * 0.25, ow = Math.max(0.7, z * 0.02);
-    ctx.fillStyle = 'rgba(10,30,5,.18)'; ctx.beginPath(); ctx.ellipse(lx, wsy(y + 1) - z * 0.02, z * 0.8, z * 0.08, 0, 0, TAU); ctx.fill(); // shade on the ground
-    for (const s of [-1, 1]) { const tx = lx + s * z * 0.48; ctx.strokeStyle = '#5a3a1c'; ctx.lineWidth = Math.max(1, z * 0.05); ctx.beginPath(); ctx.moveTo(tx, ly + z * 0.08); ctx.lineTo(tx + s * z * 0.06, wsy(y + 1)); ctx.stroke(); ctx.strokeStyle = 'rgba(200,160,110,.5)'; ctx.lineWidth = Math.max(0.5, z * 0.015); ctx.stroke(); }
-    ctx.save(); ctx.translate(lx, ly); ctx.rotate(tilt);
-    ctx.beginPath(); ctx.moveTo(-z * 0.88, z * 0.06); ctx.bezierCurveTo(-z * 0.5, -z * 0.48, z * 0.5, -z * 0.5, z * 0.92, z * 0.0); ctx.bezierCurveTo(z * 0.5, z * 0.17, -z * 0.5, z * 0.2, -z * 0.88, z * 0.06); ctx.closePath();
-    ctx.fillStyle = lg2(0, -z * 0.4, 0, z * 0.18, ['#9ed878', '#58a63e', '#2c6a22']); ctx.fill(); ctx.strokeStyle = '#1e4a14'; ctx.lineWidth = ow; ctx.stroke();
-    ctx.save(); ctx.clip();
-    ctx.strokeStyle = 'rgba(230,250,200,.7)'; ctx.lineWidth = Math.max(0.8, z * 0.03); ctx.beginPath(); ctx.moveTo(-z * 0.86, z * 0.05); ctx.quadraticCurveTo(0, -z * 0.28, z * 0.9, z * 0.0); ctx.stroke();
-    ctx.lineWidth = Math.max(0.5, z * 0.014); ctx.strokeStyle = 'rgba(220,245,190,.45)'; ctx.beginPath(); for (let i = -3; i <= 3; i++) { const u = i / 4, mx = u * z * 0.85, my = -z * 0.21 * (1 - u * u) + z * 0.04; ctx.moveTo(mx, my); ctx.quadraticCurveTo(mx + z * 0.1, my - z * 0.12, mx + z * 0.16, my - z * 0.22); ctx.moveTo(mx, my); ctx.quadraticCurveTo(mx + z * 0.08, my + z * 0.06, mx + z * 0.14, my + z * 0.12); } ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.ellipse(-z * 0.25, -z * 0.22, z * 0.35, z * 0.05, -0.15, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(10,40,5,.35)'; ctx.fillRect(-z, z * 0.06, z * 2, z * 0.2); // the darker underside
-    ctx.restore();
-    ctx.fillStyle = '#c87a2a'; ctx.beginPath(); ctx.arc(z * 0.3, -z * 0.18, Math.max(0.6, z * 0.025), 0, TAU); ctx.fill(); // a bite mark spot of autumn
-    ctx.restore(); }
+  drawLeafRoofs(B.awnings, tx0, tx1); // one roof per stretch: see leafroof.js
   // door-head gates
   for (const k of B.gates || []) { const x = KX(k), y = KY(k); if (!vis(x, y)) continue; const cx = wsx(x + 0.5), cy = wsy(y + 0.5);
 gateDraw(k, cx, cy, z); }

@@ -62,3 +62,10 @@ setInterval(() => { if (S && !S.demo) syncDockMore(); }, 400);
   const wrap = name => { const f = window[name]; if (typeof f !== 'function') return; window[name] = function (...a) { const r = f.apply(this, a); try { layoutDock(); } catch (e) {} return r; }; };
   setTimeout(() => { wrap('buildTools'); wrap('applySideGating'); wrap('enterGame'); }, 0);
 }
+
+// the goals panel keeps clear of the stats beside it: narrower if there's room, otherwise below them
+function fitGoals() { const g = document.getElementById('goals'), c = document.getElementById('chips'), k = document.getElementById('clock'); if (!g || !c || g.classList.contains('hidden') || document.body.classList.contains('ph') || document.getElementById('hud').classList.contains('hidden')) return;
+  if (g.dataset.fit) { g.style.maxWidth = ''; g.style.marginTop = ''; delete g.dataset.fit; } const z = UILAY.z || 1, r = () => g.getBoundingClientRect(), hit = (a, b) => a.left < b.right + 3 && a.right > b.left - 3 && a.top < b.bottom + 3 && a.bottom > b.top - 3; let a = r(); const b = c.getBoundingClientRect(), kb = k ? k.getBoundingClientRect() : null;
+  if (!b.width) return; if (hit(a, b)) { const w = b.left - a.left - 8; g.dataset.fit = 1; g.style.boxSizing = 'border-box'; if (w >= 170 * z && a.left < b.left) g.style.maxWidth = w / z + 'px'; else g.style.marginTop = (b.bottom + 8 - a.top) / z + 'px'; a = r(); }
+  if (kb && kb.width && !g.classList.contains('moved') && hit(a, kb)) { g.dataset.fit = 1; g.style.marginTop = ((parseFloat(g.style.marginTop) || 0) + (kb.bottom + 8 - a.top) / z) + 'px'; } }
+let fitGT = ''; setInterval(() => { try { const g = document.getElementById('goals'), c = document.getElementById('chips'), k = document.getElementById('clock'); if (!g || !c) return; const q = [innerWidth, innerHeight, UILAY.z, c.offsetLeft, c.offsetTop, c.offsetWidth, c.offsetHeight, k && k.offsetHeight, k && k.offsetWidth, g.className, g.style.left, g.style.top].join(); if (q !== fitGT) { fitGT = q; fitGoals(); } } catch (e) { } }, 400);

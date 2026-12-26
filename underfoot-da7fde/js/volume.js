@@ -46,7 +46,7 @@ function drawGroundShade(tx0, tx1) {
   const L = lightCode(); if (isNightCode(L) || S.rain) return;
   const day = 1 - nightK() / 0.12; if (day <= 0) return;
   const z = cam.z, lx = L;
-  const col = x => { const sy = surf(x); return sy; };
+  const col = x => landTop(x);
   ctx.save(); ctx.fillStyle = '#0a1a0a';
   const shade = (cx, half, k) => {
     const c0 = cx - lx * half * 0.35;
@@ -85,12 +85,12 @@ function drawForegroundRaw(night) {
   for (let i = wx0; i <= wx1; i++) {
     if (hash(i, 1, 977) < 0.45) continue;
     const wx = i * spacing + hash(i, 2, 977) * spacing, sx = (wx - cam.x) * z * f + CW / 2, gy = landTop(wx);
-    const sy = wsy(gy) + z * 0.9; if (sy < -20 || sy > CHh + 40) continue;
+    const sy = wsy(gy) + z * 0.2; if (sy < -20 || sy > CHh + 40) continue;
     const h = z * (1.4 + hash(i, 3, 977) * 1.6), n = 6 + Math.floor(hash(i, 4, 977) * 6);
     ctx.strokeStyle = col; ctx.lineCap = 'round';
     for (let k = 0; k < n; k++) { const bx = sx + (k - n / 2) * z * 0.18 + (hash(i, k + 10, 977) - 0.5) * z * 0.3, bh = h * (0.5 + hash(i, k + 30, 977) * 0.6), lean = (hash(i, k + 50, 977) - 0.5) * z * 0.8;
-      for (const [wd, al] of [[0.34, 0.35], [0.16, 1]]) { ctx.globalAlpha = al; ctx.lineWidth = Math.max(1.5, z * wd); ctx.beginPath(); ctx.moveTo(bx, sy + z * 0.4); ctx.quadraticCurveTo(bx + lean * 0.3, sy - bh * 0.5, bx + lean, sy - bh); ctx.stroke(); } ctx.globalAlpha = 1; }
-    if (sK > 0.4) { ctx.fillStyle = `rgba(240,245,255,${(sK * 0.45).toFixed(2)})`; ctx.beginPath(); ctx.ellipse(sx, sy + z * 0.35, n * z * 0.11, z * 0.18, 0, 0, TAU); ctx.fill(); }
+      for (const [wd, al] of [[0.34, 0.35], [0.16, 1]]) { ctx.globalAlpha = al; ctx.lineWidth = Math.max(1.5, z * wd); ctx.beginPath(); ctx.moveTo(bx, sy + z * 0.1); ctx.quadraticCurveTo(bx + lean * 0.3, sy - bh * 0.5, bx + lean, sy - bh); ctx.stroke(); } ctx.globalAlpha = 1; }
+    if (sK > 0.4) { ctx.fillStyle = `rgba(240,245,255,${(sK * 0.45).toFixed(2)})`; ctx.beginPath(); ctx.ellipse(sx, sy + z * 0.05, n * z * 0.11, z * 0.18, 0, 0, TAU); ctx.fill(); }
   }
   ctx.restore();
 }

@@ -112,6 +112,7 @@ function curiosIn(tx0, tx1, ty0, ty1) {
       if (hash(sx, 7, W.seed + 505) < 0.4) { const x = sx * 26 + 2 + Math.floor(hash(sx, 8, W.seed + 506) * 22), s = surf(x); if (s < WL - 1) c = { k: key, x, y: s - 1, c: pickCurio(CUR_O, hash(sx, 9, W.seed + 507), 0), u: false }; }
       curCache.set(key, c);
     }
+    if (c) c.y = landTop(c.x) - 1; // sits on the ground as it is now
     if (c && c.y >= ty0 - 2 && c.y <= ty1 + 2) out.push(c);
   }
   return out;

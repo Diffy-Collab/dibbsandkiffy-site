@@ -61,7 +61,7 @@ function buildArt(k) {
     if (k === 'lift') { artTunnel(g, -10, 0); g.fillStyle = '#2e1b0e'; g.fillRect(44, 0, 24, ART_H); for (let i = 0; i < 6; i++) st.lift.add(K(x, s + 1 + i)); swapState(st, () => withView(g, 12, x + 0.5, s + 3.5, () => drawBuilds(x - 3, x + 3, s - 2, s + 9))); return; }
     if (k === 'bridge') { artGround(g, 50); g.fillStyle = '#3ea6ea'; g.fillRect(30, 46, 52, ART_H); g.fillStyle = '#2e1b0e'; g.fillRect(30, 46, 52, 3); for (let i = -2; i <= 2; i++) st.bridges.add(K(x + i, s - 1)); swapState(st, () => withView(g, 11, x + 0.5, s - 2.2, () => drawNest(x - 6, x + 6, s - 6, s + 3))); return; }
     if (k === 'thatch') { artGround(g, 56); st.thatch.push(x); swapState(st, () => withView(g, 9, x + 0.5, s - 2.6, () => { g.fillStyle = '#c47d48'; g.beginPath(); g.ellipse(ART_W / 2, 57, 34, 12, 0, Math.PI, 0); g.fill(); drawThatch(x - 10, x + 10); })); return; }
-    if (k === 'awning') { artGround(g, 56); for (let i = -2; i <= 2; i++) st.awnings.add(K(x + i, s - 1)); swapState(st, () => withView(g, 17, x + 0.5, s - 1.4, () => drawNest(x - 6, x + 6, s - 6, s + 3))); return; }
+    if (k === 'awning') { artGround(g, 56); for (let i = -2; i <= 2; i++) st.awnings.add(K(x + i, s - 3)); swapState(st, () => withView(g, 17, x + 0.5, s - 1.4, () => drawNest(x - 6, x + 6, s - 6, s + 3))); return; }
     artGround(g, 60, { night: k === 'beacon' && false });
     if (k === 'chimney') st.chimneys.push({ x });
     if (k === 'dew') st.dews.push({ x, day: -1 });

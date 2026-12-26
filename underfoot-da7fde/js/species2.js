@@ -26,10 +26,10 @@ X50.ticks.push(() => { if (!S.sp || !S.sp.m.climb) return; for (const a of S.ant
 
 // ---------- 30. the leafcutter fungus farm: blight and weeding ----------
 X50.ticks.push(() => { if (!S.sp || !S.sp.m.fungus || !colonyReady(8) || !S.roomCount || !(S.roomCount.garden > 0)) return; const X = x50();
-  if (!X.blight) { X.blightAt ??= S.t + DAY * (4 + R() * 3); if (S.t >= X.blightAt) { X.blightAt = S.t + DAY * (5 + R() * 4); X.blight = { until: S.t + DAY * 0.8 }; toast('Mold is spreading in your fungus garden! Workers are rushing in to weed it.', 'bad', 'fungusfarm'); unlock('fungusfarm'); } return; }
+  if (!X.blight) { X.blightAt ??= S.t + DAY * (4 + R() * 3); if (S.t >= X.blightAt) { X.blightAt = S.t + DAY * (5 + R() * 4); X.blight = { until: S.t + BIO * 0.8 }; toast('Mold is spreading in your fungus garden! Workers are rushing in to weed it.', 'bad', 'fungusfarm'); unlock('fungusfarm'); } return; }
   if (S.t > X.blight.until) { X.blight = null; toast('The fungus garden is clean again.', 'good'); return; }
   const gk = [...S.rooms].filter(([k, r]) => r === 'garden' && roomOf(k)).map(([k]) => k), weeders = S.ants.filter(a => !a.dead && gk.includes(K(a.x, a.y))).length;
-  if (weeders < 3) for (const k of gk) { const o = S.items.get(k); if (o && o.f > 0 && R() < 0.03) o.f--; } else if (R() < 0.05) X.blight.until -= DAY * 0.05; });
+  if (weeders < 3) for (const k of gk) { const o = S.items.get(k); if (o && o.f > 0 && R() < 0.03) o.f--; } else if (R() < 0.05) X.blight.until -= BIO * 0.05; });
 (() => { const br = window.brain; window.brain = function (a) { const b = S.x50 && S.x50.blight; if (b && a.caste === 'worker' && !a.carry && a.id % 3 === 0) { if (roomOf(K(a.x, a.y)) === 'garden' && (a.slot || 0) < crowdCap(a.x, a.y)) { a.goal = 'Weeding mold out of the fungus garden'; a.act = { t: 1.5 }; return; } if (goTo(a, (x, y, k) => roomOf(k) === 'garden' && standsFree(x, y), null, 4000)) { a.goal = 'Rushing to weed the fungus garden'; return; } } return br.apply(this, arguments); }; })();
 X50.draws.push((tx0, tx1, ty0, ty1) => { if (!S.x50 || !S.x50.blight || cam.z < 6) return; const z = cam.z; for (const [k, r] of S.rooms) { if (r !== 'garden') continue; const x = KX(k), y = KY(k); if (!nearTile(x, y, tx0, tx1, ty0, ty1) || getT(x, y) !== T.AIR || hash(x, y, 81) > 0.4) continue; ctx.fillStyle = 'rgba(110,140,60,.55)'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(wsx(x + 0.3 + i * 0.2), wsy(y + 0.85 - hash(x, i, 82) * 0.2), z * 0.07, 0, TAU); ctx.fill(); } } });
 

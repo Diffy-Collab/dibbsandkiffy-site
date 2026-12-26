@@ -126,7 +126,7 @@ function migrateOldSave() {
     const old = localStorage.getItem('underfoot-save-v1');
     if (!old || localStorage.getItem(LKEY('auto'))) return;
     const d = JSON.parse(old);
-    const meta = { name: d.colony ? d.colony.name : 'Colony', mode: d.cfg.mode, colony: d.colony ? d.colony.name : 'Colony', year: Math.floor(Math.floor(d.t / DAY) / 24) + 1, day: Math.floor(d.t / DAY) % 24 + 1, season: '', workers: (d.ants || []).filter(a => a.caste === 'worker').length, savedAt: Date.now(), v: 1 };
+    const meta = { name: d.colony ? d.colony.name : 'Colony', mode: d.cfg.mode, colony: d.colony ? d.colony.name : 'Colony', year: Math.floor(Math.floor(d.t / 150) / 24) + 1, day: Math.floor(d.t / 150) % 24 + 1, season: '', workers: (d.ants || []).filter(a => a.caste === 'worker').length, savedAt: Date.now(), v: 1 };
     localStorage.setItem(LKEY('auto'), JSON.stringify({ meta, z: { enc: 'json', d: old } }));
     localStorage.removeItem('underfoot-save-v1');
   } catch (e) { }

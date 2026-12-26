@@ -43,13 +43,13 @@ function queenProfile(a) {
   const near = daughters.filter(o => Math.abs(o.x - a.x) <= 3 && Math.abs(o.y - a.y) <= 2).length;
   const fed = Math.round(clamp(a.hunger, 0, 100)), hp = Math.round(a.hp), mh = Math.round(a.maxHp);
   const byCaste = {}; for (const o of daughters) { const n = o.caste === 'worker' ? 'Workers' : o.caste === 'soldier' ? 'Soldiers' : o.caste === 'alate' ? 'Young queens' : CASTES[o.caste] ? CASTES[o.caste].name + 's' : 'Others'; byCaste[n] = (byCaste[n] || 0) + 1; }
-  const oldest = daughters.slice().sort((p, q) => q.age - p.age)[0], xpT = o => o.xp ? Object.values(o.xp).reduce((n, v) => n + v, 0) : 0, best = daughters.slice().sort((p, q) => xpT(q) - xpT(p))[0];
+  const oldest = daughters.slice().sort((p, q) => ageDays(q) - ageDays(p))[0], xpT = o => o.xp ? Object.values(o.xp).reduce((n, v) => n + v, 0) : 0, best = daughters.slice().sort((p, q) => xpT(q) - xpT(p))[0];
   const bar = (v, col) => `<div style="height:7px;border-radius:4px;background:rgba(0,0,0,.35);overflow:hidden;margin:3px 0 8px"><div style="height:100%;width:${clamp(v, 0, 100)}%;background:${col}"></div></div>`;
   const row = (l, r, dim) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.12)${dim ? ';opacity:.6' : ''}"><span>${l}</span><b>${r}</b></div>`;
   const traits = (S.cfg.traits || []).map(t => TRAITS[t]).filter(Boolean);
   const ms = queenMilestones(a), story = (a.log || []).map(l => `<li><b>Day ${l.d}</b> ${esc(l.t)}</li>`).join('');
   return `<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Queen and mother of the colony</div><h2>👑 ${esc(antName(a))}</h2>
-    <div class="stat"><div><b>${(S.stats.eggs || 0).toLocaleString()}</b>eggs laid</div><div><b>${daughters.length}</b>daughters alive</div><div><b>${L.perDay ? L.perDay.toFixed(1) : '0'}</b>eggs a day</div><div><b>Year ${Math.floor(a.age / 24) + 1}</b>of her reign</div></div>
+    <div class="stat"><div><b>${(S.stats.eggs || 0).toLocaleString()}</b>eggs laid</div><div><b>${daughters.length}</b>daughters alive</div><div><b>${L.perDay ? (L.perDay * DAY / BIO).toFixed(1) : '0'}</b>eggs a day</div><div><b>Year ${Math.floor(a.age / 24) + 1}</b>of her reign</div></div>
     <h3>Laying</h3><p style="font-size:14px;margin:4px 0 6px;color:${L.good ? '#9be38a' : '#ffcf7a'}">${L.status}</p>
     ${L.parts.map(p => row(p[0], p[1], p[2] === 1 && p[0] !== 'Base pace')).join('')}
     <div style="font-size:13px;margin-top:6px">Brood in the nest: <b>${brood}</b> of <b>${L.cap}</b> the nurseries can hold</div>${bar(brood / Math.max(1, L.cap) * 100, '#ffb547')}
@@ -60,7 +60,7 @@ function queenProfile(a) {
     ${row('Attendants beside her now', near)}${row('Home', L.qroom ? 'Royal chamber' : 'No royal chamber yet')}
     <h3>Her family</h3>
     ${Object.entries(byCaste).sort((p, q) => q[1] - p[1]).map(([n, c]) => row(n, c)).join('')}${row('Brood (eggs, larvae, pupae)', brood)}
-    ${oldest ? row('Oldest daughter', `<a href="javascript:void 0" onclick="profileScreen(${oldest.id})" style="color:inherit">${esc(antName(oldest))}</a>, ${oldest.age.toFixed(0)} days`) : ''}
+    ${oldest ? row('Oldest daughter', `<a href="javascript:void 0" onclick="profileScreen(${oldest.id})" style="color:inherit">${esc(antName(oldest))}</a>, ${ageDays(oldest).toFixed(0)} days`) : ''}
     ${best && xpT(best) > 0 ? row('Most skilled daughter', `<a href="javascript:void 0" onclick="profileScreen(${best.id})" style="color:inherit">${esc(antName(best))}</a>${bestSkill(best) ? ', ' + bestSkill(best) : ''}`) : ''}
     <h3>Passed to every daughter</h3>
     ${traits.length ? traits.map(([n, d]) => row(n, `<span style="font-weight:400;font-size:13px">${d}</span>`)).join('') : '<p style="font-size:13px">No traits yet. You get trait slots as the colony reaches higher tiers.</p>'}

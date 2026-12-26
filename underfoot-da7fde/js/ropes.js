@@ -40,7 +40,7 @@ X50.ticks.push(() => { if (!S.home || S.demo) return; const X = x50(); if (!S.ro
   if (goTo(a, (x, y) => x === ex && y === ey, null, 20000)) { a.goal = 'Going to string a silk line'; return; }
   a.ropeJob = null; r.bad = a.id; r.until = S.t + 4; return br.apply(this, arguments); }; })();
 // Erase takes a line down (it comes back only if something still needs it)
-(() => { const at = window.applyTool; if (!at) return; window.applyTool = function (x, y) { if (tool === 'erase' && S.x50 && S.x50.ropes) { const k = K(x, y), n = S.x50.ropes.length; S.x50.ropes = S.x50.ropes.filter(r => !r.t.includes(k)); if (S.x50.ropes.length !== n) ropeSync(); } return at.apply(this, arguments); }; })();
+addEventListener('DOMContentLoaded', () => { const at = window.applyTool; if (!at) return; window.applyTool = function (x, y) { if (tool === 'erase' && S.x50 && S.x50.ropes) { const k = K(x, y), n = S.x50.ropes.length; S.x50.ropes = S.x50.ropes.filter(r => !r.t.includes(k)); if (S.x50.ropes.length !== n) ropeSync(); } return at.apply(this, arguments); }; }); // main.js loads later and defines applyTool
 // two twisted silk strands, sagging a little, with sticky pads at both ends
 X50.draws.push((tx0, tx1, ty0, ty1) => { const R = S.x50 && S.x50.ropes; if (!R || !R.length || cam.z < 4) return; const z = cam.z;
   for (const r of R) { const a = r.t[0], b = r.t[r.t.length - 1], ax = KX(a), ay = KY(a), bx = KX(b), by = KY(b); if (Math.max(ax, bx) < tx0 - 3 || Math.min(ax, bx) > tx1 + 3 || Math.max(ay, by) < ty0 - 3 || Math.min(ay, by) > ty1 + 3 || r.p <= 0) continue;

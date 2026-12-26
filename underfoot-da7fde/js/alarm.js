@@ -10,7 +10,7 @@ const AL_INFO = {
   army: ['The swarm eats every small animal outside, then moves on.', 'Guard the door and let it pass. You don\'t have to beat it.'],
   peck: ['It pecks at wood and eats ants near its tree.', 'Send soldiers to chase it off.'],
   flood: ['Water is pouring into low tunnels.', 'Gates and walls hold water back. Look for water in your deepest rooms.'],
-  hail: ['Ants outside get hurt.', 'Leaf awnings, bushes and tunnels give shelter.'],
+  hail: ['Ants outside get hurt.', 'Leaf canopies, bushes and tunnels give shelter.'],
   heat: ['Midday sun hurts ants outside.', 'Foragers wait it out underground. Awnings give shade.'],
   drought: ['Flowers make very little nectar.', 'Live off your stores. Dew collectors help.'],
   winter: ['Hardly any food grows and ants slow down.', 'Live off your stores and keep the colony deep and warm.'],

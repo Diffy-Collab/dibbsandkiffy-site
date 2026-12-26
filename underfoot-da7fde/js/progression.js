@@ -102,9 +102,9 @@ function readiness(kind, lv) {
   else if (kind === 'army') { add(0.45, gates / 2, 'Gates or barricades at the doors'); add(0.35, sol / (lv * 4), 'Soldiers on guard'); add(0.2, foodPerAnt() / 0.8, 'Food stored, so foragers can stay in'); }
   else if (kind === 'slave') { add(0.5, sol / (lv * 3), 'Soldiers near the brood'); add(0.3, roomN('pupae') ? 1 : 0, 'A pupa room deep inside'); add(0.2, gates / 1, 'A gate at the door'); }
   else if (kind === 'peck') { add(0.7, sol / (lv * 2), 'Soldiers ready to chase it'); add(0.3, roomN('barracks') ? 1 : 0, 'A barracks'); }
-  else if (kind === 'flood') { add(0.4, gates / 2, 'Gates to seal the doors'); add(0.2, (S.awnings ? S.awnings.size : 0) / 2, 'Leaf awnings over doors'); add(0.25, broodHigh(), 'Nursery and larder away from the deepest tunnels'); add(0.15, (S.wheels || []).length, 'A water wheel to pump'); }
-  else if (kind === 'hail') { add(0.5, (S.awnings ? S.awnings.size : 0) / 2, 'Leaf awnings for shelter'); add(0.3, foodPerAnt() / 0.8, 'Food stored, so foragers can stay in'); add(0.2, roomN('rest') ? 1 : 0, 'A rest hall'); }
-  else if (kind === 'heat') { add(0.35, (S.awnings ? S.awnings.size : 0) / 2, 'Leaf awnings for shade'); add(0.4, foodPerAnt() / 0.8, 'Food stored for the hot hours'); add(0.25, (S.dews || []).length, 'A dew collector'); }
+  else if (kind === 'flood') { add(0.4, gates / 2, 'Gates to seal the doors'); add(0.2, (S.awnings ? S.awnings.size : 0) / 2, 'Leaf canopies over doors'); add(0.25, broodHigh(), 'Nursery and larder away from the deepest tunnels'); add(0.15, (S.wheels || []).length, 'A water wheel to pump'); }
+  else if (kind === 'hail') { add(0.5, (S.awnings ? S.awnings.size : 0) / 2, 'Leaf canopies for shelter'); add(0.3, foodPerAnt() / 0.8, 'Food stored, so foragers can stay in'); add(0.2, roomN('rest') ? 1 : 0, 'A rest hall'); }
+  else if (kind === 'heat') { add(0.35, (S.awnings ? S.awnings.size : 0) / 2, 'Leaf canopies for shade'); add(0.4, foodPerAnt() / 0.8, 'Food stored for the hot hours'); add(0.25, (S.dews || []).length, 'A dew collector'); }
   else if (kind === 'drought') { add(0.5, foodPerAnt() / (0.6 + lv * 0.25), 'A big food store, seeds above all'); add(0.25, roomN('granary') ? 1 : 0, 'A granary'); add(0.25, (S.dews || []).length, 'A dew collector'); }
   else if (kind === 'winter') { add(0.6, foodPerAnt() / (0.6 + lv * 0.3), 'Lots of stored food'); add(0.25, roomN('winterhall') ? 1 : 0, 'A winter hall'); add(0.15, (S.thatch && S.thatch.length) || (typeof upgOn === 'function' && upgOn('fat')) ? 1 : 0, 'A thatch dome or Winter fat'); }
   const score = f.reduce((s, x) => s + x.w * x.v, 0);
@@ -124,16 +124,16 @@ function forecast() {
   const X = x50(), out = [], look = 6 * perkM('scout') * (typeof scoutsOut === 'function' && scoutsOut() ? 1.5 : 1), push = (kind, at, days, extra = {}) => { if (days < -0.05 || days > look) return; out.push({ kind, lv: threatLv(kind, at), days: Math.max(0, days), ...(['raid', 'boss', 'slave', 'army'].includes(kind) ? { side: threatSide(kind, at) } : {}), ...extra }); };
   const nW = workers().length, ba = typeof bossesAllowed === 'function' && bossesAllowed();
   if (X.classMode) return out;
-  if (ba && nW >= 35 && !winter()) push('raid', S.nextInvasion, S.nextInvasion - S.t / DAY);
-  if (ba && nW >= 45 && !winter()) push('boss', S.nextBoss, S.nextBoss - S.t / DAY);
-  { const rv = rivalNear(); if (rv && rivalOn()) push('rival', S.nextRaid, S.nextRaid - S.t / DAY, { side: Math.sign(rv.fx - S.home.x) || 1 }); }
+  if (ba && nW >= 35 && !winter()) push('raid', S.nextInvasion, S.nextInvasion - dayOf(S.t));
+  if (ba && nW >= 45 && !winter()) push('boss', S.nextBoss, S.nextBoss - dayOf(S.t));
+  { const rv = rivalNear(); if (rv && rivalOn()) push('rival', S.nextRaid, S.nextRaid - dayOf(S.t), { side: Math.sign(rv.fx - S.home.x) || 1 }); }
   if (X.armyAt && typeof colonyReady === 'function' && colonyReady(12) && season() !== 3) push('army', X.armyAt, (X.armyAt - S.t) / DAY);
   if (X.armyWarn) out.push({ kind: 'army', lv: X.armyLv || 3, days: Math.max(0, (X.armyWarn - S.t) / DAY), side: X.armySide });
   if (X.slaveAt && colonyReady(18)) push('slave', X.slaveAt, (X.slaveAt - S.t) / DAY);
   if (X.peckAt && colonyReady(8)) push('peck', X.peckAt, (X.peckAt - S.t) / DAY);
   if (X.wx) push(X.wx.k, X.wx.at, (X.wx.at - S.t) / DAY);
   if (X.drAt != null && season() === 1) push('drought', X.drAt, (X.drAt - S.t) / DAY);
-  if (season() === 2 && lateOn()) { const yr = Math.floor(S.day / 24); push('winter', yr, 18 - (S.t / DAY) % 24); }
+  if (season() === 2 && lateOn()) { const yr = Math.floor(S.day / 24); push('winter', yr, 18 - (dayOf(S.t)) % 24); }
   return out.sort((a, b) => a.days - b.days).slice(0, 4);
 }
 
@@ -144,7 +144,7 @@ function threatGap() { return ({ relaxed: 9, normal: 7, hard: 5 })[S.cfg.diff] |
 function moveKey(kind, from, to) { const X = x50(), a = kind + '@' + Math.round(from * 100) / 100, b = kind + '@' + Math.round(to * 100) / 100; for (const m of [X.lv, X.sd]) if (m && m[a] !== undefined && m[b] === undefined) { m[b] = m[a]; delete m[a]; } }
 function spaceThreats() {
   const X = x50(); if (X.classMode || S.mode === 'challenge') return; const nW = workers().length, ba = typeof bossesAllowed === 'function' && bossesAllowed(), items = [];
-  const dayItem = (kind, get, set) => items.push({ kind, t: get() * DAY, set: v => { const nd = Math.ceil(v / DAY); moveKey(kind, get(), nd); set(nd); } });
+  const dayItem = (kind, get, set) => items.push({ kind, t: dayT(get()), set: v => { const nd = Math.ceil(dayOf(v)); moveKey(kind, get(), nd); set(nd); } });
   const tItem = (kind, get, set) => items.push({ kind, t: get(), set: v => { moveKey(kind, get(), v); set(v); } });
   if (ba && nW >= 35 && !winter()) dayItem('raid', () => S.nextInvasion, v => S.nextInvasion = v);
   if (ba && nW >= 45 && !winter()) dayItem('boss', () => S.nextBoss, v => S.nextBoss = v);
@@ -158,7 +158,7 @@ function spaceThreats() {
   if (!items.length) return;
   const gap = threatGap() * DAY, calm = 1.5 * DAY, busy = (X.inc || []).some(i => i.kind !== 'winter');
   // winter counts as a threat too: nothing else lands close to the day it starts
-  if (lateOn()) { const y0 = Math.floor(S.day / 24) * 24, ws = (y0 + 18) * DAY; items.push({ kind: 'winter', t: S.t <= ws + gap ? ws : ws + 24 * DAY, fixed: 1 }); }
+  if (lateOn()) { const y0 = Math.floor(S.day / 24) * 24, ws = dayT(y0 + 18); items.push({ kind: 'winter', t: S.t <= ws + gap ? ws : ws + 24 * DAY, fixed: 1 }); }
   const start = Math.max((X.lastStartT ?? -1e9) + gap, (X.lastEndT ?? -1e9) + calm, busy ? S.t + calm : -1e9);
   const taken = items.filter(i => i.fixed).map(i => i.t);
   for (const it of items.filter(i => !i.fixed).sort((a, b) => a.t - b.t)) { // each one takes the first free slot at least a full gap from every other

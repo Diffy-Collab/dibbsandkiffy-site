@@ -73,7 +73,7 @@ function poNewScreen() {
   if (poNew.from !== 'new' && !slots.some(x => x[0] === poNew.from)) poNew.from = 'new';
   modal(`<div class="card olcard" style="max-width:640px">${poX}<div class="sub">Play with friends</div><h2>Pass the colony</h2><p>You play first, then pass it on.</p>
     <h3>Colony</h3><div class="opts">${opt('from', 'new', 'New colony', 'Queen, 8 workers, a starter nest')}${slots.map(([id, r]) => opt('from', id, esc(r.meta.colony || 'Colony'), `A copy of your ${id === 'auto' ? 'autosave' : 'save in ' + SLOT_LABEL[id].toLowerCase()}`)).join('')}</div>
-    <h3>Turn length</h3><div class="opts">${opt('days', 2, '2 days', 'About 5 minutes')}${opt('days', 4, '4 days', 'About 10 minutes')}${opt('days', 8, '8 days', 'About 20 minutes')}${opt('days', 0, 'No limit', 'Pass whenever you like')}</div>
+    <h3>Turn length</h3><div class="opts">${opt('days', 2, '2 days', 'About 8 minutes')}${opt('days', 4, '4 days', 'About 16 minutes')}${opt('days', 8, '8 days', 'About 32 minutes')}${opt('days', 0, 'No limit', 'Pass whenever you like')}</div>
     <p class="oldim">Your friends will see this nest. Names you typed are swapped for made-up ones in the shared copy.</p>
     <div class="row2"><button class="btn sun" onclick="poCreate(this)">Start</button></div></div>`, { pause: false });
 }

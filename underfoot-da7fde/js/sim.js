@@ -1,6 +1,11 @@
 // sim.js — colony state, ants, brood, items, rooms, time and weather
 'use strict';
-const DAY = 150;                    // real seconds per in-game day at 1x
+let DAY = 240;                      // real seconds per in-game day at 1x: 4 minutes, so a season is 24 and a year 96
+const BIO = 150;                    // the pace of living things (hunger, eggs, brood, food growing, how long rain falls). Slower days don't slow the ants.
+// S.cal marks where an older colony, saved when days were 150 seconds, moved to the slower calendar: it keeps its date.
+function dayOf(t) { const c = S.cal; return !c ? t / DAY : t < c[0] ? t / 150 : c[1] + (t - c[0]) / DAY; }
+function dayT(d) { const c = S.cal; return !c ? d * DAY : d < c[1] ? d * 150 : c[0] + (d - c[1]) * DAY; }
+const ageDays = a => a.caste === 'queen' ? a.age : a.age * BIO / DAY; // ants age at the pace of living things; shown in calendar days
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
 const ROOMS = {
   queen:   { name: 'Royal chamber', col: '#c99bff', cap: 3, holds: 'spef', tip: 'The queen lives and lays eggs here. Nurses bring her food.' },
@@ -29,6 +34,7 @@ let pathBudget = 0;
 let nextId = 1;
 
 function newState(cfg) {
+  DAY = cfg && cfg.mode === 'challenge' ? 150 : 240; // challenges keep the quick days their limits and scores are built on
   S = {
     cfg, t: DAY * 0.02, day: 0, speed: 1, paused: false,
     ants: [], brood: [], ents: [], items: new Map(), rooms: new Map(), digs: new Set(), fills: new Set(), busy: new Map(),
@@ -47,7 +53,7 @@ function newState(cfg) {
 function perkM(k) { const m = S && S.x50 && S.x50.pm; return (m && m[k]) || 1; } // progression perks multiply these
 const dmod = () => ({ relaxed: 0.7, normal: 1, hard: 1.3 })[S.cfg.diff] || 1;
 const season = () => Math.floor((S.day % 24) / 6);
-const tod = () => (S.t % DAY) / DAY;
+const tod = () => { const d = dayOf(S.t); return d - Math.floor(d); };
 const isNight = () => tod() > 0.66;
 const winter = () => season() === 3;
 const sm = k => S.sp.m[k];
@@ -186,9 +192,9 @@ function updateAnts(dt) {
     if (a.dead) continue;
     // needs
     const rmA = S.rooms.get(K(a.x, a.y));
-    const fat = (typeof upgOn === 'function' && upgOn('fat')), hungerRate = 100 / (2.3 * DAY) * dmod() * (hasTrait('thrifty') ? 0.85 : 1) * (winter() ? (fat ? 0.7 : 0.4) : 1) * (fat ? 1.25 : 1) * (a.caste === 'queen' ? 0.6 : 1) * (winter() && rmA === 'winterhall' ? 0.5 : 1) * (a.caste === 'alate' && rmA === 'court' ? 0.4 : 1);
+    const fat = (typeof upgOn === 'function' && upgOn('fat')), hungerRate = 100 / (2.3 * BIO) * dmod() * (hasTrait('thrifty') ? 0.85 : 1) * (winter() ? (fat ? 0.7 : 0.4) * BIO / DAY : 1) * (fat ? 1.25 : 1) * (a.caste === 'queen' ? 0.6 : 1) * (winter() && rmA === 'winterhall' ? 0.5 : 1) * (a.caste === 'alate' && rmA === 'court' ? 0.4 : 1);
     if (!(a.caste === 'queen' && S.colony.reserve > 0 && nW === 0)) a.hunger -= hungerRate * dt * perkM('hunger');
-    a.age += dt / DAY * (S.colony.health < 40 ? 1.6 : 1);
+    a.age += dt / (a.caste === 'queen' || winter() ? DAY : BIO) * (S.colony.health < 40 ? 1.6 : 1);
     if (a.hunger <= 0) { a.hunger = 0; a.hp -= dt * 0.25; if (a.hp <= 0) { killAnt(a, 'starved'); continue; } }
     if (a.age > a.life) { killAnt(a, 'old'); continue; }
     if (tAt(a.x, a.y) === T.WATER && !a.raft && !S.bridges.has(K(a.x, a.y))) { a.hp -= dt * 0.18; a.goal = 'Swimming for it!'; if (a.hp <= 0) { killAnt(a, 'drowned'); continue; } }
@@ -607,7 +613,7 @@ function queenBrain(a) {
   if (a.layT0 === undefined) a.layT0 = S.t;
   const el = S.t - a.layT0; a.layT0 = S.t;
   if (a.y >= surf(a.x) && (!winter() || (typeof upgOn === 'function' && upgOn('fat')))) {
-    a.lay -= el * 5 / DAY * (winter() ? 0.5 : 1) * (sm('lay') || 1) * (hasTrait('fertile') ? 1.25 : 1) * (qroom ? 1.3 : 1) * (S.cfg.layMul || 1) * perkM('lay');
+    a.lay -= el * 5 / BIO * (winter() ? 0.5 : 1) * (sm('lay') || 1) * (hasTrait('fertile') ? 1.25 : 1) * (qroom ? 1.3 : 1) * (S.cfg.layMul || 1) * perkM('lay');
     const cap = 6 + S.nurseryCap + Math.floor(workers().length / 4);
     const founding = workers().length === 0 && S.colony.reserve > 0;
     const famine = !founding && workers().length > 6 && S.tot.food < Math.max(3, S.ants.length * 0.15);
@@ -664,14 +670,14 @@ function updateBrood(dt) {
   for (const b of S.brood) {
     if (b.dead) continue;
     const bm = broodMult(b.stage, S.rooms.get(K(b.x, b.y)), b.x, b.y);
-    let rate = dt / DAY * bm * mod * (winter() ? ((typeof upgOn === 'function' && upgOn('fat')) ? 0.5 : S.thatch && S.thatch.length ? 0.3 : 0) : 1) * (S.colony.health < 40 ? 0.7 : 1) * perkM('brood');
+    let rate = dt / BIO * bm * mod * (winter() ? ((typeof upgOn === 'function' && upgOn('fat')) ? 0.5 : S.thatch && S.thatch.length ? 0.3 : 0) : 1) * (S.colony.health < 40 ? 0.7 : 1) * perkM('brood');
     if (nW === 0) rate *= 1.5;
     if (b.stage === 'egg') { b.t += rate; if (b.t > 0.6) { b.stage = 'larva'; b.t = 0; b.hunger = 70; unlock('larva'); } }
     else if (b.stage === 'larva') {
-      b.hunger -= dt * 100 / (1.4 * DAY) * (winter() ? 0.2 : 1) * (hasTrait('hardy') ? 0.8 : 1);
+      b.hunger -= dt * 100 / (1.4 * BIO) * (winter() ? 0.2 * BIO / DAY : 1) * (hasTrait('hardy') ? 0.8 : 1);
       if (nW < 3 && q && S.colony.reserve > 0 && b.hunger < 50 && dist(b.x, b.y, q.x, q.y) < 4) { b.hunger += 45; b.fed += 1; S.colony.reserve -= 3; }
       if (b.hunger > 20) b.t += rate;
-      if (b.hunger <= 0) { b.starve = (b.starve || 0) + dt; if (b.starve > DAY * 0.5) { b.dead = true; itemAdd(K(b.x, b.y), 'w'); continue; } }
+      if (b.hunger <= 0) { b.starve = (b.starve || 0) + dt; if (b.starve > BIO * 0.5) { b.dead = true; itemAdd(K(b.x, b.y), 'w'); continue; } }
       else b.starve = 0;
       const need = b.royal ? 1.6 : 1.0;
       if (b.t > need && b.fed >= (b.royal ? 5 : nW === 0 ? 1 : 2)) { b.stage = 'pupa'; b.t = 0; unlock('pupa'); }
@@ -804,7 +810,7 @@ function newDay() {
   if (sea === 0 && S.day % 24 === 0) {}
   if (S.day % 24 === 18 && S.roomCount.winterhall) toast('Resting ants will gather in the winter hall.', 'fact');
   const p = [0.35, 0.18, 0.35, 0.12][sea] * (S.cfg.noRain || S.drought ? 0 : 1);
-  if (!S.rain && R() < p && S.day > 3) startRain(DAY * (0.25 + R() * 0.45), sea === 3);
+  if (!S.rain && R() < p && S.day > 3) startRain((sea === 3 ? DAY : BIO) * (0.25 + R() * 0.45), sea === 3);
   if (S.colony.health < 40) toast('The nest is dirty and ants are getting sick. Build a midden and keep it tidy.', 'bad');
   lateDaily();
   if (typeof modeDaily === 'function') modeDaily();
@@ -822,7 +828,7 @@ function weatherTick(dt) {
   const n = dt * 7 * (S.rain.heavy || 1);
   for (let i = 0; i < n || (i === 0 && R() < n); i++) {
     const x = Math.round(S.home.x + (R() - 0.5) * 140);
-    if (S.awnX && S.awnX.has(x)) continue; // the leaf awning keeps the rain off
+    if (S.awnX && S.awnX.has(x)) continue; // the leaf canopy keeps the rain off
     let y = surf(x) - 28;
     while (y < surf(x) + 2) { const t = tAt(x, y); if (t !== T.AIR && t !== T.LEAF && t !== T.WOOD) break; y++; }
     addWater(x, y - 1, 0.22);
@@ -834,7 +840,7 @@ let secAcc = 0;
 function simStep(dt) {
   pathBudget = 14000;
   const prevDay = S.day;
-  S.t += dt; S.day = Math.floor(S.t / DAY);
+  S.t += dt; S.day = Math.floor(dayOf(S.t));
   if (S.day !== prevDay) newDay();
   updateAnts(dt);
   updateFlyers(dt);

@@ -21,7 +21,7 @@ function htTick(h) {
     if (sea === 0) { // spring: young bees chew out of the sealed stems, the winter guests fly off
       const n = htSealed(h); h.tubes = h.tubes.map(v => v === 'm' || v === 'l' ? 0 : v); h.bees = Math.min(10, h.bees + n); h.hatched += n;
       const lb = h.lady; h.left = lb; h.lady = 0; h.lace = 0;
-      for (let i = 0; i < Math.min(2, Math.ceil(lb / 4)); i++) if (S.ents.filter(c => c.kind === 'ladybug' && !c.dead).length < 4) mkCreature('ladybug', h.x + (R() < 0.5 ? -2 : 2), surf(h.x) - 4, {});
+      for (let i = 0; i < Math.min(2, Math.ceil(lb / 4)); i++) if (S.ents.filter(c => c.kind === 'ladybug' && !c.dead).length < 4) mkCreature('ladybug', h.x + (R() < 0.5 ? -2 : 2), landTop(h.x) - 4, {});
       if (n || lb) toast(`Spring at the bug hotel: ${n ? n + ' young bee' + (n === 1 ? '' : 's') + ' hatched' : 'no bees hatched'}${lb ? ` and ${lb} ladybug${lb === 1 ? '' : 's'} woke up and flew off` : ''}.`, 'fact', undefined, { x: h.x, y: surf(h.x) - 3 });
     }
     if (sea === 2) h.tubes = h.tubes.map(v => v === 'b' ? (R() < 0.5 ? 'm' : 'l') : v); // nesting bees finish up before the cold
@@ -32,7 +32,7 @@ function htTick(h) {
     const nesting = htCount(h, 'b');
     if (nesting < Math.ceil(h.bees / 2) && htFree(h) && R() < 0.02 * dt) { const free = h.tubes.map((v, i) => v === 0 ? i : -1).filter(i => i >= 0); const i = free[Math.floor(R() * free.length)]; h.tubes[i] = 'b'; h.tt[i] = S.t; }
     for (let i = 0; i < HT_N; i++) if (h.tubes[i] === 'b' && S.t - h.tt[i] > DAY * 0.8) h.tubes[i] = sea === 0 ? 'm' : 'l'; // eggs laid and sealed in
-    if (S.ents.filter(c => c.kind === 'bee' && !c.dead).length < Math.min(4, Math.ceil(h.bees / 2)) && R() < 0.01) mkCreature('bee', h.x, surf(h.x) - 3, {});
+    if (S.ents.filter(c => c.kind === 'bee' && !c.dead).length < Math.min(4, Math.ceil(h.bees / 2)) && R() < 0.01) mkCreature('bee', h.x, landTop(h.x) - 3, {});
   } else if (sea === 2) {
     if (h.bees > 0 && R() < 0.006 * dt) h.bees--; // the adult bees' short lives end in autumn
     if (h.lady < HT_LADY && R() < 0.01 * dt) h.lady++;
@@ -103,8 +103,8 @@ function htHTML(h) {
 X50.ticks.push(() => { if (!S.home) return; const P = seasonP(); if (P < 0.7) return; const X = S.x50 || {}, hotels = X.hotels || [];
   for (const c of S.ents) { if (c.kind !== 'ladybug' || c.dead || c.lair !== undefined) continue;
     let best = null, bd = 70; for (const h of hotels) { htInit(h); if ((h.lady || 0) >= HT_LADY) continue; const d = Math.abs(h.x - c.x); if (d < bd) { bd = d; best = h; } }
-    if (best) { const tx = best.x + 0.5, ty = surf(best.x) - 2.5, dx = tx - c.px, dy = ty - c.py, d = Math.hypot(dx, dy); c.path = null;
-      if (d < 1.6 || (Math.abs(dx) < 1.6 && Math.abs(dy) < 4)) { c.dead = true; c.gone = true; best.lady = (best.lady || 0) + 1; addFx(best.x, surf(best.x) - 3, 'zzz', '#ffd2d2'); continue; }
+    if (best) { const tx = best.x + 0.5, ty = landTop(best.x) - 2.5, dx = tx - c.px, dy = ty - c.py, d = Math.hypot(dx, dy); c.path = null;
+      if (d < 1.6 || (Math.abs(dx) < 1.6 && Math.abs(dy) < 4)) { c.dead = true; c.gone = true; best.lady = (best.lady || 0) + 1; addFx(best.x, landTop(best.x) - 3, 'zzz', '#ffd2d2'); continue; }
       const st = Math.min(d, 2.6); c.px += dx / d * st; c.py += dy / d * st; c.x = Math.round(c.px); c.y = Math.round(c.py); c.ang = Math.atan2(dy, dx); c.dir = dx < 0 ? -1 : 1; continue; }
     if (R() < (P >= 0.75 ? 0.25 : 0.05)) { c.dead = true; c.gone = true; if (seen(c.x, c.y)) addFx(c.x, c.y, 'tucked in', '#ffd2d2'); } // into the leaf litter for the winter
   } });

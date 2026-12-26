@@ -51,9 +51,9 @@ X50.orders.push({ id: 'diet', title: 'Diet', html: () => dietMix().txt + ' Keep 
 
 // ---------- 12. aphid herding: herds grow when tended, tire their plant, and can be moved ----------
 X50.ticks.push(() => {
-  for (const e of S.ents) { if (e.kind !== 'aphids' || e.dead || !(e.n > 0)) continue; e.fresh = e.fresh ?? 1; e.fresh = Math.max(0.4, e.fresh - 0.3 / DAY);
-    const tended = S.ants.some(a => !a.dead && Math.abs(a.x - e.x) <= 2 && Math.abs(a.y - e.y) <= 2); if (tended) { e.tendT = S.t; e.n = Math.min(18, e.n + 1.2 / DAY); }
-    e.amt = Math.max(0, Math.min(e.max || 10, e.amt + (e.fresh - 0.7) * e.n * 0.3 / DAY)); }
+  for (const e of S.ents) { if (e.kind !== 'aphids' || e.dead || !(e.n > 0)) continue; e.fresh = e.fresh ?? 1; e.fresh = Math.max(0.4, e.fresh - 0.3 / BIO);
+    const tended = S.ants.some(a => !a.dead && Math.abs(a.x - e.x) <= 2 && Math.abs(a.y - e.y) <= 2); if (tended) { e.tendT = S.t; e.n = Math.min(18, e.n + 1.2 / BIO); }
+    e.amt = Math.max(0, Math.min(e.max || 10, e.amt + (e.fresh - 0.7) * e.n * 0.3 / BIO)); }
 });
 function herdMove(id) { const e = S.ents.find(o => o.id === id); if (!e) return; if (!spendFood(2)) return toast('Moving a herd costs 2 food (snacks for the movers).');
   const ok = S.ents.filter(o => !o.dead && (o.kind === 'flower' || o.kind === 'tree' || o.kind === 'berries') && Math.abs(o.x - S.home.x) < 50 && !S.ents.some(h => h !== e && h.kind === 'aphids' && !h.dead && Math.abs(h.x - o.x) < 6));
@@ -69,6 +69,6 @@ function moveColony() { closeModal(); x50().movePick = 1; toast('Moving day: tap
 function movePickAt(x, y) { const X = S.x50; if (!X || !X.movePick) return false; X.movePick = 0; x = Math.floor(x); const s = surf(x); if (s >= WL - 1 || Math.abs(x - S.home.x) < 12) { toast('Pick dry ground at least 12 tiles from the current nest.'); return true; }
   S.home.x = x; W.home = S.home; S.home.y = s; const plan = typeof queenPlan === 'function' ? queenPlan(x) : null; if (plan) for (const k of plan) S.digs.add(k); if (typeof computeDigReach === 'function') computeDigReach();
   X.moved = S.t; toast('The colony is moving! Workers will dig the new nest, then the queen follows. Paint new rooms there and nurses will carry the brood over.', 'good', 'moving', { x, y: s }); return true; }
-(() => { const tt = window.tapTool; window.tapTool = function (x, y) { if (movePickAt(x, y)) return; return tt.apply(this, arguments); }; const pa = window.pickAt; window.pickAt = function (x, y) { if (movePickAt(x, y)) return; return pa.apply(this, arguments); }; })();
+(() => { addEventListener('DOMContentLoaded', () => { const tt = window.tapTool; window.tapTool = function (x, y) { if (movePickAt(x, y)) return; return tt.apply(this, arguments); }; }); const pa = window.pickAt; window.pickAt = function (x, y) { if (movePickAt(x, y)) return; return pa.apply(this, arguments); }; })();
 X50.orders.push({ id: 'move', title: 'Moving day', html: () => `If floods keep hitting your nest, move the whole colony. Pick a new spot, the workers dig it, and the queen moves when it's ready.<br><button class="btn ghost" style="padding:6px 12px;min-height:0;font-size:13px;margin-top:4px" onclick="moveColony()">Pick a new nest site</button>` });
 X50.ticks.push(() => { const X = x50(), q = queen(); if (!q || X.floodHint) return; if (typeof wetAt === 'function' && tAt(q.x, q.y) === T.WATER) { X.floodHint = 1; toast('Your queen\'s chamber is flooding! If it keeps happening, consider Moving day in Orders.', 'bad', 'moving', q); } });

@@ -29,7 +29,7 @@ function olInstall(w) { const c = olWeekly(w || olWeek()), i = CHALLENGES.findIn
 function olPlay() { olInstall(); playChallenge('weekly'); }
 // points: finishing, speed (races only), ants alive, creatures beaten. A loss still earns points for how far you got.
 function olScore(win) {
-  const c = S.chal, d = S.t / DAY, n = workers().length, k = Math.min(S.stats.kills || 0, 60);
+  const c = S.chal, d = dayOf(S.t), n = workers().length, k = Math.min(S.stats.kills || 0, 60);
   if (!win) {
     const p = c.base === 'dig' ? S.stats.maxDepth / 45 : c.base === 'spiders' ? S.stats.stored / 100 : c.base === 'desert' ? S.stats.stored / 90 : c.base === 'pond' ? 1 - Math.min(1, Math.min(...S.ants.map(a => Math.abs(a.x - S.pondFar)), 999) / Math.max(1, Math.abs(S.pondFar - S.home.x))) : d / ({ famine: 4, flood: 2.5, war: 5 }[c.base] || c.limit);
     const got = Math.round(3000 * clamp(p || 0, 0, 1)); return { total: Math.max(1, got), rows: [['Progress', got]] };

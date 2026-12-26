@@ -28,7 +28,7 @@ X50.ticks.push(() => { if (!S.home || S.demo || !S.x50) return; const Q = S.x50.
   // pack one jar and one ration a second for soldiers at home
   if (Q.acid > 0 && Q.jarUse !== 'off') { const a = F.find(a => !a.jar && inNestNow(a)); if (a) { a.jar = 1; Q.acid--; } }
   if (Q.ration > 0) { const a = F.find(a => !a.ration && inNestNow(a)); if (a) { a.ration = 1; Q.ration--; } }
-  for (const a of F) if (a.ration && (a.hp < a.maxHp * 0.4 || a.hunger < 18)) { a.ration = 0; a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.45); a.hunger = Math.max(a.hunger, 85); a.hearty = S.t + DAY * 0.3; addFx(a.x, a.y, 'ate her ration', '#ffd9a0'); S.stats.rations = (S.stats.rations || 0) + 1; }
+  for (const a of F) if (a.ration && (a.hp < a.maxHp * 0.4 || a.hunger < 18)) { a.ration = 0; a.hp = Math.min(a.maxHp, a.hp + a.maxHp * 0.45); a.hunger = Math.max(a.hunger, 85); a.hearty = S.t + BIO * 0.3; addFx(a.x, a.y, 'ate her ration', '#ffd9a0'); S.stats.rations = (S.stats.rations || 0) + 1; }
   // throw: at big enemies or groups, unless told to use them on everything
   if (Q.jarUse === 'off') return; const E = S.ents.filter(c => c.def && c.def.hostile && !c.dead); if (!E.length) return;
   for (const a of F) { if (!a.jar || a.retreat) continue; let best = null, bs = 0; for (const c of E) { const d = dist(a.px, a.py, c.px, c.py); if (d < 1.6 || d > 7.5) continue; const coming = JARS.filter(j => j.c === c).length; if (c.hp <= coming * 18) continue; const near = E.filter(o => o !== c && dist(o.px, o.py, c.px, c.py) < 2.2).length; if (Q.jarUse !== 'all' && c.hp < 24 && near < 2) continue; const s = c.hp + near * 25 - d; if (s > bs && clearShot(a.px, a.py, c.px, c.py)) { bs = s; best = c; } } if (best) { jarThrow(a, best); break; } } });

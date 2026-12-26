@@ -1,6 +1,6 @@
 // nest.js — special rooms (brood sorting, storage, comfort) and buildables:
 // door-head gates, thatch domes, air chimneys, pebble barricades, living bridges,
-// a scent beacon, leaf awnings and dew collectors.
+// a scent beacon, leaf canopies and dew collectors.
 'use strict';
 let bfsCreature = false, bfsBig = false;           // set while a creature plans a path: barricades and shut gates block it
 
@@ -79,7 +79,7 @@ function nestTick() {
 }
 function nearDew(x) { return S.dews && S.dews.some(d => Math.abs(d.x - x) < 18); }
 function thatchAt(x) { return S.thatch && S.thatch.some(t => Math.abs(t - x) <= 4); }
-function covered(x, y) { if (!S.awnings || !S.awnings.size) return false; for (let i = 0; i <= 3; i++) if (S.awnings.has(K(x, y - i))) return true; return false; }
+function covered(x, y) { if (!S.awnings || !S.awnings.size) return false; for (let i = 0; i <= 6; i++) if (S.awnings.has(K(x, y - i))) return true; return false; }
 
 // ---------- build tool entries ----------
 Object.assign(BUILDS, {
@@ -89,14 +89,14 @@ Object.assign(BUILDS, {
   pebble: ['Pebble barricade', null, 'Paint over tunnels or paths. Enemies can\'t get through. Your ants climb over, a little slower.'],
   bridge: ['Living bridge', null, 'Paint across gaps or water. Ants link their bodies so others can walk across.'],
   beacon: ['Scent beacon', null, 'Tap anywhere above ground. Scouts search around it first. Tap it again to remove it.'],
-  awning: ['Leaf awning', null, 'Paint over a path above ground. Ants underneath are hidden from birds and kept dry.'],
+  awning: ['Leaf canopy', null, 'Drag from one end to the other above ground, and workers build one long roof. Ants underneath are hidden from birds and kept dry. Start on an old one to make it longer.'],
   dew: ['Dew collector', null, 'Tap the ground (8 food). Catches morning dew that dampens the soil, and keeps nearby flowers making nectar in droughts.'],
 });
 BUILDS.rm[2] = 'Paint over anything you built to remove it.';
 const NEST_TAP = { gate: 1, thatch: 1, chimney: 1, beacon: 1, dew: 1 };
 function nestApply(x, y, erase) {
   const k = K(x, y), t = getT(x, y);
-  if (buildType === 'rm' || erase) { for (const s of [S.pebbles, S.bridges, S.awnings, S.gates]) s.delete(k); if (S.decor) S.decor = S.decor.filter(d => !(d.x === x && Math.abs(d.y - y) <= 1)); S.chimneys = S.chimneys.filter(c => !(Math.abs(c.x - x) <= 1 && Math.abs(gtop(c.x) - 1 - y) <= 2)); S.dews = S.dews.filter(d => !(Math.abs(d.x - x) <= 1 && Math.abs(gtop(d.x) - 1 - y) <= 2)); S.thatch = S.thatch.filter(tx => !(Math.abs(tx - x) <= 3 && Math.abs(gtop(tx) - y) <= 4)); if (S.beacon && Math.abs(S.beacon.x - x) <= 1 && Math.abs(S.beacon.y - y) <= 2) S.beacon = null; return true; }
+  if (buildType === 'rm' || erase) { for (const s of [S.pebbles, S.bridges, S.awnings, S.gates]) s.delete(k); if (S.decor) S.decor = S.decor.filter(d => !(d.x === x && Math.abs(d.y - y) <= 1) || haulKeep(d)); S.chimneys = S.chimneys.filter(c => !(Math.abs(c.x - x) <= 1 && Math.abs(gtop(c.x) - 1 - y) <= 2)); S.dews = S.dews.filter(d => !(Math.abs(d.x - x) <= 1 && Math.abs(gtop(d.x) - 1 - y) <= 2)); S.thatch = S.thatch.filter(tx => !(Math.abs(tx - x) <= 3 && Math.abs(gtop(tx) - y) <= 4)); if (S.beacon && Math.abs(S.beacon.x - x) <= 1 && Math.abs(S.beacon.y - y) <= 2) S.beacon = null; return true; }
   if (buildType === 'pebble') { if (t === T.AIR) { S.pebbles.add(k); unlock('pebbles'); } return true; }
   if (buildType === 'bridge') { if (t === T.AIR || t === T.WATER) { S.bridges.add(k); unlock('bridge'); } return true; }
   if (buildType === 'awning') { if (t === T.AIR && y < surf(x)) { S.awnings.add(k); unlock('awning'); } return true; }
@@ -147,7 +147,7 @@ function drawNest(tx0, tx1, ty0, ty1) {
     for (let i = 0; i < 3; i++) { const bx = sx + (i + 0.5) * z / 3, wob = Math.sin(S.t * 3 + x + i) * z * 0.02;
       ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(bx, sy + wob, z * 0.15, z * 0.08, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(bx + z * 0.13, sy + wob, z * 0.05, 0, TAU); ctx.fill();
       line([bx - z * 0.05, sy + wob, bx - z * 0.1, sy + z * 0.14], Math.max(1, z * 0.03), col); line([bx + z * 0.05, sy + wob, bx + z * 0.08, sy + z * 0.14], Math.max(1, z * 0.03), col); } }
-  // leaf awnings
+  // leaf canopies
   for (const k of S.awnings) { const x = KX(k), y = KY(k); if (!vis(x, y)) continue;
     const lx = wsx(x + 0.5), ly = wsy(y + 0.3), tilt = (hash(x, y, 7) - 0.5) * 0.25;
     ctx.save(); ctx.translate(lx, ly); ctx.rotate(tilt);

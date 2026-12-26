@@ -79,7 +79,6 @@ function addHumus(x) {
   const y = topSolid(x); if (y === null) return;
   const over = getT(x, y - 1); if ((over !== T.AIR && over !== T.WOOD) || getT(x - 1, y - 1) === T.WATER || getT(x + 1, y - 1) === T.WATER) return;
   for (let dx = -2; dx <= 2; dx++) { const ty = topSolid(x + dx); if (ty === null || getT(x + dx, ty + 1) === T.AIR || (S.mounds[x + dx] || 0) > 0) return; } // keep nest openings and hills clear
-  if (S.decor && S.decor.some(d => d.x === x)) return;
   if (getT(x, y) === T.GRASS) setT(x, y, T.DIRT);
   setT(x, y - 1, over === T.WOOD ? T.DIRT : T.GRASS); S.humus[x] = (S.humus[x] || 0) + 1;
   unlock('litter'); return true;

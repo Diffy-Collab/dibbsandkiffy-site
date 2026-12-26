@@ -69,7 +69,7 @@ AI.butterfly = c => {
   else if (!c.tgt || (Math.abs(c.tgt.x - c.x) <= 1 && Math.abs(c.tgt.y - c.y) <= 1) || R() < 0.03) { // wander widely between flowers
     if (R() < 0.15) c.home = { x: c.x, y: c.y };
     const gx = Math.round(c.home.x + (R() - 0.5) * 90);
-    c.tgt = { x: gx, y: Math.round(surf(gx) - 3 - R() * 10) };
+    c.tgt = { x: gx, y: Math.round(landTop(gx) - 3 - R() * 10) };
   }
   // fluttering flight: wobbles up and down on the way
   let dx = Math.sign(c.tgt.x - c.x), dy = Math.sign(c.tgt.y - c.y);

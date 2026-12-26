@@ -164,7 +164,7 @@ function lateTick() {
   if (hasTech('super')) for (const s of S.sats) {
     if (!satReady(s)) continue;
     s.eggT += 1;
-    if (s.eggT > DAY * 0.3 && S.tot.food > 10 && S.brood.length < 40 && !winter()) {
+    if (s.eggT > BIO * 0.3 && S.tot.food > 10 && S.brood.length < 40 && !winter()) {
       s.eggT = 0; spendFood(2);
       const ty = s.y - (getT(s.x, s.y) === T.AIR ? 0 : 1);
       S.brood.push({ id: nextId++, stage: 'egg', x: s.x, y: ty, t: 0, hunger: 80, fed: 0, carried: null, royal: false }); S.stats.eggs++;
@@ -265,7 +265,7 @@ function lateDaily() {
   // drought: a dry summer spell that ends in a huge storm
   if (S.drought && S.day >= S.drought.until) {
     S.drought = null;
-    startRain(DAY * 0.6, false); S.rain.heavy = 2.2;
+    startRain(BIO * 0.6, false); S.rain.heavy = 2.2;
     toast('The drought breaks with a huge storm! Watch for floods and cave-ins.', 'bad');
   } else if (!S.drought && sea === 1 && S.day >= 8 && tierOf() >= 4 && !S.cfg.noRain && (S.day - (S.lastDrought || -99)) > 14 && (window._drLV = (typeof droughtDue === 'function' ? droughtDue() : (R() < 0.3 ? 3 : 0)))) {
     S.drought = { until: S.day + 1 + Math.round(window._drLV * 0.7), lv: window._drLV }; if (typeof threatBegin === 'function') threatBegin('drought', window._drLV); S.lastDrought = S.day; S.rain = null;

@@ -62,7 +62,7 @@ AI.dragonfly = c => {
     const d = dist(a.px, a.py, c.px, c.py); if (d < bd) { bd = d; tg = a; }
   }
   if (tg && bd < 1.6) { killAnt(tg, 'eaten'); S.fx.push({ bird: true, x: tg.px, y: tg.py, t: 0.8 }); c.full = S.t + 18; unlock('dragonfly'); if (!S.flyWarn) { S.flyWarn = 1; toast('A dragonfly snatched a parachuting ant out of the air!', 'bad', 'dragonfly', c); } }
-  const to = tg ? { x: tg.px, y: tg.py } : { x: c.patrol ?? (c.patrol = S.home.x + (R() - 0.5) * 70), y: surf(Math.round(c.patrol)) - 13 };
+  const to = tg ? { x: tg.px, y: tg.py } : { x: c.patrol ?? (c.patrol = S.home.x + (R() - 0.5) * 70), y: landTop(Math.round(c.patrol)) - 13 };
   if (!tg && Math.abs(c.x - to.x) < 2) c.patrol = S.home.x + (R() - 0.5) * 70;
   let dx = Math.sign(Math.round(to.x) - c.x), dy = Math.sign(Math.round(to.y) - c.y); if (!tg && R() < 0.25) dy = R() < 0.5 ? -1 : 1; if (dx) c.dir = dx;
   const nx = c.x + dx, ny = c.y + dy; if (solid(nx, ny) || getT(nx, ny) === T.WATER) { c.path = [K(c.x, c.y - 1)]; c.pi = 0; return; }

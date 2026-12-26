@@ -116,7 +116,7 @@ function drawFireflies(tx0, tx1) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < n; i++) {
     const span = tx1 - tx0 + 1, bx = tx0 + ((hash(i, 1, 820) * span + Math.sin(S.t * 0.13 + i) * 3) % span + span) % span;
-    const gy = surf(Math.floor(bx)) - 1.2 - hash(i, 2, 820) * 7 + Math.sin(S.t * 0.4 + i * 2) * 0.8;
+    const gy = landTop(Math.floor(bx)) - 1.2 - hash(i, 2, 820) * 7 + Math.sin(S.t * 0.4 + i * 2) * 0.8;
     const blink = Math.sin(S.t * (1.1 + hash(i, 3, 820)) + i * 7); if (blink < 0.2) continue;
     const a = (blink - 0.2) / 0.8 * (dark / 0.4), r = z * 0.6;
     ctx.globalAlpha = a; ctx.drawImage(coolSpr, wsx(bx) - r, wsy(gy) - r, r * 2, r * 2);

@@ -6,7 +6,7 @@ const nW_ = () => workers().length, nS_ = () => S.ants.filter(a => a.caste === '
 const TIERS = [
   { n: 'Founding', d: 'A lone queen and her first brood.', req: [] },
   { n: 'Hatchling nest', d: 'The first workers take over the chores.', req: [['Have 6 workers', () => nW_() >= 6], ['Build a larder', () => S.roomCount.store >= 1]], perk: 'Pebble barricades and the scent beacon' },
-  { n: 'Young colony', d: 'Tunnels spread and scouts range wide.', req: [['Have 15 workers', () => nW_() >= 15], ['Dig 60 tiles', () => S.stats.dug >= 60], ['Find 5 food sources', () => S.stats.found >= 5]], perk: 'Barracks, rest hall, leaf awnings and Discoveries' },
+  { n: 'Young colony', d: 'Tunnels spread and scouts range wide.', req: [['Have 15 workers', () => nW_() >= 15], ['Dig 60 tiles', () => S.stats.dug >= 60], ['Find 5 food sources', () => S.stats.found >= 5]], perk: 'Barracks, rest hall, leaf canopies and Discoveries' },
   { n: 'Growing colony', d: 'Soldiers guard the halls.', req: [['Have 25 workers', () => nW_() >= 25], ['Have 3 soldiers', () => nS_() >= 3], ['Survive a storm', () => S.stats.rainSurvived >= 1]], perk: 'Granary, egg and pupa rooms, door-head gates, a 2nd queen trait' },
   { n: 'Established colony', d: 'A deep, busy nest.', req: [['Have 40 workers', () => nW_() >= 40], ['Dig 20 deep', () => S.stats.maxDepth >= 20], ['Store 60 food at once', () => S.tot.food >= 60]], perk: 'Honeypot vault, sun chamber and air chimneys' },
   { n: 'Thriving colony', d: 'It has seen a winter and fought for its home.', req: [['Have 55 workers', () => nW_() >= 55], ['Survive a winter', () => S.stats.winters >= 1], ['Defeat 15 enemies or prey', () => S.stats.kills >= 15]], perk: 'Winter hall, aphid barn and thatch domes' },
@@ -104,7 +104,7 @@ function antMemorial(a, why) {
   const tot = a.xp ? Object.values(a.xp).reduce((n, v) => n + v, 0) : 0;
   if (tot < 20 && a.caste !== 'queen' && !(a.kills > 2)) return;
   S.memorial ||= [];
-  S.memorial.unshift({ name: antName(a), caste: a.caste, age: a.age.toFixed(1), why, best: bestSkill(a), kills: a.kills || 0, loads: a.loads || 0, day: S.day + 1 });
+  S.memorial.unshift({ name: antName(a), caste: a.caste, age: ageDays(a).toFixed(1), why, best: bestSkill(a), kills: a.kills || 0, loads: a.loads || 0, day: S.day + 1 });
   if (S.memorial.length > 15) S.memorial.pop();
 }
 function bestSkill(a) { if (!a.xp) return null; let b = null; for (const k in a.xp) if (!b || a.xp[k] > a.xp[b]) b = k; return b && skillLvl(a.xp[b]) ? SKILLS[b] + ' ' + skillLvl(a.xp[b]) : null; }
@@ -113,7 +113,7 @@ function profileScreen(id) {
   const bars = Object.entries(SKILLS).map(([k, n]) => { const xp = (a.xp && a.xp[k]) || 0, l = skillLvl(xp); return `<div style="display:flex;justify-content:space-between;max-width:340px;padding:3px 0;border-bottom:1px solid #e6f0da"><span>${n}</span><b style="color:#f9a825;letter-spacing:2px">${'★'.repeat(l)}<span style="color:#c5d3b8">${'☆'.repeat(5 - l)}</span></b></div>`; }).join('');
   const caste = a.caste === 'queen' ? 'Queen' : a.caste === 'alate' ? 'Young queen' : CASTES[a.caste] ? CASTES[a.caste].name : a.caste === 'soldier' ? 'Soldier' : (a.nanitic ? 'Nanitic worker' : 'Worker');
   modal(`<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">${caste} #${a.id}</div><h2>${esc(antName(a))}</h2>
-    <div class="stat"><div><b>${a.age.toFixed(1)}</b>days old</div><div><b>${a.loads || 0}</b>loads carried</div><div><b>${a.kills || 0}</b>enemies beaten</div><div><b>${Math.round(a.hp)}/${Math.round(a.maxHp)}</b>health</div></div>
+    <div class="stat"><div><b>${ageDays(a).toFixed(1)}</b>days old</div><div><b>${a.loads || 0}</b>loads carried</div><div><b>${a.kills || 0}</b>enemies beaten</div><div><b>${Math.round(a.hp)}/${Math.round(a.maxHp)}</b>health</div></div>
     <h3>Skills</h3><p style="font-size:13px">Ants get better at what they do often. Each star makes that work 6% faster.</p>${bars}
     <h3>Life story</h3><ul class="story">${(a.log || []).map(l => `<li><b>Day ${l.d}</b> ${esc(l.t)}</li>`).join('') || '<li>Nothing remarkable yet.</li>'}</ul>
     <div class="row2"><input type="text" maxlength="18" value="${esc(antName(a))}" aria-label="Rename this ant" oninput="renameAnt(${a.id},this.value)"><button class="btn ghost" onclick="closeModal();inspect(S.ants.find(o=>o.id===${a.id}))">Back</button></div>
@@ -197,7 +197,7 @@ function bannerScreen() {
 // the banner on a pole over the home hill
 function drawHomeBanner() {
   if (!S.home || S.demo) return;
-  const z = cam.z, x = S.home.x + 4, s = surf(x), px = wsx(x + 0.5), py = wsy(s);
+  const z = cam.z, x = S.home.x + 4, s = gtop(x), px = wsx(x + 0.5), py = wsy(s);
   if (px < -200 || px > CW + 200) return;
   const H = z * 6;
   ctx.fillStyle = '#6d4c41'; ctx.fillRect(px - z * 0.06, py - H, z * 0.12, H);
@@ -287,7 +287,7 @@ function recordsScreen(tab) {
     body = curiosHTML();
   } else {
     const living = S.ants.filter(a => a.xp).map(a => ({ a, tot: Object.values(a.xp).reduce((n, v) => n + v, 0) })).sort((p, q) => q.tot - p.tot).slice(0, 8);
-    body = `<h3>Living legends</h3>${living.map(({ a }) => `<div class="jrow"><div class="jn"><b>${esc(antName(a))}</b><small>${bestSkill(a) || 'Learning the ropes'} · ${a.age.toFixed(1)} days · ${a.loads || 0} loads · ${a.kills || 0} beaten</small></div><button class="btn ghost" onclick="profileScreen(${a.id})">Profile</button></div>`).join('') || '<p>No standouts yet. Give them time!</p>'}
+    body = `<h3>Living legends</h3>${living.map(({ a }) => `<div class="jrow"><div class="jn"><b>${esc(antName(a))}</b><small>${bestSkill(a) || 'Learning the ropes'} · ${ageDays(a).toFixed(1)} days · ${a.loads || 0} loads · ${a.kills || 0} beaten</small></div><button class="btn ghost" onclick="profileScreen(${a.id})">Profile</button></div>`).join('') || '<p>No standouts yet. Give them time!</p>'}
       <h3>In memory</h3>${(S.memorial || []).map(m => `<div class="jrow"><div class="jn"><b>${esc(m.name)}</b><small>${m.best || m.caste} · lived ${m.age} days · ${m.why} on day ${m.day}</small></div></div>`).join('') || '<p>No famous ants have died yet.</p>'}`;
   }
   modal(`<div class="card wide"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Records</div><h2>${esc(S.colony.name)}: ${TIERS[tierOf()].n}</h2><div class="tabs">${tabs}</div>${body}</div>`, { dismiss: true });
@@ -297,10 +297,10 @@ function recordsScreen(tab) {
 function drawCharts() {
   const H = S.hist || [], D = S.daily || [];
   const sets = [
-    { data: H, x: p => p.t / DAY, series: [['Workers', '#66bb6a', p => p.w], ['Soldiers', '#e53935', p => p.s], ['Brood', '#f9a825', p => p.b]] },
-    { data: H, x: p => p.t / DAY, series: [['Sugar', '#ffb627', p => p.su], ['Meat', '#ff6f91', p => p.me], ['Seeds', '#a1887f', p => p.se], ['Fungus', '#9e9e9e', p => p.fu]] },
+    { data: H, x: p => dayOf(p.t), series: [['Workers', '#66bb6a', p => p.w], ['Soldiers', '#e53935', p => p.s], ['Brood', '#f9a825', p => p.b]] },
+    { data: H, x: p => dayOf(p.t), series: [['Sugar', '#ffb627', p => p.su], ['Meat', '#ff6f91', p => p.me], ['Seeds', '#a1887f', p => p.se], ['Fungus', '#9e9e9e', p => p.fu]] },
     { data: D, x: p => p.d, series: [['Food in', '#66bb6a', p => p.in], ['Meals', '#ffb627', p => p.eat], ['Born', '#1e88e5', p => p.born], ['Died', '#e53935', p => p.died]] },
-    { data: H, x: p => p.t / DAY, series: [['Health %', '#43a047', p => p.h], ['Research', '#8e24aa', p => p.r]] },
+    { data: H, x: p => dayOf(p.t), series: [['Health %', '#43a047', p => p.h], ['Research', '#8e24aa', p => p.r]] },
   ];
   document.querySelectorAll('canvas.chart').forEach(cv => {
     const set = sets[+cv.dataset.i], g = cv.getContext('2d'), W = cv.width, Hh = cv.height, L = 40, B = 24, T_ = 22;

@@ -61,7 +61,7 @@ X50.ticks.push(() => { if (S.demo || S.mode === 'challenge') return; const X = x
   const r = X.radio; if (r && !r.found && (!SOLID[getT(r.x, r.y)] || N4.some(([dx, dy]) => !SOLID[getT(r.x + dx, r.y + dy)]))) { /* found once ants dig it out or open a tunnel beside it */ r.found = true; toast('Your diggers found an old radio! It still crackles out the weather, so now you\'ll hear when bad weather is coming. Build a weather vane next to learn more.', 'good', undefined, { x: r.x, y: r.y }); unlock('oldradio'); if (typeof chron === 'function') chron('find', 'Dug up an old radio', { x: r.x, y: r.y }); }
 });
 X50.draws.push((tx0, tx1) => { const X = S.x50; if (!X) return; const r = X.radio, z = cam.z; if (!r || r.x < tx0 - 3 || r.x > tx1 + 3 || z < 4) return;
-  if (!r.found) { const s = surf(r.x), x = wsx(r.x + 0.5), y = wsy(s) - z * 0.9 - Math.abs(Math.sin(S.t * 2)) * z * 0.2; // a little bobbing marker above the spot
+  if (!r.found) { const s = gtop(r.x), x = wsx(r.x + 0.5), y = wsy(s) - z * 0.9 - Math.abs(Math.sin(S.t * 2)) * z * 0.2; // a little bobbing marker above the spot
     ctx.save(); ctx.fillStyle = 'rgba(40,24,8,.8)'; ctx.beginPath(); ctx.arc(x, y, Math.max(7, z * 0.32), 0, TAU); ctx.fill(); ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#ffd27a'; ctx.font = `800 ${Math.max(10, z * 0.42)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', x, y + 1);
     ctx.strokeStyle = 'rgba(255,210,122,.5)'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(x, y + z * 0.35); ctx.lineTo(x, wsy(r.y)); ctx.stroke(); ctx.restore(); return; }

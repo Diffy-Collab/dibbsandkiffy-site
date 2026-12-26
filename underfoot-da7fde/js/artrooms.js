@@ -2,7 +2,7 @@
 // Everything sits on the room's real floor and hangs from its real ceiling, placed by a stable hash so it never flickers.
 'use strict';
 function roomCols(L) {
-  if (L._cols && L._colsN === L.keys.length) return L._cols;
+  const now = performance.now(); if (L._cols && L._colsN === L.keys.length && now - L._colsT < 600) return L._cols; L._colsT = now; // measured again all the time, so furniture follows new space as it's dug
   const cols = new Map(); for (const k of L.keys) { const x = KX(k), y = KY(k); if (getT(x, y) !== T.AIR) continue; const c = cols.get(x); if (!c) cols.set(x, { b: y, t: y }); else { if (y > c.b) c.b = y; if (y < c.t) c.t = y; } }
   for (const [x, c] of cols) { c.cs = getT(x, c.t - 1) !== T.AIR; c.fs = getT(x, c.b + 1) !== T.AIR; } L._cols = { cols, xs: [...cols.keys()].sort((a, b) => a - b) }; /* an entrance can be anywhere: remember which ceilings and floors are really there */ L._colsN = L.keys.length; return L._cols;
 }

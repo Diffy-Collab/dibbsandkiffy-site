@@ -206,7 +206,7 @@ function goAlert(e) {
 const ALERT_KINDS = [['all', 'All'], ['bad', 'Danger'], ['good', 'Good news'], ['fact', 'Tips and facts']];
 let alertFilter = 'all';
 function whenText(t) {
-  const d = Math.floor(t / DAY), yr = Math.floor(d / 24) + 1, f = (t % DAY) / DAY, part = f < 0.25 ? 'morning' : f < 0.5 ? 'midday' : f < 0.68 ? 'evening' : 'night';
+  const d = Math.floor(dayOf(t)), yr = Math.floor(d / 24) + 1, f = dayOf(t) % 1, part = f < 0.25 ? 'morning' : f < 0.5 ? 'midday' : f < 0.68 ? 'evening' : 'night';
   const ago = S.t - t;
   return (ago < 60 ? 'just now' : ago < DAY ? Math.round(ago / 60) + ' min ago' : 'Year ' + yr + ', day ' + (d % 24 + 1) + ', ' + part);
 }
@@ -241,7 +241,7 @@ function inspect(o, refresh) {
     }
     if ((o.caste === 'soldier' || o.caste === 'major') && !o.enemy && typeof SQUADS !== 'undefined') { const q = sqOf(o); h += `<div class="row"><span>Squad</span><b style="color:${SQUADS[q].c}">${SQUADS[q].n}${typeof sqLeader === 'function' && sqLeader(q) === o ? ' ★ leader' : ''}</b></div>${typeof antLvl === 'function' ? `<div class="row"><span>Combat level</span><b>${antLvl(o)}</b></div>${(o.arts || []).length ? `<div style="font-size:12.5px;margin:2px 0 4px">Arts: ${(o.arts).map(k => ARTS[k] ? ARTS[k].n : k).join(', ')}</div>` : ''}` : ''}<div class="sqpick-ins">${S.squads.map((s0, j) => `<button class="${j === q ? 'on' : ''}" style="--sqc:${SQUADS[j].c}" onclick="sqMove(${o.id},${j})"><i></i>${SQUADS[j].n.split(' ')[0]}</button>`).join('')}</div>`; }
     if (CASTES[o.caste]) h += `<div style="font-size:13px">${({ tinker: 'Runs the Kitchen: fetches ingredients, cooks and gets faster with practice. Also helps feed the ranch.', tapper: 'Taps big tree roots for sap and brings it home as sugar. Needs tunnels beside roots.', weaver: 'Braces damp tunnels with silk. Helps haul when there is nothing to brace.', glow: 'Lights up the tunnels. Ants near it move faster.', chewer: 'Chews through rock you mark with Dig. Digs soil fast too.' })[o.caste]}</div>`;
-    h += `<div class="row"><span>Age</span><b>${o.age.toFixed(1)} days${o.life < 1e8 ? ' of about ' + Math.round(o.life) : ''}</b></div>`;
+    h += `<div class="row"><span>Age</span><b>${ageDays(o).toFixed(1)} days${o.life < 1e8 ? ' of about ' + Math.round(o.life * BIO / DAY) : ''}</b></div>`;
     h += `Hunger${bar(o.hunger, o.hunger > 35 ? '#ffc53d' : '#ff5b5b', o.hunger, 100)}Health${bar(o.hp / o.maxHp * 100, '#5cc94a', o.hp, o.maxHp)}`;
     if (o.caste === 'queen' && S.colony.reserve > 0 && !workers().length) h += `Body reserves${bar(S.colony.reserve, '#c99bff', S.colony.reserve, 100)}`;
     if (o.carry) h += `<div>Carrying: ${ITEM[o.carry]}</div>`;
@@ -287,6 +287,7 @@ function pickAt(tx, ty) {
   const r = 1.3; let best = null, bd = r;
   for (const a of S.ants) { const d = dist(tx, ty, a.px + 0.5, a.py + 0.5); if (d < bd) { bd = d; best = a; } }
   for (const e of S.ents) { if (e.dead || !entVisible(e)) continue; const ex = (e.px ?? e.x) + 0.5, ey = (e.py ?? e.y) + 0.5; const dd = drawnDist(e, tx, ty), d = dd !== null ? Math.min(dd, dist(tx, ty, ex, ey) - (csz(e) - 1) * 0.5) : dist(tx, ty, ex, ey) + (e.food ? 0.3 : 0) - (e.def ? (csz(e) - 1) * 0.5 : e.kind === 'carcass' || e.kind === 'flower' ? 0.9 : 0); if (d < bd) { bd = d; best = e; } }
+  if (!(best && !best.food) && typeof findAt === 'function') best = findAt(tx, ty) || best;
   if (!best) for (const b of S.brood) { const d = dist(tx, ty, b.x + 0.5, b.y + 0.5); if (d < 0.8 && !b.carried) { best = b; break; } }
   const x = Math.floor(tx), y = Math.floor(ty);
   if (!best && typeof bushPick === 'function') best = bushPick(tx, ty);

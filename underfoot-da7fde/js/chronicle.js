@@ -49,12 +49,12 @@ X50.ticks.push(() => {
 });
 // a summary at the end of each day
 (() => { const dl = window.dailyLog; window.dailyLog = function () { const r = dl.apply(this, arguments);
-  try { const y = S.yday; if (y && !S.demo) { const dd = Math.max(0, Math.floor(S.t / DAY) - 1), yr = Math.floor(dd / 24) + 1; const parts = [];
+  try { const y = S.yday; if (y && !S.demo) { const dd = Math.max(0, Math.floor(dayOf(S.t)) - 1), yr = Math.floor(dd / 24) + 1; const parts = [];
       if (y.born) parts.push(`${y.born} hatched`); if (y.died) parts.push(`${y.died} died`); if (y.in) parts.push(`${y.in} food brought in`); if (y.eat) parts.push(`${y.eat} eaten`);
       chron('day', `End of Year ${yr}, day ${dd % 24 + 1}: ${parts.length ? parts.join(', ') : 'a quiet day'}. ${S.ants.filter(a => !a.dead && !a.enemy).length} ants in the colony.`, null); } } catch (e) { } return r; }; })();
 // ---------- the screen ----------
 let chronTab = 'all';
-function chronDay(t) { const d = Math.floor(t / DAY); return `Year ${Math.floor(d / 24) + 1}, day ${d % 24 + 1}`; }
+function chronDay(t) { const d = Math.floor(dayOf(t)); return `Year ${Math.floor(d / 24) + 1}, day ${d % 24 + 1}`; }
 function chronGo(i) { const e = S.chron && S.chron[i]; if (!e || !e.at) return; goAlert({ at: e.at }); }
 function colonyLog(tab) {
   if (!S) return; if (tab) chronTab = tab;
@@ -64,7 +64,7 @@ function colonyLog(tab) {
   let rows = '', lastDay = '';
   L.slice(0, 300).forEach(e => { const i = S.chron.indexOf(e), day = chronDay(e.t);
     if (day !== lastDay) { rows += `<div class="chday">${day}</div>`; lastDay = day; }
-    const f = (e.t % DAY) / DAY, part = f < 0.25 ? 'morning' : f < 0.5 ? 'midday' : f < 0.68 ? 'evening' : 'night';
+    const f = dayOf(e.t) % 1, part = f < 0.25 ? 'morning' : f < 0.5 ? 'midday' : f < 0.68 ? 'evening' : 'night';
     rows += `<div class="chrow"><i style="background:${CHRON_COL[e.c] || '#ccc'}"></i><div><b>${esc(e.m)}${e.n > 1 && e.k ? ` <small>×${e.n}</small>` : ''}</b><small>${part}</small></div>${e.at ? `<button class="btn ghost" onclick="chronGo(${i})">Go</button>` : ''}</div>`; });
   modal(`<div class="card chlog"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Colony</div><h2>Formicary Log</h2>
     <div class="tabs">${CHRON_CATS.map(([k, n]) => `<button class="${chronTab === k ? 'on' : ''}" onclick="colonyLog('${k}')">${n}</button>`).join('')}</div>

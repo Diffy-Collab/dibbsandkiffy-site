@@ -287,6 +287,7 @@ function draw() {
   ctx.imageSmoothingQuality = 'low'; // ground pictures are already close to screen size
   for (const [cx, cy] of list) { const c = getChunk(cx, cy); if (c.cvB) ctx.drawImage(c.cvB, wsx(cx * CH), wsy(cy * CH), CH * z + 0.5, CH * z + 0.5); }
   drawWater(tx0, tx1, ty0, ty1);
+  drawSnowGround(tx0, tx1);
   for (const [cx, cy] of list) { const c = getChunk(cx, cy); if (c.cv) ctx.drawImage(c.cv, wsx(cx * CH), wsy(cy * CH), CH * z + 0.5, CH * z + 0.5); }
   ctx.imageSmoothingQuality = 'high';
   drawGroundShade(tx0, tx1);
@@ -327,7 +328,7 @@ function drawDecor(tx0, tx1) {
   const paths = cols.map(() => new Path2D()), extras = [], near = z >= 26, blades = [];
   ctx.lineCap = 'round';
   for (let x = tx0; x <= tx1; x++) {
-    const s = surf(x); if (getT(x, s) !== T.GRASS || getT(x, s - 1) !== T.AIR) continue;
+    const s = landTop(x); if (getT(x, s) !== T.GRASS || getT(x, s - 1) !== T.AIR) continue;
     const nb = 2 + Math.floor(hash(x, 79, W.seed) * 3), sway = S.wind ? S.wind.dir * (0.25 + Math.sin(S.t * 4 + x * 0.5) * 0.12) : Math.sin(S.t * 1.5 + x * 0.7) * 0.08;
     for (let k = 0; k < nb; k++) {
       const hk = hash(x, k, 78), p = paths[Math.floor(hash(x, k + 9, 80) * cols.length)], bx = x + 0.1 + (k + hash(x, k, 81) * 0.8) / nb * 0.85;
@@ -345,7 +346,7 @@ function drawDecor(tx0, tx1) {
       else if (e < 0.13 && se < 2) extras.push(['dande', x + 0.5, s]);
       else if (e < 0.15) extras.push(['twig', x + 0.5, s]);
     }
-    if (snowA > 0.02) { ctx.fillStyle = `rgba(255,255,255,${(0.9 * snowA).toFixed(2)})`; ctx.fillRect(wsx(x), wsy(s) - z * 0.18, z + 0.5, z * 0.22); }
+    if (snowA > 0.02 && !snowDeep()) { ctx.fillStyle = `rgba(255,255,255,${(0.9 * snowA).toFixed(2)})`; ctx.fillRect(wsx(x), wsy(s) - z * 0.18, z + 0.5, z * 0.22); }
   }
   for (let i = 0; i < cols.length; i++) { ctx.strokeStyle = cols[i]; ctx.lineWidth = Math.max(1, z * (0.09 + (i % 3) * 0.025)); ctx.stroke(paths[i]); }
   // close up, each blade is a real leaf: wide at the base, tapering to a point, with a pale midrib and a darker edge
@@ -1023,13 +1024,13 @@ function drawWeatherAndNight(tx0, tx1) {
   if (dark > 0 && !LNightDone) {
     ctx.fillStyle = `rgba(10,15,50,${dark.toFixed(2)})`;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(CW, 0);
-    for (let x = tx1; x >= tx0; x--) { ctx.lineTo(wsx(x + 1), wsy(surf(x))); ctx.lineTo(wsx(x), wsy(surf(x))); }
+    for (let x = tx1; x >= tx0; x--) { ctx.lineTo(wsx(x + 1), wsy(landTop(x))); ctx.lineTo(wsx(x), wsy(landTop(x))); }
     ctx.closePath(); ctx.fill();
   }
   if (S.wind) { // leaves tumbling past on a windy day
     const se = season(), cols = se === 2 ? ['#d8402c', '#e8a33a', '#b5531c'] : ['#5aa83c', '#86d65e', '#3d8a2c'];
     for (let i = 0; i < 34; i++) { const sp = 140 + hash(i, 5, 9) * 160, x = ((hash(i, 1, 9) * CW + S.t * sp * S.wind.dir) % CW + CW) % CW, y = hash(i, 2, 9) * CHh * 0.8 + Math.sin(S.t * 3 + i) * 20;
-      const wx = Math.floor((x - CW / 2) / cam.z + cam.x), wy = (y - CHh / 2) / cam.z + cam.y; if (wy > surf(wx)) continue;
+      const wx = Math.floor((x - CW / 2) / cam.z + cam.x), wy = (y - CHh / 2) / cam.z + cam.y; if (wy > landTop(wx)) continue;
       { const wt = waterTopAt(wx); if (wt !== null && wy > wt) continue; } // leaves stop at the water: they float there instead
       ctx.save(); ctx.translate(x, y); ctx.rotate(S.t * 5 + i); ctx.fillStyle = cols[i % 3]; ctx.beginPath(); ctx.ellipse(0, 0, Math.max(2, cam.z * 0.3), Math.max(1, cam.z * 0.14), 0, 0, 7); ctx.fill(); ctx.restore(); }
   }
@@ -1039,7 +1040,7 @@ function drawWeatherAndNight(tx0, tx1) {
       const x = (hash(i, 1, 9) * CW + (S.rain.snow ? Math.sin(S.t + i) * 20 : -S.t * 60)) % CW, sp = S.rain.snow ? 40 : 600;
       const y = ((hash(i, 2, 9) * CHh + S.t * sp) % CHh);
       const wx = Math.floor((x - CW / 2) / cam.z + cam.x), wy = (y - CHh / 2) / cam.z + cam.y;
-      if (wy > surf(wx)) continue;
+      if (wy > landTop(wx)) continue;
       ctx.beginPath(); ctx.moveTo((x + CW) % CW, y); ctx.lineTo((x + CW) % CW - (S.rain.snow ? 0 : 3), y + (S.rain.snow ? 1 : 12)); ctx.stroke();
     }
   }

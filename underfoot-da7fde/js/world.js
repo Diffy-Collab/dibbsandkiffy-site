@@ -194,9 +194,9 @@ function nightK() { if (!S) return 0; const t = tod(); return t < 0.16 ? 1 - sst
 // warm sunrise / sunset glow: peaks as the sun meets the horizon
 function duskK() { if (!S) return 0; const t = tod(), b = (c, w) => Math.max(0, 1 - ((t - c) / w) ** 2); return Math.max(b(0.06, 0.08), b(0.65, 0.1)); }
 function seasonP() { return S ? (((S.day % 24) + tod()) / 24) : 0.3; }
-function autK() { const p = seasonP(); return sstep(0.44, 0.6, p); }                              // leaves turn color from late summer through early autumn
+function autK() { const p = seasonP(); return sstep(0.49, 0.6, p); }                              // leaves turn color as autumn begins
 function snowK() { const p = seasonP(); return p > 0.5 ? sstep(0.745, 0.79, p) * (1 - sstep(0.955, 0.995, p)) : 0; } // snow settles over the first day of winter and melts away in its last day
-function bareK() { const p = seasonP(); return p > 0.5 ? sstep(0.62, 0.73, p) : 1 - sstep(0.02, 0.17, p); } // most trees bare: late autumn to early spring
+function bareK() { const p = seasonP(); return p > 0.5 ? sstep(0.66, 0.75, p) : 1 - sstep(0.01, 0.08, p); } // most trees bare: the end of autumn to the first days of spring
 function mixHex(a, b, t) { if (t <= 0) return a; if (t >= 1) return b; const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), m = (s) => Math.round(((A >> s) & 255) + (((B >> s) & 255) - ((A >> s) & 255)) * t); return '#' + ((1 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)).toString(16).slice(1); }
 const mixPal = (a, b, t) => a.map((c, i) => mixHex(c, b[i], t));
 // how leafy a tree is (0 bare, 1 full): leaves grow in over the first days of spring and fall in late autumn
@@ -213,8 +213,8 @@ function leafF0(t) {
   const sea = season(), dis = (S.day % 24) % 6 + tod();
   if (sea === 1) return 1;
   if (sea === 3) return 0;
-  if (sea === 0) { const st = 0.3 + hash(t.g, 201, 7) * 1.7, du = 1.5 + hash(t.g, 202, 7) * 2.8; return clamp((dis - st) / du, 0, 1); }
-  const st = 2.6 + hash(t.g, 203, 7) * 1.4, du = 1.2 + hash(t.g, 204, 7) * 1.0; return 1 - clamp((dis - st) / du, 0, 1);
+  if (sea === 0) { const st = 0.1 + hash(t.g, 201, 7) * 0.9, du = 0.9 + hash(t.g, 202, 7) * 1.2; return clamp((dis - st) / du, 0, 1); }
+  const st = 3.2 + hash(t.g, 203, 7) * 1.2, du = 1.2 + hash(t.g, 204, 7) * 1.0; return 1 - clamp((dis - st) / du, 0, 1);
 }
 function trunkHalf(t, up) { return t.w * (1 - (t.taper ?? 0.35) * Math.min(1, up / t.H)) + (t.flare ?? 4.5) * Math.exp(-up / 2.2); }
 // tree kinds: size ranges [min, extra], root count and size, trunk flare and taper
@@ -372,7 +372,7 @@ function setT(x, y, t) {
   const cx = Math.floor(x / CH), cy = Math.floor(y / CH);
   const c = getChunk(cx, cy), i = (y - cy * CH) * CH + (x - cx * CH);
   if (c.t[i] === t) return;
-  c.t[i] = t;
+  c.t[i] = t; { const s = surf(x); if (y < s) { LTOP.delete(x); for (let q = Math.min(s, y + 13); q > y + 1; q--) markTile(x, q); } } // what shows behind a hollow depends on what covers it
   W.mods.set(K(x, y), t); if (t === T.WALL) W.anyWall = true;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) markTile(x + dx, y + dy);
   // wake water nearby; solid ground pushes water out of its tile
@@ -393,7 +393,17 @@ const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]
 
 // Where the ground is right now. surf(x) is the ground the world started with; soil that piled on top since (rotted leaves,
 // packed walls) raises it. landTop is exact; gtop follows it smoothly, so things standing there rise instead of jumping.
-function landTop(x) { x = Math.round(x); let y = surf(x); for (let n = 0; n < 24 && SOLID[getT(x, y - 1)]; n++) y--; return y; }
+// A fallen log or a crust of soil can leave a hollow under it: the ground is then the top of that cover, not the floor of the hollow.
+// (Packed walls with a gap below are a roof the player built, so they don't count.)
+const COVER = new Set([T.DIRT, T.GRASS, T.SAND, T.CLAY, T.ROOT, T.MOUND, T.RWOOD]), LTOP = new Map(); let LTOPW = null, LTOPT = 0;
+function landTop(x) { x = Math.round(x); const now = performance.now(); if (LTOPW !== W || now - LTOPT > 1500) { LTOP.clear(); LTOPW = W; LTOPT = now; } let y = LTOP.get(x); if (y !== undefined) return y;
+  y = surf(x); const lim = y - 26; for (;;) { while (y > lim && SOLID[getT(x, y - 1)]) y--; let g = y - 1; while (g > y - 13 && g > lim && !SOLID[getT(x, g)]) g--; if (g > lim && COVER.has(getT(x, g))) y = g; else break; }
+  LTOP.set(x, y); return y; }
+// the ground line as the eye sees it: termite spires aren't ground, and a narrow shaft going down through a log or raised soil is bridged,
+// so its walls look like a tunnel and not like a slot of sky
+function groundLine(x) { const g = q => { let l = landTop(q); const s = surf(q); while (l < s && getT(q, l) === T.MOUND) l++; return l; }; const l = g(x), a = g(x - 1), b = g(x + 1), rim = Math.min(Math.max(a, b), Math.max(a, g(x + 2)), Math.max(g(x - 2), b)); return l - rim >= 4 ? rim + 1 : l; } // one or two squares wide and four deep: anything wider is just a dip
+// a hollow roofed over by a log or by new soil: it looks like a tunnel, and nothing that grows or flies belongs in it
+function hollow(x, y) { return y < surf(x) && y >= landTop(x) && !SOLID[getT(x, y)]; }
 const GTOP = new Map();
 function gtop(x) { x = Math.round(x); let v = GTOP.get(x); if (v === undefined) { if (GTOP.size > 4000) GTOP.clear(); GTOP.set(x, v = landTop(x)); } return v; }
 function solid(x, y) { return SOLID[getT(x, y)] === 1; }

@@ -154,7 +154,7 @@ function drawMist() {
 // clip drawing to the open sky above the ground, so sky effects never show over the nest
 function clipToSky() {
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(CW, 0);
-  for (let sx = CW; sx >= -8; sx -= 8) { const wx = cam.x + (sx - CW / 2) / cam.z; ctx.lineTo(sx, Math.min(CHh, wsy(surf(Math.floor(wx))) - 2)); }
+  for (let sx = CW; sx >= -8; sx -= 8) { const wx = cam.x + (sx - CW / 2) / cam.z; ctx.lineTo(sx, Math.min(CHh, wsy(gtop(Math.floor(wx))) - 2)); }
   ctx.closePath(); ctx.clip();
 }
 // how much of the screen is sky: the average height of the ground line, as a share of the screen
@@ -430,9 +430,9 @@ function smallThingAt(tx, ty) {
     if (o.u && !seen(o.x, o.y)) continue;
     const found = got.has(o.k);
     const reach = !found && (!o.u || curioExposed(o));
-    return { custom: o.c.name, desc: found ? o.c.note + ' (Already in your collection: see Records.)' : o.u && !curioExposed(o) ? 'Something is buried here. Dig next to it and an ant will find it.' : 'Something interesting lying here!', act: reach ? ['Send an ant to collect it', `collectCurio(${o.x},${o.y})`] : null, x: o.x, y: o.y };
+    return { custom: o.c.name, desc: found ? o.c.note + ' (Already in your collection: see Records.)' : o.u && !curioExposed(o) ? 'Something is buried here. Dig next to it and an ant will find it.' : 'Something interesting lying here!', act: reach ? ['Send an ant to collect it', `collectCurio(${o.x},${o.y})`] : null, extra: !o.u || curioExposed(o) ? haulBtns('cur', o.k) : '', x: o.x, y: o.y };
   }
-  if (S.decor) for (const d of S.decor) if (d.x === x && Math.abs(d.y - y) <= 1 && DECOR[d.k]) return { custom: DECOR[d.k][0], desc: 'A decoration you placed. It makes the colony feel like home. Use Build > Remove to take it away.', x, y };
+  if (S.decor) for (const d of S.decor) if (d.x === x && Math.abs(d.y - y) <= 1 && DECOR[d.k]) return { custom: DECOR[d.k][0], desc: haulKeep(d) ? CUR[d.k.slice(4)].note : 'A decoration you placed. It makes the colony feel like home. Use Build > Remove to take it away.', extra: haulBtns('decor', d.x + ',' + d.y), x, y };
   if (S.silk && S.silk.has(K(x, y - 1)) && ty - y < 0.45 && !SOLID[getT(x, y)]) return { custom: 'Weaver silk', desc: 'Weaver ants spun silk across this ceiling to hold it up. A braced ceiling won\'t cave in, even when the soil is soaked.', x, y };
   const k = K(x, y), bt = S.gates && S.gates.has(k) ? 'gate' : S.pebbles && S.pebbles.has(k) ? 'pebble' : S.cartons && S.cartons.has(k) ? 'carton' : S.bridges && S.bridges.has(k) ? 'bridge' : S.awnings && S.awnings.has(k) ? 'awning'
     : S.chimneys && S.chimneys.some(c => Math.abs(c.x - x) <= 1 && Math.abs(gtop(c.x) - 1 - y) <= 2) ? 'chimney' : S.dews && S.dews.some(d => Math.abs(d.x - x) <= 1 && Math.abs(gtop(d.x) - 1 - y) <= 2) ? 'dew'
@@ -440,11 +440,14 @@ function smallThingAt(tx, ty) {
   if (bt && BUILDS[bt]) return { custom: BUILDS[bt][0], desc: BUILDS[bt][2].replace(/^(Tap|Paint)[^.]*\.\s*(\([^)]*\)\.?\s*)?/, ''), x, y };
   return null;
 }
+// a find, the radio or a decoration right under the pointer wins over food lying next to it
+function findAt(tx, ty) { const q = smallThingAt(tx, ty); return q && q.extra && Math.abs(q.x + 0.5 - tx) < 0.7 && Math.abs(q.y + 0.5 - ty) < 0.8 ? q : null; }
 // a short name for whatever is under the pointer
 function hoverLabel(tx, ty) {
   let best = null, bd = 0.95;
   for (const a of S.ants) { if (a.hidden) continue; const d = Math.min(dist(tx, ty, a.px + 0.5, a.py + 0.5), dist(tx, ty, a.px + 0.5, a.py - 0.1) + 0.15); if (d < bd) { bd = d; best = a; } }
   for (const e of S.ents) { if (e.dead || (typeof entVisible === 'function' && !entVisible(e))) continue; const big = e.def ? (csz(e) - 1) * 0.5 : e.kind === 'flower' || e.kind === 'carcass' ? 0.8 : 0, dd = drawnDist(e, tx, ty), d0 = dist(tx, ty, (e.px ?? e.x) + 0.5, (e.py ?? e.y) + 0.5) - big, d = dd !== null ? Math.min(dd, d0) : d0; if (d < bd) { bd = d; best = e; } }
+  if (!(best && !best.food)) { const q = findAt(tx, ty); if (q) return [esc(q.custom), 'Tap for details']; }
   if (best && best.caste) { const mood = best.goal && /Fight|Attack|Defend|Chas/.test(best.goal) ? 'fighting' : best.hunger < 22 ? 'hungry' : null;
     return [best.caste === 'queen' ? 'The queen' : esc(antName(best)), (best.caste === 'queen' ? '' : (best.caste === 'soldier' ? 'Soldier' : CASTES[best.caste] ? CASTES[best.caste].name : 'Worker') + ' · ') + esc(best.goal || '') + (mood ? ' · ' + mood : '')]; }
   if (best) { const nm = best.def ? best.def.name : best.kind === 'flower' && FLOWER_NAMES[best.ft] ? FLOWER_NAMES[best.ft] : best.name || best.kind;

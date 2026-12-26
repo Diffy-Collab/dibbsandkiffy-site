@@ -165,7 +165,7 @@ function predatorHunt(c) {
     prey.hp -= (c.def.atk || 5) * 2.5 + 6; prey.lastHp = prey.hp + 1;
     if (prey.hp <= 0) {
       prey.dead = true; S.stats.preyKills = (S.stats.preyKills || 0) + 1;   // eaten whole: nothing left for the ants
-      c.full = S.t + DAY * (MEAL_DAYS[c.kind] || 0.5); c.path = null;
+      c.full = S.t + BIO * (MEAL_DAYS[c.kind] || 0.5); c.path = null;
       if (Math.abs(c.x - S.home.x) < 90) addFx(prey.px, prey.py - 0.8, ({ frog: 'gulp!', antlion: 'snatched!' })[c.kind] || 'caught!', '#ffd6a0');
       if (!S.webTip && Math.abs(c.x - S.home.x) < 90 && (c.found || seen(c.x, c.y))) { S.webTip = 1; toast('A ' + c.def.name.toLowerCase() + ' ate a ' + prey.def.name.toLowerCase() + '! Predators hunt each other too.', 'fact', 'foodweb', c); }
     }

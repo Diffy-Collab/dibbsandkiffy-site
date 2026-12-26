@@ -52,7 +52,9 @@ X50.ticks.push(() => {
 // ---------- 8. zombie-ant fungus, and a quarantine order ----------
 x50fact('zombie', 'Enemies', 'Zombie-ant fungus', 'A fungus called Ophiocordyceps infects ants. It takes over the ant\'s body, makes it climb a plant and bite down, then grows a stalk out of its head that rains spores on ants below. Healthy colonies spot sick nestmates and carry them far away.');
 X50.ticks.push(() => {
-  const X = x50(); X.zomb ||= []; if (X.classMode || !colonyReady(10)) return;
+  const X = x50(); X.zomb ||= [];
+  for (const z of X.zomb) if (z.y < surf(z.x) && getT(z.x, z.y) !== T.WOOD && z.y < gtop(z.x) - 1.5) z.y = Math.round(gtop(z.x)) - 1; // what she was on is gone, or it was only a leaf roof
+  if (X.classMode || !colonyReady(10)) return;
   const quar = !!X.quar, wet = S.rain || season() === 1;
   for (const a of S.ants) { if (a.dead) continue;
     if (!a.zomb && a.caste === 'worker' && a.y < surf(a.x) && wet && season() !== 3 && (X.zLast || 0) + DAY * 2 < S.t && R() < 0.00025) { a.zomb = S.t; X.zLast = S.t; if (!X.zTold) { X.zTold = 1; toast(antName(a) + ' has caught zombie-ant fungus! Turn on Quarantine in Orders to stop it spreading.', 'bad', 'zombie', a); unlock('zombie'); } }
@@ -65,13 +67,32 @@ X50.orders.push({ id: 'quar', title: 'Quarantine', show: () => (x50().zTold || 0
 X50.draws.push((tx0, tx1, ty0, ty1) => {
   const z = cam.z; if (z < 5) return;
   for (const a of S.ants) if (a.zomb && !a.dead && nearTile(a.x, a.y, tx0, tx1, ty0, ty1)) { ctx.fillStyle = 'rgba(200,190,120,.75)'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(wsx(a.px + 0.3 + i * 0.2), wsy(a.py + 0.45), z * 0.05, 0, TAU); ctx.fill(); } }
-  for (const zb of (S.x50 && S.x50.zomb) || []) { if (!nearTile(zb.x, zb.y, tx0, tx1, ty0, ty1)) continue; const x = wsx(zb.x + 0.5), y = wsy(zb.y + 0.85), g = Math.min(1, (S.t - zb.t) / (DAY * 0.4));
-    ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#2a1a10'; for (const [dx, r] of [[-0.18, 0.1], [0, 0.07], [0.15, 0.08]]) { ctx.beginPath(); ctx.arc(dx * z, 0, r * z, 0, TAU); ctx.fill(); }
-    ctx.strokeStyle = '#d8cc98'; ctx.lineWidth = Math.max(1, z * 0.05); ctx.beginPath(); ctx.moveTo(z * 0.15, -z * 0.04); ctx.quadraticCurveTo(z * 0.25, -z * 0.4 * g, z * 0.2, -z * 0.75 * g); ctx.stroke();
-    ctx.fillStyle = '#e8b060'; ctx.beginPath(); ctx.ellipse(z * 0.2, -z * 0.75 * g, z * 0.07, z * 0.1, 0, 0, TAU); ctx.fill();
-    if (z >= 10) { ctx.fillStyle = 'rgba(240,220,150,.6)'; for (let i = 0; i < 5; i++) { const u = (S.t * 0.4 + i / 5) % 1; ctx.beginPath(); ctx.arc(z * (0.2 + Math.sin(i * 2 + S.t) * 0.3), -z * 0.75 * g + u * z * 1.4, z * 0.025, 0, TAU); ctx.fill(); } }
-    ctx.restore(); }
+  for (const zb of (S.x50 && S.x50.zomb) || []) if (nearTile(zb.x, zb.y, tx0, tx1, ty0, ty1)) drawZombie(zb, z);
 });
+
+// an ant taken by the fungus: she bites a grass blade that grows from the ground, or a twig growing out of the bark, and the stalk
+// grows from the back of her head. She always holds on to something.
+function drawZombie(zb, z) {
+  const x = wsx(zb.x + 0.5), y = wsy(zb.y + 0.6), g = clamp((S.t - zb.t) / (DAY * 0.4), 0.08, 1), h = hash(zb.x, zb.y, 61), f = h < 0.5 ? -1 : 1, L = z * 0.82, bark = getT(zb.x, zb.y) === T.WOOD, sx = z * 0.16, out = snowK() > 0.4;
+  ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const leaf = (lx, ly, a, n) => { ctx.save(); ctx.translate(lx, ly); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(n * 0.45, -n * 0.34, n, 0); ctx.quadraticCurveTo(n * 0.45, n * 0.34, 0, 0); const gr = ctx.createLinearGradient(0, -n * 0.25, 0, n * 0.25); gr.addColorStop(0, out ? '#a89868' : '#8cc152'); gr.addColorStop(1, out ? '#6e5c3a' : '#3f7a2a'); ctx.fillStyle = gr; ctx.fill(); ctx.strokeStyle = 'rgba(25,45,12,.7)'; ctx.lineWidth = Math.max(0.6, z * 0.022); ctx.stroke(); ctx.strokeStyle = 'rgba(235,250,190,.55)'; ctx.lineWidth = Math.max(0.5, z * 0.016); ctx.beginPath(); ctx.moveTo(n * 0.08, 0); ctx.lineTo(n * 0.88, 0); ctx.stroke(); ctx.restore(); };
+  if (bark) { // a twig from a knot in the bark
+    ctx.fillStyle = '#3a2210'; ctx.beginPath(); ctx.ellipse(-z * 0.02, z * 0.62, z * 0.13, z * 0.17, 0.2, 0, TAU); ctx.fill(); ctx.fillStyle = '#7d5230'; ctx.beginPath(); ctx.ellipse(0, z * 0.6, z * 0.08, z * 0.11, 0.2, 0, TAU); ctx.fill();
+    for (const [c, w] of [['#2e1a0c', 0.13], ['#80552f', 0.075]]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, z * w); ctx.beginPath(); ctx.moveTo(0, z * 0.6); ctx.quadraticCurveTo(z * 0.3, z * 0.42, sx + z * 0.14, -z * 0.1); ctx.quadraticCurveTo(sx + z * 0.12, -z * 0.5, sx + z * 0.3, -z * 0.8); ctx.stroke(); }
+    leaf(sx + z * 0.29, -z * 0.78, -1.15, z * 0.62); leaf(sx + z * 0.13, -z * 0.42, -0.35, z * 0.55); leaf(z * 0.2, z * 0.36, 0.25, z * 0.5);
+  } else { // a broad blade of grass, rooted in the ground below
+    const gy = wsy(gtop(zb.x)) - y, top = -z * (1.0 + h * 0.3), bx = -z * 0.1, w = z * 0.11; const gr = ctx.createLinearGradient(-w, 0, w * 3, 0); gr.addColorStop(0, out ? '#8a7a4c' : '#4c8a30'); gr.addColorStop(1, out ? '#c2b280' : '#9ccc58');
+    ctx.beginPath(); ctx.moveTo(bx - w, gy); ctx.quadraticCurveTo(sx - z * 0.08, gy * 0.35, sx + z * 0.34, top); ctx.quadraticCurveTo(sx + z * 0.14, gy * 0.35, bx + w * 1.3, gy); ctx.closePath(); ctx.fillStyle = gr; ctx.fill(); ctx.strokeStyle = 'rgba(25,45,12,.65)'; ctx.lineWidth = Math.max(0.6, z * 0.022); ctx.stroke(); }
+  // the ant, head up, her jaws locked on
+  const dead = { caste: 'worker', id: 3, enemy: false }; ctx.save(); ctx.translate(-z * 0.02, z * 0.08); ctx.rotate(-0.95); antBody(ctx, dead, L, shadeCol(antColor(dead), 0.8), 0.3); ctx.restore();
+  // pale threads of fungus at her joints
+  ctx.strokeStyle = 'rgba(236,226,190,.75)'; ctx.lineWidth = Math.max(0.6, z * 0.022); for (let i = 0; i < 4; i++) { const a = -2.4 + i * 0.75, px = z * (-0.12 + i * 0.07), py = z * (0.2 - i * 0.12); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a) * z * 0.12, py + Math.sin(a) * z * 0.12); ctx.stroke(); }
+  // the stalk grows out of the back of her head and bends over the trail below
+  const hx = z * 0.1, hy = -z * 0.2, tx = -z * 0.34 * g, ty = hy - z * 0.62 * g;
+  for (const [c, w] of [['#6e5228', 0.085], ['#d9c48c', 0.05]]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(0.8, z * w); ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + z * 0.02, ty, tx, ty); ctx.stroke(); }
+  if (g > 0.5) { const k = (g - 0.5) * 2, mx = hx * 0.35 + tx * 0.65, my = ty + z * 0.03; ctx.fillStyle = '#8a4a22'; ctx.beginPath(); ctx.ellipse(mx, my, z * 0.1 * k, z * 0.075 * k, -0.2, 0, TAU); ctx.fill(); ctx.fillStyle = '#c98a4a'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(mx + Math.cos(i * 1.26) * z * 0.055 * k, my + Math.sin(i * 1.26) * z * 0.04 * k, Math.max(0.4, z * 0.014), 0, TAU); ctx.fill(); } } // the spore cap sits partway along
+  if (z >= 14 && g >= 1) { ctx.fillStyle = 'rgba(240,222,165,.5)'; for (let i = 0; i < 4; i++) { const u = (S.t * 0.22 + i / 4 + h) % 1; ctx.globalAlpha = (1 - u) * 0.8; ctx.beginPath(); ctx.arc(tx * 0.65 + Math.sin(i * 2 + S.t * 0.7) * z * 0.07, ty + z * 0.12 + u * z * 0.8, Math.max(0.5, z * 0.018), 0, TAU); ctx.fill(); } } // spores drift down onto the ants below
+  ctx.restore(); }
 
 // ---------- 15. a woodpecker digs into the mound ----------
 x50fact('flicker', 'Enemies', 'Woodpeckers that eat ants', 'The northern flicker is a woodpecker that hunts on the ground. Ants are its favorite food: it digs into ant hills with its beak and laps up ants and brood with a long, sticky tongue.');

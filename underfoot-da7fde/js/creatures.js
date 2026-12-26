@@ -245,7 +245,7 @@ function updateCreatures(dt) {
         a.hp -= c.def.atk * (c.def.hostile ? dmod() : 1) * perkM('def') * (typeof antDefMul === 'function' ? antDefMul(a) : 1); a.hurtBy = c;
         if (a.hp <= 0 && typeof upgLastStand === 'function') upgLastStand(a, c);
         if (a.caste === 'soldier' && !a.target) a.target = c;
-        if (a.hp <= 0) { const eats = c.kind === 'spider' || c.kind === 'centipede' || c.kind === 'antlion'; killAnt(a, eats ? 'eaten' : 'killed'); if (eats) { c.full = S.t + DAY * (c.kind === 'antlion' ? 0.5 : 0.35); c.path = null; } }
+        if (a.hp <= 0) { const eats = c.kind === 'spider' || c.kind === 'centipede' || c.kind === 'antlion'; killAnt(a, eats ? 'eaten' : 'killed'); if (eats) { c.full = S.t + BIO * (c.kind === 'antlion' ? 0.5 : 0.35); c.path = null; } }
       }
     }
     if (c.path) { cMove(c, dt); continue; }
@@ -297,7 +297,7 @@ const AI = {
   ladybug(c) {
     // flies freely toward aphids
     let best = null, bd = 40;
-    for (const e of S.ents) if (e.kind === 'aphids' && e.n > 0 && !e.dead && Math.abs(e.x - c.home.x) < 45) { const d = dist(c.px, c.py, e.x, e.y); if (d < bd) { bd = d; best = e; } }
+    for (const e of S.ents) if (e.kind === 'aphids' && e.n > 0 && !e.dead && Math.abs(e.x - c.home.x) < 45) { const d = dist(c.px, c.py, e.x, e.y); if (d < bd && !S.ents.some(o => o !== c && o.kind === 'ladybug' && !o.dead && dist(o.px, o.py, e.x, e.y) < Math.min(d, 3))) /* one ladybug to a herd */ { bd = d; best = e; } }
     c.nearAphids = best && bd < 2;
     if (best && bd < 2) {
       if (R() < 0.25) { best.n = Math.max(0, best.n - 1); best.amt = Math.min(best.amt, best.n); if (best.found) addFx(best.x, best.y - 1, '-1 aphid', '#ff4d4d'); unlock('ladybug'); }
@@ -307,7 +307,7 @@ const AI = {
     if (best) { c.tgt = { x: best.x, y: best.y - 1 }; }
     else if (!c.tgt || (Math.abs(c.tgt.x - c.x) <= 1 && Math.abs(c.tgt.y - c.y) <= 1) || R() < 0.004) {
       const gx = Math.round(c.home.x + (R() - 0.5) * 70);
-      c.tgt = { x: gx, y: Math.round(surf(gx) - 3 - R() * 9) };
+      c.tgt = { x: gx, y: Math.round(landTop(gx) - 3 - R() * 9) };
     }
     const dx = Math.sign(c.tgt.x - c.x), dy = Math.sign(c.tgt.y - c.y);
     if (dx) c.dir = dx;
@@ -374,10 +374,10 @@ function worldTick() {
   const sea = season(), sf = [1, 1.2, 0.45, 0][sea] * (S.drought ? 0.3 : 1);
   for (const e of S.ents) {
     if (!e.food || e.dead) continue;
-    if (e.kind === 'flower') e.amt = Math.min(e.max, e.amt + e.regen / DAY * (S.drought && nearDew(e.x) ? sf / 0.3 : sf));
-    else if (e.kind === 'tree') e.amt = Math.min(e.max, e.amt + e.regen / DAY * (sea === 3 ? 0 : 1));
+    if (e.kind === 'flower') e.amt = Math.min(e.max, e.amt + e.regen / BIO * (S.drought && nearDew(e.x) ? sf / 0.3 : sf));
+    else if (e.kind === 'tree') e.amt = Math.min(e.max, e.amt + e.regen / BIO * (sea === 3 ? 0 : 1));
     else if (e.kind === 'aphids') {
-      if (e.n > 0 && sea !== 3) { e.amt = Math.min(e.max, e.amt + e.n * 0.9 * (sm('aphid') || 1) * ((typeof upgOn === 'function' && upgOn('acid')) ? 0.7 : 1) / DAY); e.n = Math.min(14, e.n + 0.6 / DAY); }
+      if (e.n > 0 && sea !== 3) { e.amt = Math.min(e.max, e.amt + e.n * 0.9 * (sm('aphid') || 1) * ((typeof upgOn === 'function' && upgOn('acid')) ? 0.7 : 1) / BIO); e.n = Math.min(14, e.n + 0.6 / BIO); }
       if (e.n < 0.5) { e.dead = true; e.amt = 0; }
     }
   }
@@ -385,7 +385,7 @@ function worldTick() {
   // new food appears
   S.foodSpawnT -= 1;
   if (S.foodSpawnT <= 0 && !S.cfg.noFood) {
-    S.foodSpawnT = DAY * 0.3;
+    S.foodSpawnT = BIO * 0.3;
     const range = Math.min(220, 45 + S.day * 10);
     const nearFood = S.ents.filter(e => e.food && Math.abs(e.x - S.home.x) < range).length;
     if (nearFood < 26) {
@@ -401,7 +401,7 @@ function worldTick() {
   // new critters
   S.critterT -= 1;
   if (S.critterT <= 0) {
-    S.critterT = DAY * (0.8 + R() * 0.6);
+    S.critterT = BIO * (0.8 + R() * 0.6);
     if (sea !== 3 && !S.cfg.peaceful) {
       const range = Math.min(160, 50 + S.day * 8);
       const x = Math.round(S.home.x + (R() < 0.5 ? -1 : 1) * (30 + R() * range)), s = surf(x);
@@ -417,7 +417,7 @@ function worldTick() {
   }
   // birds
   if (!S.cfg.peaceful && !isNight() && sea !== 3 && S.day >= 1 && workers().length >= 12) {
-    S.birdT -= 1 / DAY;
+    S.birdT -= 1 / BIO;
     if (S.birdT <= 0) {
       S.birdT = 1.5 + R() * 1.5;
       const open = S.ants.filter(a => a.caste === 'worker' && a.y < surf(a.x) && Math.abs(a.x - S.home.x) > 4 && openSky(a.x, a.y));

@@ -47,6 +47,7 @@ function planWord(g) {
 }
 // once a second: count the ants working in each plan, and finish rooms that are done
 X50.ticks.push(() => {
+  if (S.roomsDirty) { S.roomsDirty = false; computeRoomLabels(); } // a room that just grew is one room at once, not only after the next tap on the map
   if (!S.x50 || !S.x50.rplan) return;
   planRegions();
   for (const g of RPLAN) { g.enr = 0; g.crew = 0; }
@@ -55,7 +56,7 @@ X50.ticks.push(() => {
     g.rec.w += Math.min(4, g.crew) * (typeof perkM === 'function' ? perkM('dig') : 1);
     if (g.rec.w >= g.W) { // done: the tiles become a real, working room
       for (const c of g.tiles) { S.rooms.set(c, g.r); delete S.x50.rplan[c]; dirtyTile(KX(c), KY(c)); }
-      delete S.x50.rrec[g.id]; S.roomsDirty = true; RPLAN_T = -1;
+      delete S.x50.rrec[g.id]; S.roomsDirty = false; computeRoomLabels(); RPLAN_T = -1;
       for (const a of S.ants) if (a.setupFor === g.id) { a.setupFor = null; a.setupWork = 0; }
       const sat = (S.sats || []).find(s => g.tiles.includes(K(s.x, s.y)));
       if (sat) { toast('A satellite nest is ready, with its own larder!', 'good', undefined, { x: sat.x, y: sat.y - 1 }); unlock('polydomy'); }

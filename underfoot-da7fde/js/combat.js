@@ -53,7 +53,7 @@ const hostileNear = (x, y, r) => nearestCreature(x, y, r, c => !c.dead && c.def 
     if (d === 'free') return sb.apply(this, arguments);
     if (d === 'scout') {
       const c = hostileNear(a.px, a.py, 5); if (c) { if (goTo(a, (x, y) => Math.abs(x - S.home.x) < 6, null, 6000)) { a.goal = 'Scout running home with news'; return; } }
-      a.pt ||= null; if (!a.pt || dist(a.x, a.y, a.pt.x, a.pt.y) < 3 || R() < 0.01) { const x = S.home.x + Math.round((R() < 0.5 ? -1 : 1) * (30 + R() * 60)); a.pt = { x, y: surf(x) - 1 }; }
+      a.pt ||= null; if (!a.pt || dist(a.x, a.y, a.pt.x, a.pt.y) < 3 || R() < 0.01) { const x = S.home.x + Math.round((R() < 0.5 ? -1 : 1) * (30 + R() * 60)); a.pt = { x, y: landTop(x) - 1 }; }
       if (goTo(a, (x, y) => Math.abs(x - a.pt.x) <= 2 && y < surf(x) && y >= surf(x) - 2, null, 9000)) { a.goal = 'Scouting far afield'; return; } a.pt = null; return wander(a);
     }
     if (d[0] === 'g') { // guard duty
@@ -65,7 +65,7 @@ const hostileNear = (x, y, r) => nearestCreature(x, y, r, c => !c.dead && c.def 
     const c = hostileNear(a.px, a.py, 9); if (c && chase(a, c, 'Patrol: fighting the ' + c.def.name.toLowerCase())) return;
     if (!a.pt || a.ptD !== d || dist(a.x, a.y, a.pt.x, a.pt.y) < 2.5 || R() < 0.005) {
       a.ptD = d; a.pside = a.pside ? -a.pside : (a.id % 2 ? 1 : -1);
-      if (d === 'pabove') { const x = S.home.x + a.pside * (20 + (a.id % 5) * 4); a.pt = { x, y: surf(x) - 1 }; }
+      if (d === 'pabove') { const x = S.home.x + a.pside * (20 + (a.id % 5) * 4); a.pt = { x, y: landTop(x) - 1 }; }
       else if (d === 'pbelow') { const keys = [...S.rooms.keys()]; const k = keys.length ? keys[Math.floor(R() * keys.length)] : K(S.home.x, S.home.y); a.pt = { x: KX(k), y: KY(k) }; }
       else if (d === 'pline' && q.duty.pts && q.duty.pts.length === 2) { const P = q.duty.pts[a.pside > 0 ? 1 : 0]; a.pt = { x: P.x, y: P.y }; }
       else a.pt = { x: S.home.x, y: S.home.y };

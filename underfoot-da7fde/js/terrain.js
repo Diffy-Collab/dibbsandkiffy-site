@@ -191,7 +191,8 @@ function renderChunk(c, P, rect, tgt) {
     if (S && S.wet) { const w = S.wet.get(K(x, y)); if (w) { wt[q] = Math.round(w * WETQ) / WETQ; anyWet = true; } }
   }
   const RS = rootShapesIn(x0 - 1, y0 - 1, x0 + CH + 1, y0 + CH + 1), anyRoot = RS.c.length + RS.l.length > 0;
-  const sIx = new Float32Array(CH + 2); for (let i = 0; i < CH + 2; i++) sIx[i] = surf(x0 + i - 1);
+  const sIx = new Float32Array(CH + 2); for (let i = 0; i < CH + 2; i++) sIx[i] = groundLine(x0 + i - 1); // the ground as it is now, so no stripe is left where it used to be, and hollows under it look like tunnels
+  const hIx = new Float32Array(CH + 2); for (let i = 0; i < CH + 2; i++) { const x = x0 + i - 1; hIx[i] = 1e9; for (let y = sIx[i] + 1; y < surf(x); y++) if (!SOLID[getT(x, y)]) { hIx[i] = y; break; } } // where a covered hollow starts: no grass on its floor
   const col = [0, 0, 0], col2 = [0, 0, 0];
   const bil = (a, i0, j0, tx, ty) => { const q = j0 * N + i0; return (a[q] * (1 - tx) + a[q + 1] * tx) * (1 - ty) + (a[q + N] * (1 - tx) + a[q + N + 1] * tx) * ty; };
   for (let py = py0; py < py1; py++) {
@@ -204,7 +205,7 @@ function renderChunk(c, P, rect, tgt) {
       const field = base + per;
       // smooth surface line for the back wall
       const sx = X - x0 + 0.5, si = Math.floor(sx), st = sx - si, sl = sIx[si] * (1 - st) + sIx[si + 1] * st;
-      const own = sIx[Math.floor(X - x0) + 1], under = Y >= Math.max(sl, own) + 0.2 || (LOGBOX && X >= LOGBOX[0] && X < LOGBOX[2] && Y >= LOGBOX[1] && Y < LOGBOX[3] && LOGIN.has(K(Math.floor(X), Math.floor(Y)))), depth = Math.max(0, Y - sl), shade = 1 - Math.min(0.4, depth / 260);
+      const own = sIx[Math.floor(X - x0) + 1], under = Y >= Math.max(sl, own) + 0.2, depth = Math.max(0, Y - sl), shade = 1 - Math.min(0.4, depth / 260);
       let r, gg, b, a = 255;
       if (field > 0.5) {
         // pick a material among the solid corners, dithered so borders blend like loose grains
@@ -271,7 +272,7 @@ function renderChunk(c, P, rect, tgt) {
         // edge lighting: is there open space a little above / below?
         const fyU = Y - 0.22 - y0 + 0.5, jU = Math.floor(fyU), aboveF = bil(sol, i0, jU, tx, fyU - jU) + per;
         if (aboveF < 0.5) {
-          if (!under || Y - 0.22 < sl + 0.2) { // open sky above: grass or a sandy top
+          if ((!under || Y - 0.22 < sl + 0.2) && Y < hIx[Math.floor(X - x0) + 1]) { // open sky above: grass or a sandy top
             if (mat[q] === T.RWOOD) { const mc = C_.moss, mk = 0.85 + hash(wx, wy, 63) * 0.3; r = mc[0] * mk; gg = mc[1] * mk; b = mc[2] * mk; }
             else if (mat[q] === T.GRASS || mat[q] === T.DIRT || mat[q] === T.ROOT) { const gc = (P >= 32 ? vn2(X * 26, Y * 5, Sd + 321) > 0.5 : hash(wx, wy, 9) > 0.5) ? C_.grass : C_.grass2, gk = (1 - 0.22 * wv) * (P >= 32 ? 0.86 + vn2(X * 40, Y * 8, Sd + 322) * 0.26 : 1); r = gc[0] * gk; gg = gc[1] * gk; b = gc[2] * gk; } // close up: a turf of short vertical blades, not square pixels
             else { r *= 1.12; gg *= 1.12; b *= 1.12; }
@@ -489,7 +490,8 @@ function treeSprite(t, sea, P) {
   for (let f = 0; f < nf; f += 2) { const u = (f + 1) / nf * 2 - 1; g.beginPath(); for (let i = 0; i <= 30; i++) { const up = (t.s - top) * i / 30, hw = trunkHalf(t, Math.max(0.01, up)) * 0.92; g.lineTo(X(cx + u * hw + 0.3 + Math.sin(i * 0.9 + f * 2.1) * 0.25), Y(t.s - up)); } g.stroke(); }
   if (t.vr === 'beech') {
     for (let k = 0; k < Math.round(t.H * 2.2); k++) { const up = rnd(800 + k) * (t.s - top), hw = trunkHalf(t, Math.max(0.01, up)), xx = cx + (rnd(820 + k) - 0.5) * hw * 1.7, r0 = 0.4 + rnd(840 + k) * 1.4, c = rnd(860 + k);
-      g.fillStyle = c < 0.4 ? 'rgba(60,52,40,.22)' : c < 0.75 ? 'rgba(190,182,160,.2)' : 'rgba(120,150,90,.22)'; g.beginPath(); g.ellipse(X(xx), Y(t.s - up), r0 * P, r0 * (0.5 + rnd(880 + k) * 0.6) * P, rnd(900 + k) * 3, 0, 7); g.fill(); }
+      { const q = Math.min(r0, trunkHalf(t, up) * 0.42), rgb = c < 0.4 ? '60,52,40' : c < 0.75 ? '205,198,176' : '120,150,90', n = 4; g.save(); g.globalCompositeOperation = 'source-atop'; // soft lichen, only ever on the bark
+        for (let i = 0; i < n; i++) { const ox = X(xx + (rnd(910 + k * 5 + i) - 0.5) * q * 1.5), oy = Y(t.s - up + (rnd(960 + k * 5 + i) - 0.5) * q * 1.2), rr = q * (0.45 + rnd(1010 + k * 5 + i) * 0.5) * P, G = g.createRadialGradient(ox, oy, 0, ox, oy, rr); G.addColorStop(0, `rgba(${rgb},.26)`); G.addColorStop(0.7, `rgba(${rgb},.16)`); G.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = G; g.fillRect(ox - rr, oy - rr, rr * 2, rr * 2); } g.restore(); } }
     for (let k = 0; k < Math.round(t.H * 0.25); k++) { const up = 4 + rnd(920 + k) * (t.s - top - 6), hw = trunkHalf(t, up), xx = cx + (rnd(940 + k) - 0.5) * hw * 1.2, w0 = 0.5 + rnd(960 + k) * 0.7; // branch-scar 'eyes'
       g.strokeStyle = 'rgba(45,38,30,.55)'; g.lineWidth = Math.max(1, P * 0.12); g.beginPath(); g.moveTo(X(xx - w0), Y(t.s - up)); g.quadraticCurveTo(X(xx), Y(t.s - up - w0 * 0.55), X(xx + w0), Y(t.s - up)); g.quadraticCurveTo(X(xx), Y(t.s - up + w0 * 0.3), X(xx - w0), Y(t.s - up)); g.stroke(); }
   }
@@ -783,7 +785,7 @@ function moundClusters() {
     m.cx = m.sx / m.n;
     m.ex = null;
     for (let d = 0; d <= 7 && m.ex === null; d++) for (const x of [Math.round(m.cx) + d, Math.round(m.cx) - d]) {
-      const t = getT(x, surf(x)); if (t === T.AIR || t === T.WATER) { m.ex = x; break; }
+      const t = getT(x, surf(x)); if ((t === T.AIR || t === T.WATER) && landTop(x) >= surf(x)) { m.ex = x; break; } // a door roofed over by a log has no crater on top
     }
   }
   return out;
@@ -791,11 +793,15 @@ function moundClusters() {
 function drawMounds(tx0, tx1) {
   const z = cam.z, pat = soilPattern();
   pat.setTransform(new DOMMatrix([z / 16, 0, 0, z / 16, wsx(0), wsy(0)]));
-  const surfAt = X => { const i = Math.floor(X - 0.5), t = X - 0.5 - i; return gtop(i) * (1 - t) + gtop(i + 1) * t; };
   for (const m of moundClusters()) {
     const h = Math.min(3.4, 0.5 + Math.sqrt(m.n) * 0.3), w = h * 2.6 + 1.2;
     if (m.cx + w < tx0 - 2 || m.cx - w > tx1 + 2) continue;
     const ex = m.ex !== null ? m.ex + 0.5 : null;
+    // the hill lies on the ground as it is: over bumps, across narrow shafts, and sloping down off the end of a log instead of being cut off
+    const gx0 = Math.floor(m.cx - w) - 7, gn = Math.ceil(w * 2) + 16, gl = [], cone = []; for (let i = 0; i < gn; i++) gl.push(groundLine(gx0 + i) + gtop(gx0 + i) - landTop(gx0 + i));
+    for (let i = 0; i < gn; i++) { let v = 1e9; for (let d = -6; d <= 6; d++) if (gl[i + d] !== undefined) v = Math.min(v, gl[i + d] + Math.abs(d) * 0.75); cone.push(v); }
+    const lerpAt = (A, X) => { const q = clamp(X - 0.5 - gx0, 0, gn - 1.001), i = Math.floor(q), t = q - i; return A[i] * (1 - t) + A[i + 1] * t; }, floorAt = X => lerpAt(gl, X);
+    const surfAt = X => { const f = floorAt(X), u = Math.abs(X - m.cx) / w; return f + (lerpAt(cone, X) - f) * (1 - sstep(0.6, 1, u)); };
     const heap = X => {
       const u = (X - m.cx) / w; let hh = Math.abs(u) < 1 ? h * (0.5 + 0.5 * Math.cos(Math.PI * u)) : 0;
       if (ex !== null) { const c = Math.abs(X - ex); if (c < 1.8) hh *= 0.05 + 0.95 * sstep(0.35, 1.8, c); }
@@ -805,7 +811,7 @@ function drawMounds(tx0, tx1) {
     for (let X = m.cx - w; X <= m.cx + w + 1e-6; X += step) top.push([X, surfAt(X) - heap(X)]);
     ctx.beginPath();
     top.forEach(([X, Y], i) => i ? ctx.lineTo(wsx(X), wsy(Y)) : ctx.moveTo(wsx(X), wsy(Y)));
-    for (let i = top.length - 1; i >= 0; i--) ctx.lineTo(wsx(top[i][0]), wsy(surfAt(top[i][0]) + 0.35));
+    for (let i = top.length - 1; i >= 0; i--) ctx.lineTo(wsx(top[i][0]), wsy(Math.max(floorAt(top[i][0] - 0.8), floorAt(top[i][0]), floorAt(top[i][0] + 0.8)) + 0.4)); // reaches behind the bumps, so no sky peeks through
     ctx.closePath();
     ctx.fillStyle = pat; ctx.fill();
     // soft light from above, shade at the base
@@ -814,7 +820,7 @@ function drawMounds(tx0, tx1) {
     ctx.fillStyle = lg; ctx.fill();
     // the hill is built from soil pellets the workers carried up, one by one
     if (z > 8) { ctx.save(); ctx.clip(); const np = Math.min(z > 24 ? 520 : 220, Math.round(w * h * (z > 24 ? 70 : 30)));
-      for (let i = 0; i < np; i++) { const X = m.cx + (hash(m.x0, i, 11) * 2 - 1) * w, top2 = surfAt(X) - heap(X), Y = top2 + hash(m.x0, i, 12) * (surfAt(X) + 0.3 - top2), rr = z * (0.06 + hash(m.x0, i, 13) * 0.05), up = 1 - (Y - top2) / Math.max(0.3, surfAt(X) - top2 + 0.3);
+      for (let i = 0; i < np; i++) { const X = m.cx + (hash(m.x0, i, 11) * 2 - 1) * w, top2 = surfAt(X) - heap(X), Y = top2 + hash(m.x0, i, 12) * (floorAt(X) + 0.3 - top2), rr = z * (0.06 + hash(m.x0, i, 13) * 0.05), up = 1 - (Y - top2) / Math.max(0.3, surfAt(X) - top2 + 0.3);
         ctx.fillStyle = ['#8a5a32', '#a87446', '#c4925e', '#6e4426'][i % 4]; ctx.globalAlpha = 0.55 + up * 0.35; ctx.beginPath(); ctx.ellipse(wsx(X), wsy(Y), rr * 1.15, rr, 0, 0, 7); ctx.fill();
         if (z > 16) { ctx.fillStyle = 'rgba(255,232,196,.35)'; ctx.beginPath(); ctx.arc(wsx(X) - rr * 0.35, wsy(Y) - rr * 0.35, rr * 0.4, 0, 7); ctx.fill(); } }
       ctx.globalAlpha = 1; ctx.restore(); }
@@ -823,6 +829,7 @@ function drawMounds(tx0, tx1) {
       const X = m.cx + (hash(m.x0, i, 5) * 2 - 1) * w * 0.95, Y = surfAt(X) - heap(X) - 0.04;
       ctx.fillStyle = ['#7d4f2a', '#c08a58', '#a87b52'][i % 3]; ctx.beginPath(); ctx.arc(wsx(X), wsy(Y), z * (0.05 + hash(m.x0, i, 7) * 0.05), 0, 7); ctx.fill();
     }
+    snowOnHill(top, ex);
     // the entrance hole at the bottom of the crater
     if (ex !== null) {
       const Y = surfAt(ex) - heap(ex);

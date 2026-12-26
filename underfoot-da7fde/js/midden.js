@@ -22,7 +22,7 @@ function stopEmpty(k) { const L = middenLabelAt(k); const X = x50(); if (L) X.mE
 // new trash doesn't go into a midden that's being emptied
 (() => { const ch = window.canHold; window.canHold = function (k, c) { if ((c === 'w' || c === 'c') && mEmptyKeys.has(k)) return false; return ch.apply(this, arguments); }; })();
 function goDump(a, c) { const D = dumpSpot();
-  return goTo(a, (x, y) => Math.abs(x - D.x) <= 1 && y < surf(x) && y >= surf(x) - 2, () => { D.n++; a.carry = null; a.mEmp = 0; if (c === 'c') S.stats.buried = (S.stats.buried || 0) + 1; }, 12000); }
+  return goTo(a, (x, y) => Math.abs(x - D.x) <= 1 && y < landTop(x) && y >= landTop(x) - 2, () => { D.n++; a.carry = null; a.mEmp = 0; if (c === 'c') S.stats.buried = (S.stats.buried || 0) + 1; }, 12000); }
 function emptyTask(a) {
   if (!mEmptyKeys.size || a.carry || a.caste !== 'worker') return false;
   if (goTo(a, (x, y, k) => mEmptyKeys.has(k) && itemHas(k, 'cw'), () => { const k = K(a.x, a.y), c = itemHas(k, 'cw'); if (!c || !itemTake(k, c)) return;
@@ -37,7 +37,7 @@ function emptyTask(a) {
   return dv.apply(this, arguments); }; })();
 X50.ticks.push(() => { mEmptyRefresh(); const X = S.x50; if (!X) return;
   if (X.mEmpty && X.mEmpty.length) for (const a of X.mEmpty.slice()) { const L = middenLabelAt(a); if (L && mEmptyLeft(L) === 0 && !S.ants.some(b => b.mEmp && b.carry)) { X.mEmpty = X.mEmpty.filter(o => o !== a); toast('The midden is empty. It will take trash again.', 'good', undefined, { x: L.x, y: Math.round(L.y) + 1 }); if (typeof chron === 'function') chron('colony', 'Finished emptying a midden'); } }
-  if (X.dump && X.dump.n > 0 && R() < 1 / (DAY * 0.15)) X.dump.n--; // the refuse pile breaks down into soil
+  if (X.dump && X.dump.n > 0 && R() < 1 / (BIO * 0.15)) X.dump.n--; // the refuse pile breaks down into soil
 });
 // ---------- the midden's info panel ----------
 (() => { const ins = window.inspect; window.inspect = function (o, refresh) { const r = ins.apply(this, arguments);
@@ -46,11 +46,11 @@ X50.ticks.push(() => { mEmptyRefresh(); const X = S.x50; if (!X) return;
       : `<div style="margin-top:6px">Emptying it sends workers to carry the trash out to a refuse pile on the surface. It takes no new trash until it's empty.</div><button class="btn" style="margin-top:6px;width:100%" onclick="startEmpty(${k})" ${left ? '' : 'disabled'}>Empty midden</button>`); } }
   return r; }; })();
 (() => { const st = window.smallThingAt; window.smallThingAt = function (tx, ty) { const D = S.x50 && S.x50.dump;
-  if (D && D.n > 0 && Math.abs(tx - D.x - 0.5) < 1.4 && ty < surf(D.x) + 0.3 && ty > surf(D.x) - 1.6) return { custom: 'Refuse pile', desc: `Trash carried out of the midden: ${D.n} piece${D.n === 1 ? '' : 's'}. It slowly breaks down into the soil. Real ants keep piles like this outside the nest.`, x: Math.floor(tx), y: Math.floor(ty) };
+  if (D && D.n > 0 && Math.abs(tx - D.x - 0.5) < 1.4 && ty < gtop(D.x) + 0.3 && ty > gtop(D.x) - 1.6) return { custom: 'Refuse pile', desc: `Trash carried out of the midden: ${D.n} piece${D.n === 1 ? '' : 's'}. It slowly breaks down into the soil. Real ants keep piles like this outside the nest.`, x: Math.floor(tx), y: Math.floor(ty) };
   return st.apply(this, arguments); }; })();
 // ---------- drawing: the refuse pile on the surface, and an "Emptying" tag under the midden's name ----------
 X50.draws.push((tx0, tx1) => { const X = S.x50; if (!X) return; const z = cam.z;
-  const D = X.dump; if (D && D.n > 0 && D.x > tx0 - 4 && D.x < tx1 + 4 && z >= 4) { const s = surf(D.x), cx = wsx(D.x + 0.5), by = wsy(s), h = z * Math.min(1.6, 0.3 + Math.sqrt(D.n) * 0.16), w = h * 2.2;
+  const D = X.dump; if (D && D.n > 0 && D.x > tx0 - 4 && D.x < tx1 + 4 && z >= 4) { const s = gtop(D.x), cx = wsx(D.x + 0.5), by = wsy(s), h = z * Math.min(1.6, 0.3 + Math.sqrt(D.n) * 0.16), w = h * 2.2;
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(cx, by, w * 0.6, h * 0.15, 0, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.moveTo(cx - w / 2, by); ctx.bezierCurveTo(cx - w * 0.3, by - h * 0.9, cx + w * 0.25, by - h * 1.05, cx + w / 2, by); ctx.closePath();
     const g = ctx.createLinearGradient(0, by - h, 0, by); g.addColorStop(0, '#a89070'); g.addColorStop(1, '#5e4e3a'); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(40,28,16,.6)'; ctx.lineWidth = Math.max(1, z * 0.03); ctx.stroke(); ctx.clip();

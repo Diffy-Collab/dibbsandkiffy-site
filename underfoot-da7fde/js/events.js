@@ -3,8 +3,8 @@
 'use strict';
 const surfAnts = () => S.ants.filter(a => !a.dead && a.y < surf(a.x) && a.caste !== 'queen');
 const sheltered = a => (typeof bushCover === 'function' && bushCover(a.x, a.y)) || (typeof covered === 'function' && covered(a.x, a.y)) || tAt(a.x, a.y - 1) === T.LEAF || tAt(a.x, a.y - 2) === T.LEAF;
-const yearDay = () => Math.floor(S.t / DAY) % 24;
-const WX = { hail: ['Hailstorm', 'Ants caught outside get hurt. Bushes, awnings and leaves give shelter.'], heat: ['Heat wave', 'The middle of the day is dangerous outside. Foragers wait it out underground.'], flood: ['Flash flood', 'A sudden downpour. Low tunnels can fill fast. Close entrances with walls or gates.'] };
+const yearDay = () => Math.floor(dayOf(S.t)) % 24;
+const WX = { hail: ['Hailstorm', 'Ants caught outside get hurt. Bushes, leaf canopies and leaves give shelter.'], heat: ['Heat wave', 'The middle of the day is dangerous outside. Foragers wait it out underground.'], flood: ['Flash flood', 'A sudden downpour. Low tunnels can fill fast. Close entrances with walls or gates.'] };
 x50fact('weather', 'Weather', 'Ants and the weather', 'Ants feel changes in air pressure and humidity. Many colonies close their entrances or move brood deeper before a storm, and foragers stay home in the hottest hours.');
 x50fact('groundwater', 'Soil', 'The water table', 'Below a certain depth, the soil is soaked: that level is the water table. It rises after snow melts in spring and sinks in dry summers. Ant nests are dug above it, or their deepest rooms flood.');
 x50fact('picnic', 'Neighbors', 'Living near people', 'Many ants live right next to people: in lawns, under sidewalks and in parks. Dropped crumbs are a feast, but mowers, sprinklers and shoes are real dangers.');
@@ -13,13 +13,13 @@ x50fact('bughotel', 'Plants', 'Bug hotels', 'A bug hotel is a stack of hollow st
 // ---------- 13 + 19. storms with a weather radio ----------
 X50.ticks.push(() => {
   const X = x50(); if (!colonyReady(4)) return; const se = season();
-  const WXSEA = { heat: [1], hail: [0, 1], flood: [0, 2] }, left = 6 - ((S.t / DAY) % 6); // weather belongs to its season: no heat waves in the fall
+  const WXSEA = { heat: [1], hail: [0, 1], flood: [0, 2] }, left = 6 - (dayOf(S.t) % 6); // weather belongs to its season: no heat waves in the fall
   if (X.wx && !X.wxOn && S.t >= X.wx.at && !WXSEA[X.wx.k].includes(se)) X.wx = null;
   if (!X.wx && left > 2) { const opts = se === 0 ? ['flood', 'hail'] : se === 1 ? ['heat', 'hail', 'heat'] : se === 2 ? ['flood'] : []; if (opts.length) X.wx = { k: opts[Math.floor(R() * opts.length)], at: S.t + DAY * Math.min(3 + R() * 4, left - 0.8), told: 0 }; }
   const w = X.wx; if (!w) return;
   if (!w.told && w.at - S.t < DAY) { w.told = 1; if (typeof fcRadioToast === 'function') fcRadioToast(w); else toast('Weather radio: level ' + threatLv(w.k, w.at) + ' ' + WX[w.k][0].toLowerCase() + ' expected tomorrow. ' + WX[w.k][1], 'bad', 'weather'); unlock('weather'); }
-  if (S.t >= w.at && !X.wxOn) { const LV = threatLv(w.k, w.at), LM = lvMul(LV); X.wxOn = { k: w.k, lv: LV, until: S.t + (w.k === 'heat' ? DAY : w.k === 'hail' ? DAY * 0.12 : DAY * 0.3) * LM }; X.wx = null;
-    if (w.k === 'flood') { startRain(DAY * 0.3 * LM, false); if (S.rain) S.rain.heavy = 1.6 + LV * 0.45; }
+  if (S.t >= w.at && !X.wxOn) { const LV = threatLv(w.k, w.at), LM = lvMul(LV); X.wxOn = { k: w.k, lv: LV, until: S.t + (w.k === 'heat' ? BIO : w.k === 'hail' ? BIO * 0.12 : BIO * 0.3) * LM }; X.wx = null;
+    if (w.k === 'flood') { startRain(BIO * 0.3 * LM, false); if (S.rain) S.rain.heavy = 1.6 + LV * 0.45; }
     threatBegin(w.k, LV); toast('Level ' + LV + ' ' + WX[w.k][0].toLowerCase() + '! ' + WX[w.k][1], 'bad', 'weather'); }
   const on = X.wxOn; if (!on) return; if (S.t > on.until) { X.wxOn = null; toast('The ' + WX[on.k][0].toLowerCase() + ' is over.', 'good'); return; }
   if (on.k === 'hail') { for (const a of surfAnts()) if (!sheltered(a) && R() < 0.08 * lvMul(on.lv)) { a.hp -= 3; if (a.hp <= 0) killAnt(a, 'hail'); } for (const e of S.ents) if (e.kind === 'flower' && !e.dead && R() < 0.05) e.amt = Math.max(0, (e.amt || 0) - 1); }
@@ -31,17 +31,17 @@ X50.orders.push({ id: 'radio', title: 'Weather radio', html: () => { const X = x
 X50.draws.push(() => {
   const on = S.x50 && S.x50.wxOn; if (!on) return; const t = performance.now() / 1000;
   if (on.k === 'hail') { ctx.save(); ctx.fillStyle = 'rgba(40,50,70,.16)'; ctx.fillRect(0, 0, CW, CHh); ctx.fillStyle = 'rgba(240,246,255,.9)';
-    for (let i = 0; i < 90; i++) { const x = (hash(i, 1, 71) * CW + t * 30) % CW, y = (hash(i, 2, 71) * CHh + t * (380 + hash(i, 3, 71) * 200)) % CHh, gy = wsy(surf(Math.floor((x - CW / 2) / cam.z + cam.x))); if (y > gy) continue; ctx.beginPath(); ctx.arc(x, y, 1.6 + hash(i, 4, 71) * 2, 0, TAU); ctx.fill(); }
+    for (let i = 0; i < 90; i++) { const x = (hash(i, 1, 71) * CW + t * 30) % CW, y = (hash(i, 2, 71) * CHh + t * (380 + hash(i, 3, 71) * 200)) % CHh, gy = wsy(gtop(Math.floor((x - CW / 2) / cam.z + cam.x))); if (y > gy) continue; ctx.beginPath(); ctx.arc(x, y, 1.6 + hash(i, 4, 71) * 2, 0, TAU); ctx.fill(); }
     ctx.restore(); }
   if (on.k === 'heat' && tod() > 0.18 && tod() < 0.55) { ctx.save(); ctx.fillStyle = 'rgba(255,150,40,.08)'; ctx.fillRect(0, 0, CW, CHh); ctx.strokeStyle = 'rgba(255,240,220,.12)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 14; i++) { const x0 = hash(i, 5, 72) * CW, gx = Math.floor((x0 - CW / 2) / cam.z + cam.x), gy = wsy(surf(gx)); ctx.beginPath(); for (let k = 0; k < 8; k++) { const y = gy - 6 - k * 7; ctx.lineTo(x0 + Math.sin(t * 3 + k + i) * 4, y); } ctx.stroke(); } ctx.restore(); }
+    for (let i = 0; i < 14; i++) { const x0 = hash(i, 5, 72) * CW, gx = Math.floor((x0 - CW / 2) / cam.z + cam.x), gy = wsy(gtop(gx)); ctx.beginPath(); for (let k = 0; k < 8; k++) { const y = gy - 6 - k * 7; ctx.lineTo(x0 + Math.sin(t * 3 + k + i) * 4, y); } ctx.stroke(); } ctx.restore(); }
 });
 
 // ---------- 14. spring groundwater seeps into the deepest tunnels ----------
 X50.ticks.push(() => {
   const X = x50(); X.wt ??= 26 + Math.floor(hash(W.seed, 3, 73) * 14); if (season() !== 0 || yearDay() > 4) return;
   for (const a of S.ants) { if (a.dead || a.y - surf(a.x) < X.wt || R() > 0.03) continue; addWater(a.x, a.y, 0.35);
-    if ((X.gwYear ?? -1) !== Math.floor(S.t / DAY / 24)) { X.gwYear = Math.floor(S.t / DAY / 24); toast('Spring groundwater is seeping into your deepest tunnels (below ' + X.wt + ' tiles). Keep brood and food above that.', 'bad', 'groundwater', a); unlock('groundwater'); } }
+    if ((X.gwYear ?? -1) !== Math.floor(dayOf(S.t) / 24)) { X.gwYear = Math.floor(dayOf(S.t) / 24); toast('Spring groundwater is seeping into your deepest tunnels (below ' + X.wt + ' tiles). Keep brood and food above that.', 'bad', 'groundwater', a); unlock('groundwater'); } }
 });
 X50.orders.push({ id: 'wt', title: 'Water table', show: () => !!x50().gwYear || (S.stats.maxDepth || 0) > 20, html: () => `Here the soil gets soaked about <b>${x50().wt ?? '?'} tiles</b> down. For the first days of each spring, groundwater seeps into tunnels deeper than that.` });
 
@@ -50,13 +50,13 @@ X50.ticks.push(() => {
   const X = x50(); if (!colonyReady(6)) return; const se = season();
   if (X.mow) X.mow = null; // the lawnmower event was removed; one left in an older save just goes away
   if (X.mow) { const m = X.mow; if (S.t < m.start) { } else { m.x += m.dir * 3; for (const a of surfAnts()) if (Math.abs(a.x - m.x) < 2 && R() < 0.5) killAnt(a, 'mower'); for (const e of S.ents) if (e.kind === 'flower' && !e.dead && Math.abs(e.x - m.x) < 1.5) { e.amt = 0; e.mowed = S.t; } if (Math.abs(m.x - S.home.x) > 95) { X.mow = null; toast('The lawnmower is gone.', 'good'); } } }
-  if (X.spr) { if (S.t > X.spr.until) X.spr = null; else for (let i = 0; i < 3; i++) { const x = X.spr.x + Math.round((R() - 0.5) * 8); addWater(x, surf(x) - 1, 0.25); } }
+  if (X.spr) { if (S.t > X.spr.until) X.spr = null; else for (let i = 0; i < 3; i++) { const x = X.spr.x + Math.round((R() - 0.5) * 8); addWater(x, landTop(x) - 1, 0.25); } }
   if (X.picnic && S.t > X.picnic.until) X.picnic = null;
   if (se === 3 || isNight()) return; X.humanAt ??= S.t + DAY * (4 + R() * 4); if (S.t < X.humanAt) return; X.humanAt = S.t + DAY * (5 + R() * 5);
   const k = ['picnic', 'spr', 'picnic'][Math.floor(R() * 3)], side = R() < 0.5 ? -1 : 1, x = S.home.x + side * (18 + Math.floor(R() * 20));
   if (k === 'picnic') { X.picnic = { x, until: S.t + DAY * 1.5 }; for (let i = 0; i < 6; i++) { const fx = x - 3 + i, kind = ['berries', 'seeds', 'berries', 'carcass', 'seeds', 'berries'][i]; mkFood(kind, fx, surf(fx) - 1, { found: false, amt: kind === 'carcass' ? 8 : 6, picnic: true }); } toast('People are having a picnic ' + (side < 0 ? 'to the left' : 'to the right') + '! Crumbs everywhere. Send scouts!', 'good', 'picnic', { x, y: surf(x) }); unlock('picnic'); }
   if (k === 'mow') { const dir = R() < 0.5 ? -1 : 1; X.mow = { x: S.home.x - dir * 90, dir, start: S.t + DAY * 0.15 }; toast('A lawnmower is coming soon from the ' + (dir > 0 ? 'left' : 'right') + '! Get your foragers underground.', 'bad', 'picnic'); unlock('picnic'); }
-  if (k === 'spr') { X.spr = { x, until: S.t + DAY * 0.3 }; toast('Someone turned on a sprinkler nearby. The ground there will flood.', 'bad', 'picnic', { x, y: surf(x) }); }
+  if (k === 'spr') { X.spr = { x, until: S.t + BIO * 0.3 }; toast('Someone turned on a sprinkler nearby. The ground there will flood.', 'bad', 'picnic', { x, y: surf(x) }); }
 });
 (() => { const br = window.brain; window.brain = function (a) { const m = null; if (m && a.caste !== 'queen' && a.y < surf(a.x) && Math.abs(a.x - m.x) < 25 && S.t > m.start - DAY * 0.1) { if (goTo(a, (x, y) => underground(x, y), null, 2500)) { a.goal = 'Hiding from the lawnmower'; return; } } return br.apply(this, arguments); }; })();
 X50.draws.push((tx0, tx1) => {
@@ -86,7 +86,7 @@ X50.draws.push((tx0, tx1) => {
 
 // ---------- 18. festivals: Spring Bloom and First Frost ----------
 X50.ticks.push(() => {
-  const X = x50(); if (!colonyReady(3)) return; const key = Math.floor(S.t / DAY / 24) + ':' + season(), d = yearDay() % 6;
+  const X = x50(); if (!colonyReady(3)) return; const key = Math.floor(dayOf(S.t) / 24) + ':' + season(), d = yearDay() % 6;
   if (d !== 0 || X.festKey === key || (season() !== 0 && season() !== 3)) return; X.festKey = key; X.fest = { k: season() === 0 ? 'bloom' : 'frost', until: S.t + DAY };
   if (season() === 0) { for (let i = 0; i < 5; i++) { const x = S.home.x + Math.round((R() - 0.5) * 40); mkFood('flower', x, surf(x) - 1, { amt: 5, found: false }); } for (let i = 0; i < 3; i++) { const x = S.home.x + Math.round((R() - 0.5) * 30); mkCreature('butterfly', x, surf(x) - 6, {}); }
     addResearch(5); toast('Spring Bloom festival! New flowers and butterflies arrive. (+5 research)', 'good', 'myrmeco'); }
@@ -107,7 +107,7 @@ NEST_TAP.hotel = 1; if (typeof BUILD_TIER !== 'undefined') BUILD_TIER.hotel = 3;
   if (s >= WL - 1 || getT(x, s - 1) !== T.AIR) { toast('Pick dry, open ground.'); return; } if (X.hotels.some(h => Math.abs(h.x - x) < 20)) { toast('There is already a bug hotel close by.'); return; } if (!spendFood(10)) { toast('A bug hotel costs 10 food.'); return; }
   X.hotels.push({ x, at: S.t }); toast('Bug hotel built! Bees will move in and help the flowers nearby.', 'good', 'bughotel', { x, y: s }); unlock('bughotel'); }; })();
 X50.ticks.push(() => { const X = x50(); if (!X.hotels || !X.hotels.length) return; for (const e of S.ents) if (e.kind === 'flower' && !e.dead && X.hotels.some(h => Math.abs(h.x - e.x) < 30)) e.amt = Math.min((e.amt || 0) + 0.02, 7);
-  if (R() < 0.01 && season() !== 3) { const h = X.hotels[Math.floor(R() * X.hotels.length)]; if (S.ents.filter(c => c.kind === 'bee' && !c.dead).length < 4) mkCreature('bee', h.x, surf(h.x) - 3, {}); } });
+  if (R() < 0.01 && season() !== 3) { const h = X.hotels[Math.floor(R() * X.hotels.length)]; if (S.ents.filter(c => c.kind === 'bee' && !c.dead).length < 4) mkCreature('bee', h.x, landTop(h.x) - 3, {}); } });
 X50.draws.push((tx0, tx1) => { const X = S.x50; if (!X || !X.hotels) return; const z = cam.z, t = performance.now() / 1000;
   for (const h of X.hotels) { if (h.x < tx0 - 4 || h.x > tx1 + 4) continue; const x = wsx(h.x + 0.5), y = wsy(gtop(h.x)); ctx.save(); ctx.translate(x, y);
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, 0, z * 1.6, z * 0.25, 0, 0, TAU); ctx.fill();

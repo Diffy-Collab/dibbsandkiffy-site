@@ -80,7 +80,7 @@ const CHAPTERS = [
       { t: 'Collect 15 honeydew', f: b => S.stats.honey - b.honey >= 15 },
       { t: 'Have 3 soldiers', f: () => S.ants.filter(a => a.caste === 'soldier').length >= 3 },
       { t: 'Defeat a ladybug', f: b => S.stats.ladybugs - b.ladybugs >= 1 }] },
-  { t: 'Wet and cold', setup() { const st = S; setTimeout(() => { if (S === st && !S.rain) { startRain(DAY * 0.7, false); S.rain.heavy = 2.5; } }, 4000); },
+  { t: 'Wet and cold', setup() { const st = S; setTimeout(() => { if (S === st && !S.rain) { startRain(BIO * 0.7, false); S.rain.heavy = 2.5; } }, 4000); },
     guide: [
       'Clouds are rolling in. A big storm can flood tunnels. Use Wall to plug entrances or low spots, and keep the nursery high and dry.',
       'After the storm, winter comes. The queen stops laying and we slow down. Fill the larder before day ' + 18 + ' of the year!'],
@@ -124,15 +124,15 @@ function modeTick() {
     }
   } else if (S.mode === 'challenge' && S.chal) {
     const c = S.chal;
-    if (c.win()) { const d = S.t / DAY, stars = d <= c.stars[0] ? 3 : d <= c.stars[1] ? 2 : 1; const st = c.starFn ? c.starFn() : stars; recordBest(c.id, st); endGame(true, c.title + ' complete in ' + d.toFixed(1) + ' days.', st); }
-    else if (c.lose() || S.t / DAY > c.limit) endGame(false, c.lose() ? c.loseMsg : 'Out of time.');
+    if (c.win()) { const d = dayOf(S.t), stars = d <= c.stars[0] ? 3 : d <= c.stars[1] ? 2 : 1; const st = c.starFn ? c.starFn() : stars; recordBest(c.id, st); endGame(true, c.title + ' complete in ' + d.toFixed(1) + ' days.', st); }
+    else if (c.lose() || dayOf(S.t) > c.limit) endGame(false, c.lose() ? c.loseMsg : 'Out of time.');
   }
 }
 function modeDaily() { if (S.mode !== 'challenge' && !S.demo && S.day > 0) saveGame(); }
 function goalsView() {
   if (S.mode === 'campaign') { const ch = CHAPTERS[S.chapter]; if (!ch) return null; return { title: 'Chapter ' + (S.chapter + 1) + ': ' + ch.t, items: ch.goals.map((g, i) => ({ t: g.t, done: !!(S.chDone && S.chDone[i]) })) }; }
   if (S.mode === 'sandbox' && typeof sandboxGoals === 'function') return sandboxGoals();
-  if (S.mode === 'challenge' && S.chal) { const c = S.chal; return { title: c.title, items: [{ t: c.goal, done: false }], timer: 'Day ' + (S.t / DAY).toFixed(1) + ' of ' + c.limit }; }
+  if (S.mode === 'challenge' && S.chal) { const c = S.chal; return { title: c.title, items: [{ t: c.goal, done: false }], timer: 'Day ' + (dayOf(S.t)).toFixed(1) + ' of ' + c.limit }; }
   return null;
 }
 
@@ -142,14 +142,14 @@ const CHALLENGES = [
     cfg: { start: 'colony', workers: 14, peaceful: true }, setup() { S.colony.jobs = { forage: 15, dig: 70, nurse: 10, haul: 5 }; },
     win: () => S.stats.maxDepth >= 45, lose: () => !queen(), loseMsg: 'The queen died.' },
   { id: 'famine', title: 'Famine', desc: 'Nothing grows on the surface. Survive 4 days by hunting underground and rationing the larder.', goal: 'Survive 4 days with 10+ workers', limit: 5, stars: [4.1, 4.5],
-    cfg: { start: 'colony', workers: 20, food: 2, noFood: true, grubs: 5 }, win: () => S.t / DAY >= 4 && workers().length >= 10,
+    cfg: { start: 'colony', workers: 20, food: 2, noFood: true, grubs: 5 }, win: () => dayOf(S.t) >= 4 && workers().length >= 10,
     lose: () => !queen() || workers().length < 10, loseMsg: 'Fewer than 10 workers left.', starFn: () => workers().length >= 18 ? 3 : workers().length >= 13 ? 2 : 1 },
   { id: 'spiders', title: 'Spider season', desc: 'Four wolf spiders hunt near your nest, and the food close to home is gone. Bring home 100 food anyway.', goal: 'Bring home 100 food', limit: 4, stars: [1.3, 2.2],
     cfg: { start: 'colony', workers: 16 }, setup() { S.ents = S.ents.filter(e => !(e.food && Math.abs(e.x - S.home.x) < 28 && e.y < surf(e.x) + 1)); S.chalClear = 28; for (const dx of [-22, 18, 34, -36]) mkCreature('spider', S.home.x + dx, surf(S.home.x + dx) - 1, { found: true }); S.colony.soldier = 25; },
     win: () => S.stats.stored >= 100, lose: () => !queen() || workers().length < 5, loseMsg: 'The spiders were too much.' },
   { id: 'flood', title: 'Flood watch', desc: 'Two days of heavy rain. Plug entrances with walls and keep the queen dry.', goal: 'Survive 2.5 days, queen and 8 workers alive', limit: 3, stars: [2.6, 2.8],
     cfg: { start: 'colony', workers: 14, noRain: true }, setup() { startRain(DAY * 2.2, false); S.rain.heavy = 3; S.mounds = {}; },
-    win: () => S.t / DAY >= 2.5 && workers().length >= 8, lose: () => !queen() || workers().length < 8, loseMsg: 'The flood won.', starFn: () => workers().length >= 16 ? 3 : workers().length >= 11 ? 2 : 1 },
+    win: () => dayOf(S.t) >= 2.5 && workers().length >= 8, lose: () => !queen() || workers().length < 8, loseMsg: 'The flood won.', starFn: () => workers().length >= 16 ? 3 : workers().length >= 11 ? 2 : 1 },
   { id: 'pond', title: 'Under the pond', desc: 'Food is plentiful on the far shore of the pond. Tunnel under the water without flooding your nest.', goal: 'Reach the far shore', limit: 4, stars: [1.5, 2.5],
     cfg: { start: 'colony', workers: 16, species: 'garden', pondStart: true },
     win: () => S.ants.some(a => a.y < surf(a.x) && (S.pondDir > 0 ? a.x >= S.pondFar : a.x <= S.pondFar)), lose: () => !queen(), loseMsg: 'The queen drowned.' },
@@ -158,7 +158,7 @@ const CHALLENGES = [
     win: () => S.stats.stored >= 90, lose: () => !queen() || workers().length < 5, loseMsg: 'The antlions won.' },
   { id: 'war', title: 'Hold the line', desc: 'A rival colony raids every day. Survive 5 days.', goal: 'Survive 5 days', limit: 6, stars: [5.1, 5.5],
     cfg: { start: 'colony', workers: 18 }, setup() { makeRivalNest(S.home.x + 75); S.nextRaid = 1; S.raidEvery = 1; S.colony.soldier = 30; for (let i = 0; i < 3; i++) makeAnt('soldier', S.home.x + i, surf(S.home.x) + 6); },
-    win: () => S.t / DAY >= 5, lose: () => !queen(), loseMsg: 'The raiders reached your queen.', starFn: () => workers().length >= 20 ? 3 : workers().length >= 10 ? 2 : 1 },
+    win: () => dayOf(S.t) >= 5, lose: () => !queen(), loseMsg: 'The raiders reached your queen.', starFn: () => workers().length >= 20 ? 3 : workers().length >= 10 ? 2 : 1 },
 ];
 function startChallenge(id) {
   const c = CHALLENGES.find(x => x.id === id);
@@ -189,7 +189,7 @@ function serialize() {
   if (!S || S.demo || S.mode === 'challenge' || S.over) return null;
   const strip = (o, drop) => { const r = {}; for (const k in o) if (!drop.includes(k)) r[k] = o[k]; return r; };
   return {
-    v: 1, cfg: S.cfg, seed: W.seed, home: S.home, t: S.t, nextId,
+    v: 1, cfg: S.cfg, seed: W.seed, home: S.home, t: S.t, dl: DAY, cal: S.cal, nextId,
     mods: [...W.mods], spawned: [...W.spawned], fog: [...W.fog].map(([k, f]) => [k, b64(f)]), wm: [...W.M].map(([k, m]) => [k, Math.round(m * 1000) / 1000]),
     ants: S.ants.filter(a => !a.flying).map(a => strip(a, ['path', 'next', 'act', 'target', 'hurtBy', 'cb', 'pi'])),
     brood: S.brood.map(b => ({ ...b, carried: null, feeder: 0 })),
@@ -213,7 +213,7 @@ function restore(d) {
   for (const [k, f] of d.fog) W.fog.set(k, unb64(f));
   if (d.wm) for (const [k, m] of d.wm) { W.M.set(k, m); W.act.add(k); }
   else if (d.loose) for (const k of d.loose) { W.M.set(k, 1); W.act.add(k); }
-  S.t = d.t; S.day = Math.floor(S.t / DAY); nextId = d.nextId;
+  S.t = d.t; S.cal = d.dl ? d.cal || null : DAY === 150 ? null : [d.t, d.t / 150]; S.day = Math.floor(dayOf(S.t)); nextId = d.nextId;
   S.ants = d.ants.map(a => ({ ...a, path: null, pi: 0, next: null, act: null, target: null, hurtBy: null, cb: null, think: R() }));
   S.brood = d.brood; S.ents = d.ents.map(e => e.kind in CDEF ? { ...e, def: CDEF[e.kind], path: null } : e);
   S.items = new Map(d.items); S.rooms = new Map(d.rooms); S.digs = new Set(d.digs); S.fills = new Set(d.fills);
