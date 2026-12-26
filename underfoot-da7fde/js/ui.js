@@ -256,6 +256,7 @@ function inspect(o, refresh) {
   if (o.caste) {
     const nm = o.caste === 'queen' ? 'The queen' : o.caste === 'alate' ? 'Young queen (winged)' : (o.nanitic ? 'Nanitic worker' : o.caste === 'soldier' ? 'Soldier' : CASTES[o.caste] ? CASTES[o.caste].name : 'Worker') + ' #' + o.id;
     h += `<h4>${o.caste === 'queen' || o.enemy ? nm : esc(antName(o)) + ' <small style="font-weight:500;opacity:.75">' + nm.replace(/ #\d+$/, '') + '</small>'}</h4><div>${esc(o.goal)}</div>`;
+    if (o.zomb && !o.enemy && typeof sickCard === 'function') h += sickCard(o);
     { const b = bestSkill(o); if (b) h += `<div class="row"><span>Best skill</span><b>${b.replace(/ (\d)$/, (m, n) => ' ' + '★'.repeat(+n))}</b></div>`; }
     if (o.caste === 'worker') {
       h += `<div class="row"><span>Job</span><b>${({ forage: 'Forager', dig: 'Digger', nurse: 'Nurse', haul: 'Hauler' })[o.job]}${o.lock ? ' (locked)' : ''}</b></div>`;

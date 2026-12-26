@@ -189,7 +189,7 @@ addEventListener('pointerdown', e => { if (!S || !S.star || S.star.hx === undefi
 // ---------- 9. ant moods ----------
 function drawAntMoods(tx0, tx1, ty0, ty1) {
   if (cam.z < 14) return; let n = 0;
-  for (const a of S.ants) { if (n > 14 || a.hidden || a.px < tx0 || a.px > tx1 || a.py < ty0 || a.py > ty1) continue;
+  for (const a of S.ants) { if (n > 14 || a.hidden || a.zomb || a.px < tx0 || a.px > tx1 || a.py < ty0 || a.py > ty1) continue;
     const icon = a.goal && /Fight|Attack|Defend|Chas/.test(a.goal) ? '!' : a.hunger < 22 ? 'food' : (nightK() > 0.8 || winter()) && !a.path ? 'z' : null; if (!icon) continue; n++;
     const x = wsx(a.px + 0.5), y = wsy(a.py) - cam.z * 0.55, b = Math.sin(S.t * 3 + a.id) * 2;
     ctx.fillStyle = 'rgba(20,14,10,.6)'; ctx.beginPath(); ctx.arc(x, y + b, cam.z * 0.2, 0, TAU); ctx.fill();
