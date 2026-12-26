@@ -144,7 +144,7 @@ function updateHud(force) { if (typeof alertBadge === 'function') alertBadge();
   if (force) refreshBannerHud();
   $('cDay').textContent = 'Year ' + (Math.floor(S.day / 24) + 1) + ' · Day ' + (S.day % 24 + 1) + ' · ' + SEASONS[season()] + (typeof dayPhase === 'function' ? ' · ' + dayPhase() : '') + (S.rain ? (S.rain.snow ? ' · Snow' : ' · Rain') : '');
   $('daybar').firstChild.style.width = (tod() * 100).toFixed(1) + '%';
-  const nW = workers().length, nS = S.ants.filter(a => a.caste === 'soldier').length, t = S.tot;
+  const nW = workers().length, nS = fighters().length, t = S.tot; // supermajors fight too, so this matches the squads
   renderStats(nW, nS, t);
   $('speed').querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', (S.paused ? 0 : S.speed) === +b.dataset.s));
   { const db = $('discBadge'), on = lateOn() && uiOK('discover'); $('bDisc').classList.toggle('hidden', !on); db.classList.toggle('hidden', !on || !TECH.some(canBuy)); }
@@ -439,7 +439,7 @@ function openPedia(focus) {
   render();
 }
 function colonyPanel() {
-  const J = S.colony.jobs, t = S.tot, nW = workers().length, nS = S.ants.filter(a => a.caste === 'soldier').length, y = S.yday;
+  const J = S.colony.jobs, t = S.tot, nW = workers().length, nS = fighters().length, y = S.yday;
   const sl = (k, n) => `<div class="sl"><label for="j-${k}">${n}</label><input type="range" id="j-${k}" min="0" max="100" value="${J[k]}" oninput="S.colony.jobs.${k}=+this.value;this.nextElementSibling.textContent=jobPct('${k}')"><b>${jobPct(k)}</b></div>`;
   const rc = S.roomCount;
   modal(`<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Colony</div><h2>${esc(S.colony.name)}</h2>
@@ -531,7 +531,7 @@ function hudIcon(k) {
 }
 const HUD_CV = {};
 function hudCanvas(k) { if (!HUD_CV[k]) hudIcon(k); return HUD_CV[k]; }
-const STAT_TIP = { Workers: 'Workers: adult ants that dig, forage, nurse and build.', Soldiers: 'Soldiers: big-headed ants that guard the nest and fight raiders.', Brood: 'Brood: eggs, larvae and cocoons. Tomorrow\'s ants.', Research: 'Research: points earned from discoveries. Spend them in Discoveries.', Health: 'Colony health: how clean the nest is and how well fed the ants are. Tap to see why.' };
+const STAT_TIP = { Workers: 'Workers: adult ants that dig, forage, nurse and build.', Soldiers: 'Soldiers: big-headed ants that guard the nest and fight raiders. Supermajors count too.', Brood: 'Brood: eggs, larvae and cocoons. Tomorrow\'s ants.', Research: 'Research: points earned from discoveries. Spend them in Discoveries.', Health: 'Colony health: how clean the nest is and how well fed the ants are. Tap to see why.' };
 let statHist = [];
 function foodCap() {
   let cap = 0; if (!S.rooms) return 0;

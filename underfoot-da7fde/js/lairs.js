@@ -49,6 +49,8 @@ function lairClear(l) { if (l.cleared) return; l.cleared = true; l.awake = false
   for (const c of S.ents) if (c.lair === l.i && !c.dead) { c.lair = undefined; c.stuck = 0; } // any guards left behave like normal creatures now
   const next = lairList().find(o => o.i === l.i + 1); if (next && !next.open) { next.open = true; for (const k of next.shell) setT(KX(k), KY(k), T.DIRT); lairRockSet = null; setTimeout(() => toast(`Deep below, the ground rumbles. The rock sealing off the ${LAIR[next.i].name.toLowerCase()} has cracked open.`, 'fact', undefined, { x: next.cx, y: next.cy }), 1500); }
 }
+// a sealed den stays asleep, unhurt and in its own cave, whatever happened to it before
+function lairSleep(l) { l.awake = false; l.nextRaid = 0; const has = new Set(l.keys); for (const c of S.ents) if (c.lair === l.i && !c.dead) { if (c.stuck < S.t + 1e9) { c.stuck = 1e12; c.path = null; c.tr = null; l.spread = 0; } c.hp = c.maxHp; c.lastHit = null; if (!has.has(K(c.x, c.y)) && c.home) { c.x = c.px = c.home.x; c.y = c.py = c.home.y; l.spread = 0; } } }
 // raiders from an awake lair come up from the deep end of your tunnels
 function lairRaid(l) { const D = LAIR[l.i]; let best = null; for (const a of S.ants) if (!a.dead && a.y >= surf(a.x) && (!best || a.y > best.y)) best = a; if (!best) return;
   const n = 2 + Math.floor(R() * 2) + (l.i >= 2 ? 1 : 0); for (let i = 0; i < n; i++) { const kind = D.guards[Math.floor(R() * D.guards.length)]; let x = best.x + Math.round((R() - 0.5) * 6), y = best.y; for (let t = 0; t < 20 && getT(x, y) !== T.AIR; t++) { x = best.x + Math.round((R() - 0.5) * 6); y = best.y; }
@@ -64,6 +66,7 @@ X50.ticks.push(() => { if (!S.home || S.demo || S.mode === 'challenge') return; 
         toast(l.open ? `Your ants found a ${D.name.toLowerCase()}! Its guards are asleep. Leave it alone, or attack it for its treasure, but once you do, it will fight back.` : `Your ants found a sealed ${D.name.toLowerCase()} behind solid rock. Clear the ${LAIR[l.i - 1].name.toLowerCase()} to open the way.`, 'fact', undefined, { x: l.cx, y: l.cy });
         if (typeof chron === 'function') chron('find', `Found the ${D.name.toLowerCase()}`, { x: l.cx, y: l.cy }); } }
     if (l.cleared) continue;
+    if (!l.open) { lairSleep(l); continue; } // nothing gets in or out through solid rock, so nobody in there wakes up
     if (!l.awake) { for (const c of S.ents) if (c.lair === l.i && !c.dead && (c.hp < c.maxHp - 0.5 || (c.lastHit && c.lastHit.caste))) { lairWake(l); break; } }
     const boss = S.ents.find(c => c.id === l.boss); if (!boss || boss.dead) { lairClear(l); continue; }
     if (l.awake && S.t >= l.nextRaid) { l.nextRaid = S.t + DAY * (3 + R() * 2); lairRaid(l); }
