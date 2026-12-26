@@ -12,11 +12,11 @@ function poSetGames(l) { const m = olMe(); m.games = l; olSave(m); }
 const UF_TAB = Math.random().toString(36).slice(2), LIVE = c => 'uf_live-' + c;
 function ufClaim(c) { try { localStorage.setItem(LIVE(c), UF_TAB); } catch (e) { } }
 function ufMine(c) { try { const v = localStorage.getItem(LIVE(c)); return !v || v === UF_TAB; } catch (e) { return true; } }
-function ufWipe(c) { try { for (const k of ['pass-', 'near-']) localStorage.removeItem(LKEY(k + c)); localStorage.removeItem(LIVE(c)); } catch (e) { } }
+function ufWipe(c) { try { for (const k of ['pass-', 'near-', 'share-']) localStorage.removeItem(LKEY(k + c)); localStorage.removeItem(LIVE(c)); } catch (e) { } }
 let ufFullT = 0; function ufFull() { if (Date.now() - ufFullT < 120000) return; ufFullT = Date.now(); toast('This device is out of space, so your nest isn\'t being saved. Delete an old save to make room.', 'bad'); }
 function ufStop() { startDemoSafe(); document.getElementById('hud').classList.add('hidden'); } // the friends' nest must never be left running, or it would land in the solo autosave
 function ufElsewhere() { ufStop(); poOops('This nest is open in another tab, so it was closed here.'); }
-addEventListener('storage', e => { if (!S || S.demo || !e.key) return; const c = S.near || (S.pass && S.pass.code); if (c && e.key === LIVE(c) && !ufMine(c)) ufElsewhere(); });
+addEventListener('storage', e => { if (!S || S.demo || !e.key) return; const c = S.near || S.share || (S.pass && S.pass.code); if (c && e.key === LIVE(c) && !ufMine(c)) ufElsewhere(); });
 
 // ---------- making a save safe to share: no typed words, nothing that could run as code ----------
 function poClean(d, title) {
@@ -45,6 +45,7 @@ function friendsScreen() {
   modal(`<div class="card olcard pocard"><button class="close" onclick="titleScreen()" aria-label="Back">×</button><div class="sub">Multiplayer</div><h2>Play with friends</h2>
     ${m.ok ? `<div id="poList">${l.length ? '<p class="oldim">Loading…</p>' : ''}</div>` : ''}
     <button class="chal" onclick="olAsk(poNewScreen)&&poNewScreen()"><img src="${gIcon('crown')}" alt=""><div><b>Pass the colony</b><br>2 to 4 friends take turns running one nest.</div></button>
+    <button class="chal" onclick="olAsk(shNewScreen)&&shNewScreen()"><img src="${gIcon('share')}" alt=""><div><b>Shared colony</b><br>2 friends run one nest together, at the same time.</div></button>
     <button class="chal" onclick="olAsk(nbNewScreen)&&nbNewScreen()"><img src="${gIcon('friends')}" alt=""><div><b>Neighbors</b><br>2 to 4 nests on one map, all at once. Be friends or go to war.</div></button>
     <button class="chal" onclick="olAsk(poJoinScreen)&&poJoinScreen()"><img src="${gIcon('play')}" alt=""><div><b>Join a game</b><br>Type the code your friend gave you.</div></button>
     <button class="chal" onclick="weeklyScreen('friends')"><img src="${gIcon('medal')}" alt=""><div><b>Weekly challenge</b><br>Same world for everyone. Best score wins.</div></button></div>`, { pause: false });
@@ -54,7 +55,7 @@ async function poRefresh(n) {
   let rows = null; try { rows = await poFetchAll(); } catch (e) { }
   const box = document.getElementById('poList'); if (n !== poShown || !box) return;
   let h; if (!rows) h = '<p class="oldim">Can\'t reach your games right now.</p>';
-  else h = rows.map(({ c, g }) => { const uid = olMe().uid; if (!g || poSlotOf(g, uid) < 0) return `<div class="olrow"><span class="oln">Game ${c} has ended</span><button class="btn ghost mini" onclick="poForget('${c}')">Remove</button></div>`; const mine = poMine(g); if (g.k === 'near') return `<div class="olrow"><span class="oln"><b style="margin:0">${poCol(g).replace('colony', 'valley')}</b><br><small>Neighbors, ${PO_SLOTS.filter(p => g[p]).length} ${PO_SLOTS.filter(p => g[p]).length === 1 ? 'nest' : 'nests'}</small></span><button class="btn sun mini" onclick="poOpen('${c}')">Open</button></div>`;
+  else h = rows.map(({ c, g }) => { const uid = olMe().uid; if (!g || poSlotOf(g, uid) < 0) return `<div class="olrow"><span class="oln">Game ${c} has ended</span><button class="btn ghost mini" onclick="poForget('${c}')">Remove</button></div>`; const mine = poMine(g); if (g.k === 'share') return `<div class="olrow"><span class="oln"><b style="margin:0">${poCol(g)}</b><br><small>Shared colony${g.p0 && g.p1 ? ' with ' + poWho(g, g.p0.u === uid ? 1 : 0) : ''}</small></span><button class="btn sun mini" onclick="poOpen('${c}')">Open</button></div>`; if (g.k === 'near') return `<div class="olrow"><span class="oln"><b style="margin:0">${poCol(g).replace('colony', 'valley')}</b><br><small>Neighbors, ${PO_SLOTS.filter(p => g[p]).length} ${PO_SLOTS.filter(p => g[p]).length === 1 ? 'nest' : 'nests'}</small></span><button class="btn sun mini" onclick="poOpen('${c}')">Open</button></div>`;
     return `<div class="olrow${mine ? ' me' : ''}"><span class="oln"><b style="margin:0">${poCol(g)}</b><br><small>${mine ? 'Your turn' : 'Waiting for ' + poWho(g, g.s.turn)}</small></span><button class="btn ${mine ? 'sun' : 'ghost'} mini" onclick="poOpen('${c}')">${mine ? 'Play' : 'Open'}</button></div>`; }).join('');
   if (box._h !== h) { box._h = h; box.innerHTML = h; } // only redraw on a change, so a tap is never lost
   const again = () => { if (n !== poShown || !document.getElementById('poList')) return; if (document.hidden) setTimeout(again, 3000); else poRefresh(n); }; setTimeout(again, 15000);
@@ -96,7 +97,7 @@ async function poJoin() {
     const m = await olProfile(), t = await olAuth(); let g = await olReq('GET', '/games/' + c); if (!g || !g.s) return poJoinScreen('No game has that code.');
     if (poSlotOf(g, t.uid) < 0) {
       if (poGames().length >= 10) return poOops('You can be in up to 10 games. Leave one first.'); let ok = false;
-      for (const p of PO_SLOTS) if (!g[p] && !ok) try { await olReq('PUT', '/games/' + c + '/' + p, { u: t.uid, a: m.a, b: m.b }); ok = true; } catch (e) { if (!e.status) throw e; }
+      for (const p of g.k === 'share' ? ['p0', 'p1'] : PO_SLOTS) if (!g[p] && !ok) try { await olReq('PUT', '/games/' + c + '/' + p, { u: t.uid, a: m.a, b: m.b }); ok = true; } catch (e) { if (!e.status) throw e; }
       if (!ok) return poJoinScreen('That game is full.');
     }
     if (!poGames().includes(c)) poSetGames([...poGames(), c]); poBusy = false; await poOpen(c, true);
@@ -105,7 +106,7 @@ async function poJoin() {
 
 // ---------- a game between turns ----------
 async function poOpen(c, joined) {
-  if (!poCodeOk(c)) return; const n0 = ++poShown; let g; try { g = await olReq('GET', '/games/' + c); } catch (e) { return poOops(PO_OFF); } if (!g || !g.s) return friendsScreen(); if (g.k === 'near') return poSlotOf(g, olMe().uid) < 0 ? friendsScreen() : nbOpen(c, g, joined);
+  if (!poCodeOk(c)) return; const n0 = ++poShown; let g; try { g = await olReq('GET', '/games/' + c); } catch (e) { return poOops(PO_OFF); } if (!g || !g.s) return friendsScreen(); if (g.k === 'share') return poSlotOf(g, olMe().uid) < 0 ? friendsScreen() : shOpen(c, g, joined); if (g.k === 'near') return poSlotOf(g, olMe().uid) < 0 ? friendsScreen() : nbOpen(c, g, joined);
   const me = poSlotOf(g, olMe().uid); if (me < 0) return friendsScreen(); const mine = g.s.turn === me, n = PO_SLOTS.filter(p => g[p]).length, r = g.s.r, away = !mine && Date.now() - g.s.t > PO_AWAY;
   modal(`<div class="card olcard">${poX}<div class="sub">Pass the colony · ${g.days ? g.days + '-day turns' : 'no turn limit'}</div><h2>${poCol(g)}</h2>${joined ? '<p class="olgood">You\'re in!</p>' : ''}
     ${g.s.no && r ? `<div class="ponote"><b>${PO_MSG[g.s.msg] || PO_MSG[0]}</b><small>${poWho(g, r.by)}, last turn</small><div class="poch">${[['ants born', r.b], ['tiles dug', r.d], ['food stored', r.f], ['ants lost', r.l], ['ants now', r.n]].map(x => `<span><b>${+x[1] || 0}</b>${x[0]}</span>`).join('')}</div></div>` : ''}
@@ -119,7 +120,7 @@ function poLeaveAsk(c) { modal(`<div class="card olcard">${poX}<h2>Leave this ga
 async function poQuit(c) {
   const g = await olReq('GET', '/games/' + c), t = await olAuth(); if (g) { const i = poSlotOf(g, t.uid); if (i >= 0) {
     if (g.k === 'near') { const l = await olReq('GET', '/near/' + c + '/l') || {}; for (const k in l.rel || {}) if (k.includes(i)) await olReq('DELETE', '/near/' + c + '/l/rel/' + k); for (const id in (l.in || {})['p' + i] || {}) await olReq('DELETE', '/near/' + c + '/l/in/p' + i + '/' + id); await olReq('DELETE', '/near/' + c + '/l/st/p' + i); await olReq('DELETE', '/near/' + c + '/pic/p' + i); }
-    if (PO_SLOTS.filter(p => g[p]).length === 1) { if (g.k === 'near') await olReq('DELETE', '/near/' + c); if (g.s.turn !== i) await olReq('PUT', '/games/' + c + '/s', { ...g.s, turn: i, no: g.s.no + 1, t: { '.sv': 'timestamp' } }); await olReq('DELETE', '/gsaves/' + c); await olReq('DELETE', '/games/' + c); }
+    if (PO_SLOTS.filter(p => g[p]).length === 1) { if (g.k === 'near') await olReq('DELETE', '/near/' + c); if (g.k === 'share') { await olReq('DELETE', '/lsave/' + c); await olReq('DELETE', '/live/' + c); } if (g.s.turn !== i) await olReq('PUT', '/games/' + c + '/s', { ...g.s, turn: i, no: g.s.no + 1, t: { '.sv': 'timestamp' } }); await olReq('DELETE', '/gsaves/' + c); await olReq('DELETE', '/games/' + c); }
     else { if (g.s.turn === i) await olReq('PUT', '/games/' + c + '/s', { ...g.s, turn: poNext(g, i), no: g.s.no + 1, t: { '.sv': 'timestamp' } }); await olReq('DELETE', '/games/' + c + '/p' + i); } } }
   poSetGames(poGames().filter(x => x !== c)); ufWipe(c);
 }
@@ -184,7 +185,7 @@ let poIcon = null;
     const r = ts.apply(this, arguments), big = document.querySelector('#title .big'); poChip(); if (!big) return r;
     const b = document.createElement('button'); b.id = 'friendBtn'; b.innerHTML = `<img class="pic" src="${gIcon('friends')}" alt=""><span class="pt">Play with friends<small>Share a nest, be neighbors, compete</small></span>`; b.onclick = () => friendsScreen();
     const ch = [...big.querySelectorAll('button')].find(x => (x.getAttribute('onclick') || '').includes('challengeScreen')); if (ch) big.insertBefore(b, ch); else big.appendChild(b);
-    if (olMe().ok && poGames().length) poFetchAll().then(l => { const k = l.filter(x => x.g && x.g.s && x.g.k !== 'near' && poMine(x.g)).length, s = document.querySelector('#friendBtn small'); if (k && s) { s.textContent = k === 1 ? 'It\'s your turn!' : 'Your turn in ' + k + ' games'; document.getElementById('friendBtn').classList.add('poturn'); } }).catch(() => { });
+    if (olMe().ok && poGames().length) poFetchAll().then(l => { const k = l.filter(x => x.g && x.g.s && x.g.k === 'pass' && poMine(x.g)).length, s = document.querySelector('#friendBtn small'); if (k && s) { s.textContent = k === 1 ? 'It\'s your turn!' : 'Your turn in ' + k + ' games'; document.getElementById('friendBtn').classList.add('poturn'); } }).catch(() => { });
     return r; };
   const eg = window.endGame; window.endGame = function () {
     const p = S.pass, was = S.over, r = eg.apply(this, arguments); if (!p || was) return r; const row = document.querySelector('#modal .card .row2'); poChip(); try { localStorage.removeItem(LKEY('pass-' + p.code)); } catch (e) { }

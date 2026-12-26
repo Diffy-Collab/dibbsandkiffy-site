@@ -15,7 +15,7 @@ const once = (X, k, ...t) => { const y = Math.floor(S.day / 24); X.seaTold ||= {
 
 // ---------- the turf changes color with the year (a few steps, so the ground is only repainted now and then) ----------
 const GRASS0 = [C_.grass.slice(), C_.grass2.slice()]; let grassStepN = 0;
-X50.ticks.push(() => { if (!S.home) return; const n = Math.round(grassDry() * 4); if (n === grassStepN) return; grassStepN = n; const k = n / 4 * 0.85, to = [[176, 150, 96], [150, 124, 76]];
+X50.ticks.push(window.grassTurn = () => { if (!S.home) return; const n = Math.round(grassDry() * 4); if (n === grassStepN) return; grassStepN = n; const k = n / 4 * 0.85, to = [[176, 150, 96], [150, 124, 76]];
   [C_.grass, C_.grass2].forEach((c, i) => { for (let j = 0; j < 3; j++) c[j] = GRASS0[i][j] + (to[i][j] - GRASS0[i][j]) * k; });
   for (const c of W.chunks.values()) if (c.cv) { let top = false; for (let i = 0; i < CH && !top; i += 4) { const s = surf(c.cx * CH + i); top = s >= c.cy * CH - 1 && s <= c.cy * CH + CH; } if (top) { c.dirty = true; c.full = true; } } });
 

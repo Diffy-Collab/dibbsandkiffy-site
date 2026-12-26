@@ -381,7 +381,7 @@ addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (S && ['w',
 // ---------- 13. pause when away ----------
 document.addEventListener('visibilitychange', () => {
   if (!S || S.demo || S.over) return;
-  if (document.hidden) { if (ideaOn('awaypause') && !S.paused && !S.near) { S.paused = true; S.awayPaused = true; } }
+  if (document.hidden) { if (ideaOn('awaypause') && !S.paused && !S.near && !S.share) { S.paused = true; S.awayPaused = true; } }
   else if (S.awayPaused) { S.awayPaused = false; updateHud(true); toast('Welcome back! The game paused while you were away. Press play to carry on.', 'fact'); }
 });
 // ---------- 14. tooltips ----------
