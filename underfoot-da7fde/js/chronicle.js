@@ -19,7 +19,7 @@ x50fact('formicary', 'Ant science', 'Formicary', 'A formicary is an ant nest, an
 (() => { const ka = window.killAnt; window.killAnt = function (a, why) {
   const live = a && !a.dead && S && !S.demo; const r = ka.apply(this, arguments);
   if (live && a.dead && !a.enemy) { const by = a.hurtBy && a.hurtBy.def ? a.hurtBy.def.name.toLowerCase() : null;
-    const how = { starved: 'starved', old: 'died of old age', drowned: 'drowned', eaten: by ? `was eaten by a ${by}` : 'was eaten', killed: by ? `was killed by a ${by}` : 'fell in battle', fungus: 'was taken by the zombie fungus', hail: 'was hit by hail', heat: 'died in the heat', mower: 'was caught by the mower' }[why] || 'died';
+    const how = { starved: 'starved', old: 'died of old age', drowned: 'drowned', eaten: by ? `was eaten by a ${by}` : 'was eaten', killed: by ? `was killed by a ${by}` : 'fell in battle', fungus: 'was taken by the zombie fungus', hail: 'was hit by hail', heat: 'died in the heat', mower: 'was caught by the mower', blast: 'was caught in a Boom pod blast' }[why] || 'died';
     chron(a.caste === 'queen' ? 'danger' : 'ants', `${antName(a)} the ${casteWord(a)} ${how}`, { x: a.x, y: a.y }); }
   return r; }; })();
 (() => { const al = window.antLog; window.antLog = function (a, txt) { const r = al.apply(this, arguments);

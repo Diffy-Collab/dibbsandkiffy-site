@@ -19,6 +19,10 @@ const LAIR = [
 for (const L of LAIR) if (!CURIOS.some(c => c[0] === L.relic[0])) CURIOS.push([L.relic[0], L.relic[1], 'u', 999, 0, L.res, L.relic[2]]);
 function lairList() { const X = x50(); X.lairs ||= []; return X.lairs; }
 let lairRockSet = null;
+// rock nobody can chew: say why, once in a while, instead of quietly dropping the mark
+let shutT = -1e9; const denBefore = l => LAIR[l.i - 1] ? LAIR[l.i - 1].name.toLowerCase() : 'den above it';
+function rockShut(k, x, y) { const den = lairRock().has(k), mz = !den && mzRock().has(k); if (!den && !mz) return false; if (performance.now() - shutT < 5000) return true; shutT = performance.now(); // one message per stroke
+  const l = den && lairList().find(l => !l.open && l.shell.includes(k)); toast(l ? `This rock seals the ${LAIR[l.i].name.toLowerCase()}, and nothing can chew it. Beat the ${denBefore(l)} first and it will crack open.` : 'This stone is too hard to chew. Look for the crack that leads in.', 'bad', undefined, { x, y }); return true; }
 function lairRock() { if (lairRockSet) return lairRockSet; lairRockSet = new Set(); for (const l of (S.x50 && S.x50.lairs) || []) if (!l.open) for (const k of l.shell) lairRockSet.add(k); return lairRockSet; }
 function lairPlace(i) {
   const D = LAIR[i], H = S.home.x, side = R() < 0.5 ? -1 : 1;
@@ -58,7 +62,7 @@ function lairRaid(l) { const D = LAIR[l.i]; let best = null; for (const a of S.a
   toast(`Hunters from the ${D.name.toLowerCase()} have come up into your deepest tunnels!`, 'bad', undefined, { x: best.x, y: best.y }); }
 X50.ticks.push(() => { if (!S.home || S.demo || S.mode === 'challenge') return; const L = lairList();
   if (workers().length >= 15 && L.length < LAIR.length) { const X = x50(); if (!X.lairTry || S.t >= X.lairTry) { X.lairTry = S.t + DAY; lairPlace(L.length); } }
-  const rock = lairRock(); if (S.chews) for (const k of [...S.chews]) if (rock.has(k)) S.chews.delete(k);
+  const rock = lairRock(); if (S.chews) for (const k of [...S.chews]) if (rock.has(k)) { rockShut(k, KX(k), KY(k)); S.chews.delete(k); }
   for (const c of S.ents) if (c.lairBoss) lairBossDef(c);
   for (const l of L) {
     if (!l.found) { let s = false; for (const k of l.keys) if (seen(KX(k), KY(k))) { s = true; break; } if (!s && !l.open) for (const k of l.shell) if (seen(KX(k), KY(k))) { s = true; break; }
@@ -111,6 +115,6 @@ function drawMole(c, x, y, z) { // a giant mole cricket: velvety brown body, a h
 (() => { const dl = window.drawLighting; window.drawLighting = function (tx0, tx1, ty0, ty1) { const r = dl.apply(this, arguments); const L = S && S.x50 && S.x50.lairs; if (!L || !L.length || cam.z < 2) return r;
   for (const l of L) { if (!l.found || l.x1 < tx0 - 2 || l.x0 > tx1 + 2 || l.y1 < ty0 - 2 || l.y0 > ty1 + 2) continue; const z = cam.z, col = l.cleared ? '255,215,120' : !l.open ? '190,190,200' : l.awake ? '255,110,90' : '255,225,170';
     ctx.save(); ctx.setTransform(z * DPR, 0, 0, z * DPR, wsx(0) * DPR, wsy(0) * DPR); ctx.strokeStyle = `rgba(${col},${!l.open ? 0.4 : z > 13 ? 0.16 : 0.45})`; ctx.lineWidth = 2 / z; ctx.lineJoin = ctx.lineCap = 'round'; if (!l.open) ctx.setLineDash([4 / z, 3 / z]); ctx.stroke(denInfo(l).line); ctx.restore();
-    if (z >= 5) { const D = LAIR[l.i], t = D.name + (l.cleared ? ' (cleared)' : !l.open ? ' (sealed)' : l.awake ? ' (awake!)' : ' (asleep)'), x = wsx(l.cx + 0.5), y = wsy(l.y0) - 8; ctx.save(); ctx.font = '700 11px Nunito, sans-serif'; const w = ctx.measureText(t).width + 16;
+    if (z >= 5) { const D = LAIR[l.i], t = D.name + (l.cleared ? ' (cleared)' : !l.open ? ` (sealed: beat the ${denBefore(l)} first)` : l.awake ? ' (awake!)' : ' (asleep)'), x = wsx(l.cx + 0.5), y = wsy(l.y0) - 8; ctx.save(); ctx.font = '700 11px Nunito, sans-serif'; const w = ctx.measureText(t).width + 16;
       ctx.fillStyle = 'rgba(30,18,8,.85)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 10, w, 18, 6); ctx.fill(); ctx.strokeStyle = `rgba(${col},.8)`; ctx.lineWidth = 1.2; ctx.stroke(); ctx.fillStyle = `rgb(${col})`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y); ctx.restore(); } }
   return r; }; })();

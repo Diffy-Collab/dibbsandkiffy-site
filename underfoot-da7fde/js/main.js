@@ -58,7 +58,7 @@ function applyOne(x, y) {
   }
   const hidden = y >= surf(x) && !seen(x, y);
   if (tool === 'dig' && hidden) { if (S.qDigs) sitePlayerDug(); S.digs.add(k); S.fills.delete(k); return; } // unexplored: mark it anyway, diggers find out what's there
-  if (tool === 'dig' && (t === T.ROCK || t === T.TROOT) && hasTech('chewer') && y >= surf(x)) { reveal(x, y, 0); S.chews.add(k); if (!S.chewTip) { S.chewTip = 1; toast(S.ants.some(a => a.caste === 'chewer') ? 'Rock-chewers will chew through marked rock that touches a tunnel.' : 'Marked. Raise rock-chewers in the Jobs screen. They chew rock that touches a tunnel.', 'fact'); } return; }
+  if (tool === 'dig' && (t === T.ROCK || t === T.TROOT) && hasTech('chewer') && y >= surf(x)) { reveal(x, y, 0); if (rockShut(k, x, y)) return; S.chews.add(k); if (!S.chewTip) { S.chewTip = 1; toast(S.ants.some(a => a.caste === 'chewer') ? 'Rock-chewers will chew through marked rock that touches a tunnel.' : 'Marked. You have no Rock-chewers yet, so the next young ant to hatch will be one. They chew rock that touches a tunnel.', 'fact'); } return; }
   if ((tool === 'dig' || tool === 'room') && SOLID[t] && !DIGT[t] && y >= surf(x)) { // rock: reveal it so the player sees why
     reveal(x, y, 0); if (paintSet && !paintSet.rock) { paintSet.rock = 1; addFx(x, y, t === T.TROOT ? 'root!' : 'rock!', '#ff9a9a'); }
     if (t === T.TROOT) { if (!S.rootTip) { S.rootTip = 1; toast('That\'s a tree root. Ants can\'t dig through roots, so tunnel around them. Roots hold the soil, so tunnels beside them never cave in.', 'fact'); unlock('roots'); } }

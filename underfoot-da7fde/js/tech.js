@@ -189,6 +189,7 @@ function moveBonus(a, tx, ty) {
 function pickCaste(nW) {
   if (nW < 8) return null;
   const adults = S.ants.filter(a => a.caste !== 'queen' && a.caste !== 'alate').length;
+  if (hasTech('chewer') && S.chews && S.chews.size && S.colony.caste.chewer > 0 && !S.ants.some(a => a.caste === 'chewer' && !a.dead)) return 'chewer'; // rock is marked and nobody can chew it
   let best = null, bestGap = 0;
   for (const c in CASTES) {
     if (!hasTech(CASTES[c].tech)) continue;

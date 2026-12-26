@@ -793,7 +793,7 @@ function colonyTick() {
 // which dig marks an ant can actually get to: touching open ground, or chained to one that does
 function computeDigReach() {
   const ok = new Set(), q = [];
-  for (const k of [...S.digs]) { const x = KX(k), y = KY(k); if (!DIGT[tAt(x, y)] && seen(x, y)) S.digs.delete(k); } // revealed as open space or rock
+  for (const k of [...S.digs]) { const x = KX(k), y = KY(k); if (!DIGT[tAt(x, y)] && seen(x, y)) { S.digs.delete(k); if (tAt(x, y) === T.ROCK && hasTech('chewer') && S.chews && !rockShut(k, x, y)) S.chews.add(k); } } // revealed as open space or rock
   for (const k of S.digs) { const x = KX(k), y = KY(k); if (N4.some(([dx, dy]) => walk(x + dx, y + dy, false) && seen(x + dx, y + dy))) { ok.add(k); q.push(k); } }
   while (q.length) { const k = q.pop(), x = KX(k), y = KY(k); for (const [dx, dy] of N4) { const nk = K(x + dx, y + dy); if (S.digs.has(nk) && !ok.has(nk)) { ok.add(nk); q.push(nk); } } }
   S.digOK = ok;
