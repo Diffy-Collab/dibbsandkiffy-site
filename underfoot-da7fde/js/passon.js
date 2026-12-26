@@ -8,6 +8,16 @@ function poNext(g, i) { for (let k = 1; k <= 4; k++) { const j = (i + k) % 4; if
 function poGames() { const m = olMe(); return Array.isArray(m.games) ? m.games : []; }
 function poSetGames(l) { const m = olMe(); m.games = l; olSave(m); }
 
+// ---------- keeping friends' games away from solo saves, other tabs and full phones ----------
+const UF_TAB = Math.random().toString(36).slice(2), LIVE = c => 'uf_live-' + c;
+function ufClaim(c) { try { localStorage.setItem(LIVE(c), UF_TAB); } catch (e) { } }
+function ufMine(c) { try { const v = localStorage.getItem(LIVE(c)); return !v || v === UF_TAB; } catch (e) { return true; } }
+function ufWipe(c) { try { for (const k of ['pass-', 'near-']) localStorage.removeItem(LKEY(k + c)); localStorage.removeItem(LIVE(c)); } catch (e) { } }
+let ufFullT = 0; function ufFull() { if (Date.now() - ufFullT < 120000) return; ufFullT = Date.now(); toast('This device is out of space, so your nest isn\'t being saved. Delete an old save to make room.', 'bad'); }
+function ufStop() { startDemoSafe(); document.getElementById('hud').classList.add('hidden'); } // the friends' nest must never be left running, or it would land in the solo autosave
+function ufElsewhere() { ufStop(); poOops('This nest is open in another tab, so it was closed here.'); }
+addEventListener('storage', e => { if (!S || S.demo || !e.key) return; const c = S.near || (S.pass && S.pass.code); if (c && e.key === LIVE(c) && !ufMine(c)) ufElsewhere(); });
+
 // ---------- making a save safe to share: no typed words, nothing that could run as code ----------
 function poClean(d, title) {
   const own = new Set([...NAMES, ...QNAMES]), okName = n => typeof n === 'string' && (own.has(n) || own.has(n.replace(/ [IVX]$/, '')) || n === 'The queen');
@@ -51,7 +61,7 @@ async function poRefresh(n) {
 }
 async function poFetchAll() { return Promise.all(poGames().map(async c => ({ c, g: await olReq('GET', '/games/' + c) }))); }
 const poMine = g => { const i = poSlotOf(g, olMe().uid); return i >= 0 && g.s && g.s.turn === i; };
-function poForget(c) { poSetGames(poGames().filter(x => x !== c)); try { localStorage.removeItem(LKEY('pass-' + c)); } catch (e) { } friendsScreen(); }
+function poForget(c) { poSetGames(poGames().filter(x => x !== c)); ufWipe(c); friendsScreen(); }
 const poX = '<button class="close" onclick="friendsScreen()" aria-label="Back">×</button>';
 function poOops(msg) { modal(`<div class="card olcard">${poX}<h2>That didn't work</h2><p>${msg}</p><div class="row2"><button class="btn sun" onclick="friendsScreen()">OK</button></div></div>`, { pause: false }); }
 const PO_OFF = 'Can\'t reach the server right now. Try again soon.';
@@ -111,17 +121,17 @@ async function poQuit(c) {
     if (g.k === 'near') { const l = await olReq('GET', '/near/' + c + '/l') || {}; for (const k in l.rel || {}) if (k.includes(i)) await olReq('DELETE', '/near/' + c + '/l/rel/' + k); for (const id in (l.in || {})['p' + i] || {}) await olReq('DELETE', '/near/' + c + '/l/in/p' + i + '/' + id); await olReq('DELETE', '/near/' + c + '/l/st/p' + i); await olReq('DELETE', '/near/' + c + '/pic/p' + i); }
     if (PO_SLOTS.filter(p => g[p]).length === 1) { if (g.k === 'near') await olReq('DELETE', '/near/' + c); if (g.s.turn !== i) await olReq('PUT', '/games/' + c + '/s', { ...g.s, turn: i, no: g.s.no + 1, t: { '.sv': 'timestamp' } }); await olReq('DELETE', '/gsaves/' + c); await olReq('DELETE', '/games/' + c); }
     else { if (g.s.turn === i) await olReq('PUT', '/games/' + c + '/s', { ...g.s, turn: poNext(g, i), no: g.s.no + 1, t: { '.sv': 'timestamp' } }); await olReq('DELETE', '/games/' + c + '/p' + i); } } }
-  poSetGames(poGames().filter(x => x !== c)); try { localStorage.removeItem(LKEY('pass-' + c)); localStorage.removeItem(LKEY('near-' + c)); } catch (e) { }
+  poSetGames(poGames().filter(x => x !== c)); ufWipe(c);
 }
 async function poLeave(c) { try { await poQuit(c); friendsScreen(); } catch (e) { poOops(PO_OFF); } }
 
 // ---------- taking a turn ----------
 const poStats = () => ({ b: S.stats.born, d: S.stats.dug, f: S.stats.stored, l: S.stats.deaths });
-function poBegin(code, g, rec) { S.pass = { code, g, no: g.s.no, until: rec ? rec.until : g.days ? S.t + g.days * DAY : 0, base: rec ? rec.base : poStats() }; S.colony.name = S.cfg.name = poCol(g); poChip(); }
+function poBegin(code, g, rec) { S.pass = { code, g, no: g.s.no, until: rec ? rec.until : g.days ? S.t + g.days * DAY : 0, base: rec ? rec.base : poStats() }; S.colony.name = S.cfg.name = poCol(g); ufClaim(code); poChip(); }
 let poKeepN = 0, poKeepT = 0;
 async function poKeep() {   // the turn in progress is kept on this device
-  if (!S || !S.pass) return; const p = S.pass, d = serialize(), n = ++poKeepN; if (!d) return; poKeepT = Date.now(); const st = S, z = await packText(JSON.stringify(d)); if (n !== poKeepN || st.pass !== p) return;
-  try { localStorage.setItem(LKEY('pass-' + p.code), JSON.stringify({ meta: { name: p.code, colony: S.colony.name, savedAt: Date.now() }, z, no: p.no, until: p.until, base: p.base })); } catch (e) { }
+  if (!S || !S.pass) return; if (!ufMine(S.pass.code)) return ufElsewhere(); const p = S.pass, d = serialize(), n = ++poKeepN; if (!d) return; poKeepT = Date.now(); const st = S, z = await packText(JSON.stringify(d)); if (n !== poKeepN || st.pass !== p) return;
+  try { localStorage.setItem(LKEY('pass-' + p.code), JSON.stringify({ meta: { name: p.code, colony: S.colony.name, savedAt: Date.now() }, z, no: p.no, until: p.until, base: p.base })); } catch (e) { ufFull(); }
 }
 async function poPlay(c, btn, fresh) {
   if (poBusy) return; poBusy = true; if (btn) btn.textContent = 'Loading…';
@@ -142,14 +152,16 @@ function poPassScreen(err) {
 async function poSend(btn) {
   if (poBusy || !S || !S.pass) return; poBusy = true; if (btn) btn.textContent = 'Sending…'; const p = S.pass, st = S;
   try {
-    const g = await olReq('GET', '/games/' + p.code); if (!g || !poMine(g) || g.s.no !== p.no) { poBusy = false; st.pass = null; try { localStorage.removeItem(LKEY('pass-' + p.code)); } catch (e) { } return poOops('This turn was skipped or the game has ended, so it can\'t be passed on.'); }
+    const g = await olReq('GET', '/games/' + p.code); if (g && p.sent && g.s.no > p.no && (g.s.no > p.no + 1 || (g.s.r && g.s.r.by === poSlotOf(g, olMe().uid)))) return poSent(p); // it went through, only the answer got lost
+    if (!g || !poMine(g) || g.s.no !== p.no) { poBusy = false; ufWipe(p.code); ufStop(); return poOops('This turn was skipped or the game has ended, so it can\'t be passed on.'); }
     const me = g.s.turn, nx = poNext(g, me); if (nx === me) { poBusy = false; return poPassScreen(`Nobody else has joined yet. Share this code: <b>${p.code}</b>`); }
-    const raw = serialize(); if (!raw) throw new Error('save'); const z = await packText(JSON.stringify(poClean(JSON.parse(JSON.stringify(raw)), poCol(g)))), now = poStats(), n = k => Math.max(0, Math.min(99999, Math.round((now[k] || 0) - (p.base[k] || 0))));
+    const raw = serialize(); if (!raw) throw new Error('save'); const z = await packText(JSON.stringify(poClean(JSON.parse(JSON.stringify(raw)), poCol(g)))), now = poStats(); if (z.d.length > 6e5) { poBusy = false; return poPassScreen('This colony has grown too big to pass on. Use Save game to keep a copy of your own.'); } const n = k => Math.max(0, Math.min(99999, Math.round((now[k] || 0) - (p.base[k] || 0))));
     await poKeep(); await olReq('PUT', '/gsaves/' + p.code, { enc: z.enc, d: z.d, no: p.no + 1 });
-    await olReq('PUT', '/games/' + p.code + '/s', { turn: nx, no: p.no + 1, msg: poMsgI, t: { '.sv': 'timestamp' }, r: { by: me, b: n('b'), d: n('d'), f: n('f'), l: n('l'), n: Math.min(9999, st.ants.length) } });
-    st.pass = null; try { localStorage.removeItem(LKEY('pass-' + p.code)); } catch (e) { } poMsgI = 0; poBusy = false; startDemoSafe(); document.getElementById('hud').classList.add('hidden'); poOpen(p.code);
-  } catch (e) { poBusy = false; poPassScreen('Can\'t reach the server right now. Your turn is saved on this device.'); } finally { poBusy = false; }
+    p.sent = 1; await olReq('PUT', '/games/' + p.code + '/s', { turn: nx, no: p.no + 1, msg: poMsgI, t: { '.sv': 'timestamp' }, r: { by: me, b: n('b'), d: n('d'), f: n('f'), l: n('l'), n: Math.min(9999, st.ants.length) } });
+    poSent(p);
+  } catch (e) { poBusy = false; poPassScreen(e.status ? 'Something just changed. Try passing it on again.' : 'Can\'t reach the server right now. Your turn is saved on this device.'); } finally { poBusy = false; }
 }
+function poSent(p) { ufWipe(p.code); poMsgI = 0; poBusy = false; ufStop(); poOpen(p.code); }
 function startDemoSafe() { S.demo = false; startDemo(); poChip(); }
 function poChip() {
   let e = document.getElementById('poChip'); const on = S && S.pass && !S.demo && !S.over; if (!on) { if (e) e.remove(); return; }

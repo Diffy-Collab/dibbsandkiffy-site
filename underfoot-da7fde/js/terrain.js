@@ -367,6 +367,38 @@ function roomPat(ro, X, Y, Sd) { // returns [brightness, add r, add g, add b]
 // ---------- trees (drawn as art; their tiles still exist for climbing) ----------
 // giant trees, each drawn once into a cached picture at a resolution that suits the zoom
 // a tree's leaf colors right now (dark, mid, light, highlight): the crown and everything made of its leaves share these
+// a strip where the bark has fallen off: pale wood with its grain showing, a torn edge and beetle tunnels
+function barePatch(g, x, y, w, h, sd, rnd) {
+  const n = 11, L = [], Rr = []; for (let i = 0; i <= n; i++) { const v = i / n * 2 - 1, k = Math.pow(1 - Math.pow(Math.abs(v), 2.6), 0.6), lean = Math.sin(sd + v * 1.6) * w * 0.25; L.push([x - w * k * (0.72 + rnd(sd + i) * 0.4) + lean, y + v * h]); Rr.push([x + w * k * (0.72 + rnd(sd + 20 + i) * 0.4) + lean, y + v * h]); }
+  const pts = [...L, ...Rr.reverse()], path = (dx, dy) => { g.beginPath(); pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length], mx = (p[0] + q[0]) / 2 + dx, my = (p[1] + q[1]) / 2 + dy; if (i) g.quadraticCurveTo(p[0] + dx, p[1] + dy, mx, my); else g.moveTo(mx, my); }); g.closePath(); };
+  g.save(); g.globalCompositeOperation = 'source-atop'; const e = Math.max(0.8, w * 0.09);
+  path(e, e); g.fillStyle = 'rgba(214,186,150,.4)'; g.fill(); path(0, 0); g.fillStyle = '#3d2a1d'; g.fill(); path(0, 0); g.clip(); // the thickness of the bark
+  path(e * 1.1, e * 1.2); const c = g.createLinearGradient(x - w, 0, x + w, 0); c.addColorStop(0, '#9c876a'); c.addColorStop(0.45, '#cbb895'); c.addColorStop(1, '#b09a78'); g.fillStyle = c; g.fill();
+  g.lineWidth = Math.max(0.5, w * 0.03); for (let i = 0; i < 9; i++) { const gx = x - w + (i + rnd(sd + 40 + i)) / 9 * w * 2, wob = w * 0.12; g.strokeStyle = i % 3 ? 'rgba(104,80,54,.4)' : 'rgba(240,226,196,.4)'; g.beginPath(); g.moveTo(gx, y - h); g.bezierCurveTo(gx + wob, y - h * 0.3, gx - wob, y + h * 0.3, gx + wob * 0.5, y + h); g.stroke(); }
+  if (w > 9) { g.strokeStyle = 'rgba(82,56,34,.6)'; g.lineWidth = Math.max(0.8, w * 0.05); g.lineCap = 'round'; const by = y + (rnd(sd + 60) - 0.5) * h * 0.7; g.beginPath(); g.moveTo(x, by - h * 0.22); g.lineTo(x + w * 0.04, by + h * 0.22); g.stroke(); g.lineWidth *= 0.6; for (let i = 0; i < 8; i++) { const q = by - h * 0.18 + i * h * 0.05, d = i % 2 ? 1 : -1; g.beginPath(); g.moveTo(x, q); g.quadraticCurveTo(x + d * w * 0.25, q - h * 0.01, x + d * w * (0.35 + rnd(sd + 70 + i) * 0.2), q + h * 0.035); g.stroke(); } }
+  g.restore();
+}
+// ---------- shelf fungus: a ringed cap with a pale growing edge, a thick rim with pores under it, and a shadow on the bark ----------
+const SHELF_PAL = [['#f3e2ba', '#c98a48', '#8f5528', '#b57a43', '#6d4022', '#8b6a4a', '#d9bd8c'], ['#f6e7c4', '#a9a394', '#6f6257', '#9c7550', '#54443a', '#7d7f78', '#cdb791'], ['#ffe9a8', '#f2a63c', '#dd7426', '#f0983a', '#c65f20', '#d98438', '#f3cf7c']];
+function shelfFungus(g, x, y, w, side, sd, pal, rnd, snow) {
+  const N = 48, lob = [0, 1, 2].map(i => rnd(sd + i)), edge = Array.from({ length: N + 1 }, (_, i) => { const a = -Math.PI * 0.97 + i / N * Math.PI * 1.94, out = Math.cos(a), r = 1 + (0.035 * Math.sin(a * 4 + lob[0] * 6) + 0.02 * Math.sin(a * 7 + lob[1] * 6)) * Math.max(0, out + 0.4); return [(out > 0 ? out : out * 0.5) * r * w, Math.sin(a) * r * w * 0.3 * (out > 0 ? 1 : 1 - 0.25 * out * out)]; }); // a rounded fan that tucks into the bark
+  const path = (k, dy) => { g.beginPath(); edge.forEach(([ex, ey], i) => g[i ? 'lineTo' : 'moveTo'](ex * k - (1 - k) * w * 0.2, ey * k + dy)); g.closePath(); };
+  const th = w * (0.17 + lob[2] * 0.06); g.save(); g.translate(x, y); g.scale(side, 1); g.lineJoin = 'round';
+  g.save(); g.globalCompositeOperation = 'source-atop'; const sh = g.createRadialGradient(-w * 0.1, th + w * 0.22, 0, -w * 0.1, th + w * 0.22, w * 0.75); sh.addColorStop(0, 'rgba(24,14,8,.55)'); sh.addColorStop(1, 'rgba(24,14,8,0)'); g.fillStyle = sh; g.fillRect(-w, -w * 0.4, w * 1.6, w * 1.6); g.restore();
+  // the rim, with the pore layer underneath
+  const u = g.createLinearGradient(0, 0, 0, w * 0.33 + th); u.addColorStop(0, pal[6]); u.addColorStop(0.62, pal[6]); u.addColorStop(1, pal[4]);
+  g.beginPath(); edge.forEach(([ex, ey], i) => g[i ? 'lineTo' : 'moveTo'](ex, ey)); for (let i = N; i >= 0; i--) { const [ex, ey] = edge[i]; g.lineTo(ex * 0.93, ey * 0.9 + th * Math.max(0, 1 - Math.pow(Math.abs(i / N * 2 - 1), 3) * 0.8)); } g.closePath(); g.fillStyle = u; g.fill(); g.strokeStyle = 'rgba(38,20,10,.75)'; g.lineWidth = Math.max(0.7, w * 0.028); g.stroke();
+  g.fillStyle = 'rgba(70,40,20,.42)'; for (let i = 0; i < 30; i++) { const e = edge[Math.floor(N * (0.54 + rnd(sd + 20 + i) * 0.22))]; g.beginPath(); g.arc(e[0] * (0.9 - rnd(sd + 60 + i) * 0.04), e[1] * 0.95 + th * (0.3 + rnd(sd + 90 + i) * 0.45), Math.max(0.4, w * 0.013), 0, 7); g.fill(); }
+  // growth rings, palest at the edge
+  [1, 0.91, 0.78, 0.66, 0.5, 0.36].forEach((k, i) => { path(k, -w * 0.035 * (1 - k)); g.fillStyle = pal[i]; g.fill(); if (i) { g.strokeStyle = 'rgba(50,26,12,.28)'; g.lineWidth = Math.max(0.5, w * 0.014); g.stroke(); } });
+  g.save(); path(0.97, 0); g.clip();
+  g.lineWidth = Math.max(0.4, w * 0.01); for (let i = 0; i < 26; i++) { const e = edge[Math.floor(rnd(sd + 120 + i) * N)], a = 0.3 + rnd(sd + 150 + i) * 0.4, b = a + 0.12 + rnd(sd + 180 + i) * 0.2; g.strokeStyle = i % 2 ? 'rgba(255,240,205,.28)' : 'rgba(45,22,10,.22)'; g.beginPath(); g.moveTo(e[0] * a - (1 - a) * w * 0.2, e[1] * a); g.lineTo(e[0] * b - (1 - b) * w * 0.2, e[1] * b); g.stroke(); }
+  const li = g.createLinearGradient(-w * 0.5, -w * 0.33, w * 0.5, w * 0.4); li.addColorStop(0, 'rgba(255,248,220,.3)'); li.addColorStop(0.5, 'rgba(255,248,220,0)'); li.addColorStop(1, 'rgba(40,18,8,.24)'); g.fillStyle = li; g.fillRect(-w * 1.2, -w, w * 2.6, w * 2);
+  const at = g.createRadialGradient(-w * 0.5, 0, 0, -w * 0.5, 0, w * 0.6); at.addColorStop(0, 'rgba(34,18,10,.6)'); at.addColorStop(1, 'rgba(34,18,10,0)'); g.fillStyle = at; g.fillRect(-w * 1.2, -w, w * 1.4, w * 2); g.restore(); // darker where it joins the bark
+  path(1, 0); g.strokeStyle = 'rgba(38,20,10,.7)'; g.lineWidth = Math.max(0.7, w * 0.026); g.stroke();
+  if (snow) { path(0.84, -w * 0.06); g.fillStyle = '#f4f8ff'; g.fill(); path(0.84, -w * 0.035); g.strokeStyle = 'rgba(150,180,215,.7)'; g.lineWidth = Math.max(0.6, w * 0.03); g.stroke(); }
+  g.restore();
+}
 function treeLeafPal(t, sea = season(), f = leafF(t), stg = (treeSt(t.g) || { stage: 'alive' }).stage, ak = Math.round(autK() * 6)) {
     const rnd = k => hash(t.g, k, 501);
     const AUT = t.vr === 'beech' ? ['#5a2410', '#8a4218', '#b8682a', '#d8964a'] : t.vr === 'aspen' || t.vr === 'willow' ? ['#8a6a10', '#c09a1a', '#ecc736', '#fae27a'] : t.sp === 'maple' ? ['#6e1410', '#a8241a', '#d8402c', '#f2783e'] : t.sp === 'birch' ? ['#7a5a10', '#b88e1a', '#e2bc36', '#f6dc78'] : ['#7a3212', '#b5531c', '#e08a2e', '#f6c04a'];
@@ -480,11 +512,11 @@ function treeSprite(t, sea, P) {
   if (dead) {
     // gray, weathered wood with bark peeling off in patches, and shelf fungus on the trunk
     g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(150,146,138,.5)'; g.fillRect(0, 0, cv.width, cv.height); g.restore();
-    g.fillStyle = 'rgba(214,200,172,.55)';
-    for (let k = 0; k < 14 + shed * 6; k++) { const up = rnd(300 + k) * t.fork * 0.95, hw = trunkHalf(t, Math.max(0.01, up)); g.beginPath(); g.ellipse(X(cx + (rnd(320 + k) - 0.5) * 1.6 * hw * 0.8), Y(t.s - up), P * (0.5 + rnd(340 + k) * 1.2), P * (1.2 + rnd(360 + k) * 2.5), 0, 0, 7); g.fill(); }
-    for (let k = 0; k < 4 + shed * 2; k++) { const up = 2 + rnd(400 + k) * t.fork * 0.6, side = rnd(420 + k) < 0.5 ? -1 : 1, hw = trunkHalf(t, up), bx = X(cx + side * hw * 0.98), by = Y(t.s - up), w = P * (1.2 + rnd(440 + k) * 1.4);
-      g.fillStyle = '#b07a3e'; g.beginPath(); g.ellipse(bx, by, w, w * 0.42, 0, side > 0 ? -Math.PI / 2 : Math.PI / 2, side > 0 ? Math.PI / 2 : Math.PI * 1.5); g.fill();
-      g.fillStyle = '#e8cf9a'; g.beginPath(); g.ellipse(bx, by - w * 0.1, w * 0.85, w * 0.16, 0, 0, 7); g.fill(); }
+    { const ku = t.H * (0.3 + rnd(6) * 0.3), kh = trunkHalf(t, ku), kr = Math.min(0.9, kh * 0.4), put = [[(rnd(5) - 0.5) * 2 * Math.max(0, kh - kr) * 0.55, ku, kr + 0.1, kr * 1.5]]; for (let k = 0; k < 22 + shed * 8 && put.length < 8 + shed * 2; k++) { const up = 0.8 + rnd(300 + k) * t.fork * 0.9, hw = trunkHalf(t, up), h = 0.9 + rnd(360 + k) * 1.7, w = Math.min(hw * 0.42, 0.28 + rnd(340 + k) * 0.5), px = (rnd(320 + k) - 0.5) * 1.5 * hw; if (put.some(p => Math.abs(p[0] - px) < p[2] + w + 0.12 && Math.abs(p[1] - up) < p[3] + h + 0.2)) continue; put.push([px, up, w, h]); barePatch(g, X(cx + px), Y(t.s - up), w * P, h * P, 700 + k * 11, rnd); } }
+    { const pal = SHELF_PAL[Math.floor(rnd(399) * SHELF_PAL.length)], L = []; // one kind per tree, growing in tiers, the way they do on real dead wood
+      for (let k = 0; k < 3 + shed; k++) { const up = 2 + rnd(400 + k) * t.fork * 0.6, side = rnd(420 + k) < 0.5 ? -1 : 1, w = 1.05 + rnd(440 + k) * 0.95, n = 1 + Math.floor(rnd(460 + k) * 3); for (let q = 0; q < n; q++) L.push([up - q * w * 0.62, side, w * (1 - q * 0.24), k * 7 + q]); }
+      const put = []; for (const [up, side, w, sd] of L.sort((p, q) => q[2] - p[2])) { if (up < 0.8 || put.some(p => p[1] === side && Math.abs(p[0] - up) < (p[2] + w) * 0.24)) continue; put.push([up, side, w, sd]); }
+      for (const [up, side, w, sd] of put.sort((p, q) => p[0] - q[0])) shelfFungus(g, X(cx + side * trunkHalf(t, up) * 0.93), Y(t.s - up), w * P, side, 500 + sd * 9, pal, rnd, sea === 3); }
   }
   if (t.sp === 'palm') { if (!dead) { drawPalm(g, t, X, Y, P); crownVolume(g, [[X(t.cx), Y(t.cy), t.rx * P, t.ry * 1.6 * P]], LC, 0.8); } }
   else if (t.sp === 'pine') { if (!dead) { drawPine(g, t, X, Y, P, sea, stg); crownVolume(g, t.blobs.map(b => [X(t.cx), Y(b.y - b.ry * 0.3), b.rx * P, b.ry * 1.3 * P]), LC, 0.9); } }

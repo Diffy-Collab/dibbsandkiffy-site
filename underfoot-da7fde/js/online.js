@@ -6,8 +6,8 @@ const OL_B = ['Acorn', 'Badger', 'Beetle', 'Bluebird', 'Bramble', 'Bumblebee', '
 const OL_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', OL_KEY = 'uf_online';
 const olName = (a, b) => (OL_A[a] || 'Quiet') + ' ' + (OL_B[b] || 'Ant');
 const olWeek = (t = Date.now()) => Math.floor((t / 864e5 + 3) / 7);   // weeks turn over on Monday, midnight UTC
-function olMe() { let m = {}; try { m = JSON.parse(localStorage.getItem(OL_KEY) || '{}') || {}; } catch (e) { m = olMe.mem || {}; } if (!Array.isArray(m.fr)) m.fr = []; if (!m.best) m.best = {}; if (!m.sent) m.sent = {}; return m; }
-function olSave(m) { olMe.mem = m; try { localStorage.setItem(OL_KEY, JSON.stringify(m)); } catch (e) { } }
+function olMe() { let m = {}; if (olMe.full) m = JSON.parse(JSON.stringify(olMe.mem)); else try { m = JSON.parse(localStorage.getItem(OL_KEY) || '{}') || {}; } catch (e) { m = olMe.mem || {}; } if (!Array.isArray(m.fr)) m.fr = []; if (!m.best) m.best = {}; if (!m.sent) m.sent = {}; return m; }
+function olSave(m) { olMe.mem = m; try { localStorage.setItem(OL_KEY, JSON.stringify(m)); olMe.full = false; } catch (e) { olMe.full = true; } } // a full phone keeps it in memory
 
 // ---------- the challenge of the week: same world and rules for everyone ----------
 const OL_ORDER = ['dig', 'war', 'spiders', 'pond', 'famine', 'desert', 'flood'];
@@ -46,7 +46,7 @@ async function olAuth() {
   if (olTok && olTok.until > Date.now()) return olTok;
   if (!olTokP) olTokP = (async () => {
     const m = olMe(); let j;
-    if (m.rt) { const r = await olFetch(OLNET.tok + '?key=' + OLNET.key, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(m.rt) }); j = await r.json(); if (!r.ok) throw new Error('signin'); olTok = { id: j.id_token, uid: j.user_id, until: Date.now() + 5e4 * 60 }; m.rt = j.refresh_token; }
+    if (m.rt) { const r = await olFetch(OLNET.tok + '?key=' + OLNET.key, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(m.rt) }); j = await r.json(); if (!r.ok) { if (/USER_NOT_FOUND|USER_DISABLED|TOKEN_EXPIRED|INVALID_REFRESH_TOKEN/.test(j && j.error && j.error.message)) { const x = olMe(); x.rt = x.uid = x.code = ''; x.reg = 0; olSave(x); olTokP = null; return olAuth(); } throw new Error('signin'); } olTok = { id: j.id_token, uid: j.user_id, until: Date.now() + 5e4 * 60 }; m.rt = j.refresh_token; }
     else { const r = await olFetch(OLNET.id + ':signUp?key=' + OLNET.key, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"returnSecureToken":true}' }); j = await r.json(); if (!r.ok) throw new Error('signin'); olTok = { id: j.idToken, uid: j.localId, until: Date.now() + 5e4 * 60 }; m.rt = j.refreshToken; }
     const m2 = olMe(); m2.rt = m.rt; m2.uid = olTok.uid; olSave(m2); return olTok;
   })().finally(() => { olTokP = null; });
@@ -75,6 +75,7 @@ const olBack = '<button class="close" onclick="challengeScreen()" aria-label="Ba
 function olLeft() { const ms = (olWeek() + 1) * 6048e5 - 2592e5 - Date.now(), d = Math.floor(ms / 864e5), h = Math.max(1, Math.floor(ms / 36e5)); return d >= 1 ? d + (d === 1 ? ' day' : ' days') + ' left' : h + (h === 1 ? ' hour' : ' hours') + ' left'; }
 let olTab = 'world', olShown = 0;
 function weeklyScreen(tab) {
+  poGo = null;
   if (tab) olTab = tab; const c = olWeekly(olWeek()), m = olMe(), my = m.best[c.week], n = ++olShown;
   modal(`<div class="card olcard">${olBack}<div class="sub">Weekly challenge · ${olLeft()}</div><h2>${c.title}</h2><p>${c.desc}</p><p class="olgoal"><b>Goal:</b> ${c.goal} within ${c.limit} days.${my ? ` <b>Your best:</b> ${my.toLocaleString()}` : ''}</p>
     <div class="row2"><button class="btn sun" onclick="olPlay()">Play</button></div>

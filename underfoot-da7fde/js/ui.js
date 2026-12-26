@@ -29,7 +29,7 @@ const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 function buildTools() {
   const list = [['look', 'Look'], ['dig', 'Dig'], ['fill', 'Wall'], ['room', 'Rooms'], ['flag', 'Rally'], ['erase', 'Erase'], ['brush', 'Brush 1']];
   if (anyBuild()) list.splice(4, 0, ['build', 'Build']);
-  if (S.mode === 'sandbox') list.splice(list.length - 1, 0, ['spawn', 'Spawn']);
+  if (S.mode === 'sandbox' && !S.near) list.splice(list.length - 1, 0, ['spawn', 'Spawn']);
   for (let i = list.length - 1; i >= 0; i--) if (!['look', 'dig', 'spawn'].includes(list[i][0]) && !uiOK(list[i][0])) list.splice(i, 1); // guided colonies earn their tools
   $('tools').innerHTML = list.map(([id, n]) => `<button class="tool" data-t="${id}" aria-label="${n}">${svg(ICON[id])}<span>${n}</span></button>`).join('');
   $('tools').querySelectorAll('.tool').forEach(b => b.onclick = () => setTool(b.dataset.t));

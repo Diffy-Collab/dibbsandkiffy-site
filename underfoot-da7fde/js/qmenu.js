@@ -34,7 +34,7 @@ function qmItems(x, y, wx, wy) {
   if (!uiOK('flag')) {} else if ((sqInit(), S.squads.some(s => s.flag && s.flag.on === undefined && dist(s.flag.x, s.flag.y, x, y) < 2))) out.push(['Remove the rally flag', () => { const o = S.sqSel; S.sqSel = 3; sqRemoveNear(x, y, null); S.sqSel = o; qmClose(); }]);
   else out.push(['Rally ' + sqLabel(sqIds()).replace('All squads', 'all squads') + ' here', () => { plantFlag(x, y, null); qmClose(); }]);
   if (S.digs.has(k) || S.fills.has(k) || S.hw.has(k) || S.lift.has(k) || room) out.push(['Erase all marks here', () => qmDo('erase', () => applyOne(x, y))]);
-  if (S.mode === 'sandbox') {
+  if (S.mode === 'sandbox' && !S.near) { // no conjuring food in Neighbors
     const sp = [['flower', 'Flower'], ['carcass', 'Dead beetle'], ['seeds', 'Seeds'], ['aphids', 'Aphids'], ['caterpillar', 'Caterpillar'], ['butterfly', 'Butterfly'], ['worm', 'Earthworm'], ['spider', 'Spider'], ['ladybug', 'Ladybug'], ['centipede', 'Centipede'], ['antlion', 'Antlion'], ['raider', 'Red raiders'], ['water', 'Water'], ['rock', 'Rock']];
     out.push(['Spawn here', sp.map(([s, n]) => [n, () => qmDo('spawn', () => { if (s === 'worm') { if (DIGT[getT(x, y)] || getT(x, y) === T.AIR) { const c = mkCreature('worm', x, y, { trail: [], dir: 1, think: 0, found: true }); for (let i = 0; i < 36; i++) c.trail.push([x + 0.5 - i * 0.12, y + 0.5]); } } else tapTool(x, y); }, { spawn: s })])]);
   }
