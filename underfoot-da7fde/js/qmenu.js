@@ -25,6 +25,7 @@ function qmItems(x, y, wx, wy) {
   if (!uiOK('fill')) {} else if (S.fills.has(k)) out.push(['Cancel wall here', () => qmDo('fill', () => applyOne(x, y), { erase: true })]);
   else if ((t === T.AIR || t === T.WATER) && under) out.push(['Wall up this spot', () => qmDo('fill', () => applyOne(x, y))]);
   if (room) out.push(['Remove the ' + ROOMS[room].name.toLowerCase(), () => qmDo('room', () => applyOne(x, y), { erase: true, room })]);
+  if (planAt(k) !== undefined) out.push(['Remove this ' + ROOMS[planAt(k)].name.toLowerCase() + ' plan', () => { planRemove(k); qmClose(); }]);
   if (uiOK('room') && under && (t === T.AIR || DIGT[t]) && t !== T.WATER) {
     const rooms = Object.entries(ROOMS).filter(([r]) => r !== room && roomOK(r) && (r !== 'garden' || sm('fungus')) && (r !== 'glow' || hasTech('glow')));
     if (rooms.length) out.push(['Make a room here', rooms.map(([r, R]) => [R.name, () => qmDo('room', () => applyOne(x, y), { room: r }), R.col])]);

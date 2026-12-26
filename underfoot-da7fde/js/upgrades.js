@@ -5,7 +5,7 @@
 const UPGS = [
   { id: 'chute', name: 'Silk parachutes', cost: 60, fact: 'gliders',
     perk: 'Ants that fall, or that are high in trees and bushes with a load, float home on a silk thread. No daze, no dropped food.',
-    catch: 'Floating ants draw dragonflies, which snatch ants out of the air.', real: 'Gliding ants steer their falls back to the tree trunk.' },
+    catch: 'Floating ants draw dragonflies, which snatch ants out of the air. Two or more soldiers under the tree keep them away.', real: 'Gliding ants steer their falls back to the tree trunk.' },
   { id: 'raft', name: 'Flood rafts', cost: 70, fact: 'raft',
     perk: 'Flooded ants link into a floating raft instead of drowning, the queen included.',
     catch: 'Rafting ants can\'t dig or forage, and frogs pick them off the edges.', real: 'Fire ants do exactly this.' },
@@ -50,7 +50,9 @@ for (const f of [
 ]) if (!FACT[f.id]) { FACTS.push(f); FACT[f.id] = f; }
 
 // the dragonfly: hunts floating ants
-CDEF.dragonfly = { name: 'Dragonfly', hp: 30, atk: 0, spd: 4.6, zone: 'air', fly: true, hostile: false, meat: 3, fact: 'dragonfly', desc: 'A fast flying hunter. It snatches ants that float on silk parachutes, and sometimes ants high in the trees.' };
+CDEF.dragonfly = { name: 'Dragonfly', hp: 30, atk: 0, spd: 4.6, zone: 'air', fly: true, hostile: false, meat: 3, fact: 'dragonfly', desc: 'A fast flying hunter. It snatches ants that float on silk parachutes, and sometimes ants high in the trees. It stays away from ants with two or more soldiers waiting below.' };
+// your answer to dragonflies: soldiers standing under the landing spot (a rally flag does it) scare them off
+function dflyGuarded(a) { let n = 0; for (const s of S.ants) if (!s.dead && s.caste === 'soldier' && !s.falling && Math.abs(s.px - a.px) <= 9 && s.y <= surf(s.x) + 2 && ++n >= 2) return true; return false; }
 CSIZE.dragonfly = [2.4, 0];
 AI.dragonfly = c => {
   if (c.leave) { c.path = [K(c.x + (c.dir || 1), c.y - 1)]; c.pi = 0; if (c.y < surf(c.x) - 45) { c.dead = true; c.gone = true; } return; }
@@ -59,9 +61,9 @@ AI.dragonfly = c => {
     if (a.dead) continue;
     const air = a.falling && a.falling.chute, high = !air && a.y < surf(a.x) - 7 && tAt(a.x, a.y) === T.LEAF && R() < 0.02;
     if (!air && !high) continue;
-    const d = dist(a.px, a.py, c.px, c.py); if (d < bd) { bd = d; tg = a; }
+    const d = dist(a.px, a.py, c.px, c.py); if (d < bd && !dflyGuarded(a)) { bd = d; tg = a; }
   }
-  if (tg && bd < 1.6) { killAnt(tg, 'eaten'); S.fx.push({ bird: true, x: tg.px, y: tg.py, t: 0.8 }); c.full = S.t + 18; unlock('dragonfly'); if (!S.flyWarn) { S.flyWarn = 1; toast('A dragonfly snatched a parachuting ant out of the air!', 'bad', 'dragonfly', c); } }
+  if (tg && bd < 1.6) { killAnt(tg, 'eaten'); S.fx.push({ bird: true, x: tg.px, y: tg.py, t: 0.8 }); c.full = S.t + 18; unlock('dragonfly'); if (!S.flyWarn) { S.flyWarn = 1; toast('A dragonfly snatched a parachuting ant! Rally two soldiers under the tree to keep dragonflies away.', 'bad', 'dragonfly', c); } }
   const to = tg ? { x: tg.px, y: tg.py } : { x: c.patrol ?? (c.patrol = S.home.x + (R() - 0.5) * 70), y: landTop(Math.round(c.patrol)) - 13 };
   if (!tg && Math.abs(c.x - to.x) < 2) c.patrol = S.home.x + (R() - 0.5) * 70;
   let dx = Math.sign(Math.round(to.x) - c.x), dy = Math.sign(Math.round(to.y) - c.y); if (!tg && R() < 0.25) dy = R() < 0.5 ? -1 : 1; if (dx) c.dir = dx;

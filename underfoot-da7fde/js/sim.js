@@ -517,8 +517,8 @@ function sqLabel(ids) { return ids.length > 1 && ids.length === S.squads.length 
 function flagTarget(i = 0) {
   const f = sqFlag(i); if (!f || f.on === undefined) return null;
   const c = S.ents.find(e => e.id === f.on);
-  if (!flagWorthy(c)) { const nm = f.name || 'enemy'; S.squads[i].flag = null; if (c && c.dead) { S.squads[i].wins++; S.squads[i].morale = Math.min(100, S.squads[i].morale + 12); }
-    if (S.mode && !S.demo) toast(SQUADS[i].n + ': ' + (c && c.dead ? 'the ' + nm + ' is beaten! Back to guarding the nest.' : 'the ' + nm + ' got away. Back to guarding the nest.'), c && c.dead ? 'good' : ''); return null; }
+  if (!flagWorthy(c)) { const nm = f.name || 'enemy'; S.squads[i].flag = null; const won = !!f.won || !!(c && c.dead && !c.gone); if (won) { S.squads[i].wins++; S.squads[i].morale = Math.min(100, S.squads[i].morale + 12); }
+    if (S.mode && !S.demo) toast(SQUADS[i].n + ': ' + (won ? 'the ' + nm + ' is beaten! Back to guarding the nest.' : 'the ' + nm + ' got away. Back to guarding the nest.'), won ? 'good' : ''); return null; }
   f.x = c.x; f.y = c.y; return c;
 }
 function plantFlag(x, y, c, i = S.sqSel) {

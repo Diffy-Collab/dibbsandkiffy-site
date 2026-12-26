@@ -49,10 +49,11 @@ function applyOne(x, y) {
   const t = getT(x, y);
   // the first square of a stroke decides: start on a marked square and the stroke unmarks
   if (tool === 'build') { if (strokeErase === null) strokeErase = buildType !== 'rm' && ((buildType === 'hw' && S.hw.has(k)) || (buildType === 'lift' && S.lift.has(k)) || (buildType === 'pebble' && S.pebbles.has(k)) || (buildType === 'carton' && S.cartons && S.cartons.has(k)) || (buildType === 'bridge' && S.bridges.has(k)) || (buildType === 'awning' && S.awnings.has(k))); applyBuild(x, y, strokeErase); return; }
-  if (strokeErase === null) strokeErase = tool === 'dig' ? (S.digs.has(k) || S.chews.has(k)) : tool === 'fill' ? S.fills.has(k) : tool === 'room' ? S.rooms.get(k) === roomType : false;
+  if (strokeErase === null) strokeErase = tool === 'dig' ? (S.digs.has(k) || S.chews.has(k)) : tool === 'fill' ? S.fills.has(k) : tool === 'room' ? S.rooms.get(k) === roomType || planAt(k) === roomType : false;
   if (strokeErase) {
-    if (tool === 'dig') { S.digs.delete(k); S.chews.delete(k); } else if (tool === 'fill') S.fills.delete(k);
-    else if (tool === 'room' && S.rooms.get(k) === roomType) { S.rooms.delete(k); if (getT(x, y) !== T.AIR) S.digs.delete(k); dirtyTile(x, y); S.roomsDirty = true; }
+    if (tool === 'dig') { if (S.digs.delete(k)) planDel(k); S.chews.delete(k); } else if (tool === 'fill') S.fills.delete(k); // no dig, no room plan: the two always go together
+    else if (tool === 'room' && planAt(k) !== undefined && (touchRub || planAt(k) === roomType)) { planDel(k); if (t !== T.AIR) S.digs.delete(k); dirtyTile(x, y); }
+    else if (tool === 'room' && S.rooms.has(k) && (touchRub || S.rooms.get(k) === roomType)) { S.rooms.delete(k); if (getT(x, y) !== T.AIR) S.digs.delete(k); dirtyTile(x, y); S.roomsDirty = true; }
     return;
   }
   const hidden = y >= surf(x) && !seen(x, y);
@@ -71,7 +72,9 @@ function applyOne(x, y) {
     if (y < surf(x)) return;
     if (t !== T.AIR && !DIGT[t]) return;
     if (t === T.WATER) return;
-    if (S.rooms.get(k) === roomType || (typeof planAt === 'function' && planAt(k) === roomType)) return;
+    if (S.rooms.get(k) === roomType) return;
+    if (planAt(k) === roomType) { if (t !== T.AIR) S.digs.add(k); return; }
+    S.fills.delete(k);
     if (typeof planSet === 'function') { if (S.rooms.delete(k)) { dirtyTile(x, y); S.roomsDirty = true; } planSet(k, roomType); } // a plan: it becomes a working room once dug, big enough and set up
     else { S.rooms.set(k, roomType); dirtyTile(x, y); S.roomsDirty = true; }
     if (t !== T.AIR) S.digs.add(k);
@@ -121,6 +124,7 @@ function initInput() {
     gesture = { type: panMode ? 'pan' : (tool === 'flag' || tool === 'spawn' || (tool === 'build' && buildTap())) ? 'tap' : 'paint', moved: false, lx: e.clientX, ly: e.clientY };
     if (e.pointerType !== 'mouse' && tool === 'look') { const g0 = gesture, cx0 = e.clientX, cy0 = e.clientY; g0.lp = setTimeout(() => { if (gesture === g0 && !g0.moved && ptrs.size === 1) { g0.lpDone = true; const w = worldAt(cx0, cy0); qmOpen(cx0, cy0, w.x, w.y); } }, 550); } // press and hold: quick actions
     gesture.touch = e.pointerType === 'touch';
+    if (gesture.type === 'paint' && gesture.touch && boxOn()) { strokeStart(gesture, e.clientX, e.clientY); gesture.type = 'box'; gesture.b0 = gesture.lt; return; } // drag out a box (phone.js)
     if (gesture.type === 'paint' && gesture.touch && !touchDraw) { const g0 = gesture; g0.type = 'pan'; g0.tp = true; g0.hold = setTimeout(() => { if (gesture === g0 && !g0.moved && ptrs.size === 1) { strokeStart(g0, g0.lx, g0.ly); g0.type = 'paint'; applyTool(g0.lt.x, g0.lt.y); touchBuzz(g0.lx, g0.ly); } }, 300); return; } // one finger moves the view; press and hold to draw
     if (gesture.type === 'paint') { strokeStart(gesture, e.clientX, e.clientY); const w = worldAt(e.clientX, e.clientY); gesture.lt = { x: Math.floor(w.x), y: Math.floor(w.y) }; gesture.pending = true; if (e.pointerType === 'mouse') { gesture.pending = false; applyTool(gesture.lt.x, gesture.lt.y); } }
   });
@@ -137,6 +141,7 @@ function initInput() {
     if (Math.hypot(p.x - p.sx, p.y - p.sy) > (gesture.touch ? 10 : 7)) { gesture.moved = true; if (gesture.type === 'tap' && gesture.touch) gesture.type = 'pan'; }
     if (gesture.tp && gesture.type === 'pan' && !gesture.moved) return; // a wobbly tap doesn't shake the view
     if (gesture.type === 'pan') { cam.x -= (e.clientX - gesture.lx) / cam.z; cam.y -= (e.clientY - gesture.ly) / cam.z; gesture.lx = e.clientX; gesture.ly = e.clientY; }
+    else if (gesture.type === 'box') { if (gesture.moved) { const w = worldAt(e.clientX, e.clientY); gesture.lt = { x: Math.floor(w.x), y: Math.floor(w.y) }; } }
     else if (gesture.type === 'paint') {
       if (gesture.pending && gesture.touch && !gesture.moved) return;
       if (gesture.pending) { gesture.pending = false; applyTool(gesture.lt.x, gesture.lt.y); }
@@ -157,10 +162,11 @@ function initInput() {
     if (gesture.type === 'pan' && !gesture.moved && e.button === 2) qmOpen(e.clientX, e.clientY, w.x, w.y);
     else if (gesture.type === 'pan' && !gesture.moved && e.button === 0 && !gesture.lpDone) pickAt(w.x, w.y);
     if (gesture.type === 'tap' && !gesture.moved) tapTool(Math.floor(w.x), Math.floor(w.y));
+    if (gesture.type === 'box') { if (gesture.moved) boxApply(gesture); else applyOne(gesture.b0.x, gesture.b0.y); gesture.type = 'paint'; gesture.pending = false; }
     if (gesture.type === 'paint' && gesture.pending) applyTool(gesture.lt.x, gesture.lt.y);
     if (S.roomsDirty) { S.roomsDirty = false; computeRoomLabels(); colonyTick(); }
     if (gesture.type === 'paint' && (tool === 'dig' || tool === 'room')) { computeDigReach(); if (paintSet && [...paintSet].some(k => S.digs.has(k) && !S.digOK.has(k)) && !S.reachTip) { S.reachTip = 1; toast('Red marks aren\'t connected to a tunnel or the surface yet. Link them up and diggers will reach them.', 'bad'); } }
-    if (gesture.type === 'paint') strokeEnd();
+    if (gesture.type === 'paint') { if (gesture.touch && gesture.moved) roomCheck(); strokeEnd(); }
     paintSet = null; gesture = null;
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);

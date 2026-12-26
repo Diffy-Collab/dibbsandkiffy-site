@@ -81,7 +81,7 @@ function drawZombie(zb, z) {
     for (const [c, w] of [['#2e1a0c', 0.13], ['#80552f', 0.075]]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, z * w); ctx.beginPath(); ctx.moveTo(0, z * 0.6); ctx.quadraticCurveTo(z * 0.3, z * 0.42, sx + z * 0.14, -z * 0.1); ctx.quadraticCurveTo(sx + z * 0.12, -z * 0.5, sx + z * 0.3, -z * 0.8); ctx.stroke(); }
     leaf(sx + z * 0.29, -z * 0.78, -1.15, z * 0.62); leaf(sx + z * 0.13, -z * 0.42, -0.35, z * 0.55); leaf(z * 0.2, z * 0.36, 0.25, z * 0.5);
   } else { // a broad blade of grass, rooted in the ground below
-    const gy = wsy(gtop(zb.x)) - y, top = -z * (1.0 + h * 0.3), bx = -z * 0.1, w = z * 0.11; const gr = ctx.createLinearGradient(-w, 0, w * 3, 0); gr.addColorStop(0, out ? '#8a7a4c' : '#4c8a30'); gr.addColorStop(1, out ? '#c2b280' : '#9ccc58');
+    const gy = zb.y >= gtop(zb.x) ? z * 0.5 : wsy(gtop(zb.x)) - y, /* below ground she holds a sprout on the tunnel floor; the blade used to be stretched down to her from the surface */ top = -z * (1.0 + h * 0.3), bx = -z * 0.1, w = z * 0.11; const gr = ctx.createLinearGradient(-w, 0, w * 3, 0); gr.addColorStop(0, out ? '#8a7a4c' : '#4c8a30'); gr.addColorStop(1, out ? '#c2b280' : '#9ccc58');
     ctx.beginPath(); ctx.moveTo(bx - w, gy); ctx.quadraticCurveTo(sx - z * 0.08, gy * 0.35, sx + z * 0.34, top); ctx.quadraticCurveTo(sx + z * 0.14, gy * 0.35, bx + w * 1.3, gy); ctx.closePath(); ctx.fillStyle = gr; ctx.fill(); ctx.strokeStyle = 'rgba(25,45,12,.65)'; ctx.lineWidth = Math.max(0.6, z * 0.022); ctx.stroke(); }
   // the ant, head up, her jaws locked on
   const dead = { caste: 'worker', id: 3, enemy: false }; ctx.save(); ctx.translate(-z * 0.02, z * 0.08); ctx.rotate(-0.95); antBody(ctx, dead, L, shadeCol(antColor(dead), 0.8), 0.3); ctx.restore();

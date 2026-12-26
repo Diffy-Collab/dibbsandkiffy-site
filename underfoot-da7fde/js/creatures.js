@@ -146,7 +146,7 @@ function nearestAnt(x, y, r, f) {
 }
 function creatureDie(c, killer) {
   if (c.dead) return;
-  c.dead = true; S.stats.kills++;
+  c.dead = true; S.stats.kills++; for (const q of S.squads || []) if (q.flag && q.flag.on === c.id) q.flag.won = 1; // so its squad knows it won, even if the body is already gone
   if (killer && killer.caste) { killer.kills = (killer.kills || 0) + 1; gainXP(killer, 'fight', c.def.hostile ? 3 : 1); if (c.def.hostile && c.maxHp >= 50) antLog(killer, 'Helped defeat a ' + c.def.name.toLowerCase()); }
   if (c.def.hostile) addResearch(c.kind === 'anteater' ? 40 : c.kind === 'rmajor' ? 4 : 1, c.kind === 'anteater');
   if (c.kind === 'anteater') { toast('Your colony defeated the giant anteater!', 'good', undefined, { x: c.x, y: c.y }); S.stats.bosses = (S.stats.bosses || 0) + 1; }

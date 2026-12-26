@@ -410,7 +410,7 @@ function drawOverlays(tx0, tx1, ty0, ty1) {
   ctx.lineWidth = Math.max(1, z * 0.08);
   for (const k of S.digs) { const x = KX(k), y = KY(k); if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue;
     const reach = !S.digOK || S.digOK.has(k);
-    ctx.fillStyle = !reach ? 'rgba(255,80,80,.16)' : (S.busy.get(k) || 0) > S.t ? 'rgba(255,220,60,.45)' : 'rgba(255,230,120,.25)'; ctx.strokeStyle = reach ? 'rgba(255,236,140,.9)' : 'rgba(255,110,110,.95)';
+    ctx.fillStyle = !reach ? 'rgba(255,80,80,.3)' : (S.busy.get(k) || 0) > S.t ? 'rgba(255,220,60,.45)' : 'rgba(255,230,120,.25)'; ctx.strokeStyle = reach ? 'rgba(255,236,140,.9)' : 'rgba(255,110,110,.95)';
     if (!reach) ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.roundRect(wsx(x) + 1.5, wsy(y) + 1.5, z - 3, z - 3, z * 0.3); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); }
   for (const k of S.fills) { const x = KX(k), y = KY(k); if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue;

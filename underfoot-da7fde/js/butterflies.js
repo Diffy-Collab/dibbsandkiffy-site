@@ -27,7 +27,7 @@ AI.caterpillar = c => {
 };
 function pupate(c) {
   const ch = mkCreature('chrysalis', c.x, c.y, { found: c.found, sp: c.sp, t0: S.t, hang: hangSpot(c.x, c.y) });
-  c.dead = true; c.gone = true;
+  c.dead = true; c.gone = true; for (const q of S.squads || []) if (q.flag && q.flag.on === c.id) { q.flag.on = ch.id; q.flag.name = 'chrysalis'; } // a squad hunting it keeps going
   if (c.found && Math.abs(c.x - S.home.x) < 60) toast('A caterpillar has made its chrysalis.', 'fact', 'butterfly', ch);
   unlock('butterfly', 0.5);
 }

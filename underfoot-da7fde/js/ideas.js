@@ -170,7 +170,7 @@ function drawAmbientFx() {
   if (!sky) return;
   ctx.save(); clipToSky();
   // shooting star
-  if (S.star) { const s = S.star, k = (performance.now() - s.t0) / 900; if (k > 1.4) S.star = null; else { const x0 = s.x * CW, y0 = s.y * CHh, x = x0 + Math.cos(s.a) * k * 300, y = y0 + Math.sin(s.a) * k * 300, al = Math.min(1, (1.4 - k) * 2);
+  if (S.star) { const s = S.star, k = (performance.now() - s.t0) / 900; if (!(k > -0.2 && k <= 1.4)) S.star = null; else { const x0 = s.x * CW, y0 = s.y * CHh, x = x0 + Math.cos(s.a) * k * 300, y = y0 + Math.sin(s.a) * k * 300, al = Math.min(1, (1.4 - k) * 2);
     const g = ctx.createLinearGradient(x - Math.cos(s.a) * 90, y - Math.sin(s.a) * 90, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,250,220,${al.toFixed(2)})`);
     ctx.strokeStyle = g; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x - Math.cos(s.a) * 90, y - Math.sin(s.a) * 90); ctx.lineTo(x, y); ctx.stroke(); s.hx = x; s.hy = y; } }
   // dew sparkles on grass in the early morning
@@ -451,7 +451,7 @@ function hoverLabel(tx, ty) {
   if (best && best.caste) { const mood = best.goal && /Fight|Attack|Defend|Chas/.test(best.goal) ? 'fighting' : best.hunger < 22 ? 'hungry' : null;
     return [best.caste === 'queen' ? 'The queen' : esc(antName(best)), (best.caste === 'queen' ? '' : (best.caste === 'soldier' ? 'Soldier' : CASTES[best.caste] ? CASTES[best.caste].name : 'Worker') + ' · ') + esc(best.goal || '') + (mood ? ' · ' + mood : '')]; }
   if (best) { const nm = best.def ? best.def.name : best.kind === 'flower' && FLOWER_NAMES[best.ft] ? FLOWER_NAMES[best.ft] : best.name || best.kind;
-    return [esc(nm), best.def ? (best.def.hostile ? 'Dangerous: soldiers will fight it' : best.def.prey ? 'Prey: hunters can catch it for meat' : '') : best.food ? 'Food: send foragers' : '']; }
+    return [esc(nm), best.def ? (best.def.hostile ? 'Dangerous: soldiers will fight it' : best.def.prey ? 'Prey: send soldiers to hunt it for meat' : '') : best.food ? 'Food: send foragers' : '']; }
   for (const b of S.brood) if (!b.carried && dist(tx, ty, b.x + 0.5, b.y + 0.5) < 0.7) return [(b.royal ? 'Royal ' : '') + b.stage[0].toUpperCase() + b.stage.slice(1), b.stage === 'larva' ? 'Needs meat to grow' : b.stage === 'egg' ? 'Hatches into a larva' : 'Becomes a new ant'];
   const sm = smallThingAt(tx, ty); if (sm) return [esc(sm.custom), 'Tap for details'];
   if (typeof bushPick === 'function') { const bu = bushPick(tx, ty); if (bu) { const m = /<h4>(.*?)<\/h4>/.exec(bushInspectHTML(bu.bush) || ''); if (m) return [m[1], 'Tap for details']; } }
@@ -490,10 +490,10 @@ addEventListener('pointermove', e => { hoverPt = e.pointerType === 'mouse' && e.
 addEventListener('pointerout', e => { if (e.target === cv) hoverPt = null; });
 function previewState(x, y) {
   const k = K(x, y), t = getT(x, y), under = y >= surf(x);
-  if (tool === 'erase') return S.digs.has(k) || S.fills.has(k) || S.chews.has(k) || S.rooms.has(k) || S.hw.has(k) || S.lift.has(k) ? 'del' : 'none';
+  if (tool === 'erase') return S.digs.has(k) || S.fills.has(k) || S.chews.has(k) || S.rooms.has(k) || planAt(k) !== undefined || S.hw.has(k) || S.lift.has(k) ? 'del' : 'none';
   if (tool === 'dig') { if (S.digs.has(k) || S.chews.has(k)) return 'del'; if (under && !seen(x, y)) return 'ok'; if (DIGT[t] && y > -40) return 'ok'; if ((t === T.ROCK || t === T.TROOT) && hasTech('chewer') && under) return 'ok'; return SOLID[t] ? 'no' : 'none'; }
   if (tool === 'fill') { if (S.fills.has(k)) return 'del'; return t === T.AIR || t === T.WATER || t === T.LEAF ? 'ok' : 'none'; }
-  if (tool === 'room') { if (S.rooms.get(k) === roomType) return 'del'; if (!under || t === T.WATER) return 'no'; return t === T.AIR || DIGT[t] ? 'ok' : 'no'; }
+  if (tool === 'room') { if (S.rooms.get(k) === roomType || planAt(k) === roomType) return 'del'; if (!under || t === T.WATER) return 'no'; return t === T.AIR || DIGT[t] ? 'ok' : 'no'; }
   return null;
 }
 function drawBrushPreview() {

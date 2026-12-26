@@ -25,15 +25,15 @@ function planRegions() {
     const set = new Set(tiles), fin = new Set(), fq = [];
     for (const c of tiles) { const x = KX(c), y = KY(c); for (const [dx, dy] of N4) { const nk = K(x + dx, y + dy); if (!fin.has(nk) && S.rooms.get(nk) === r) { fin.add(nk); fq.push(nk); } } }
     while (fq.length && fin.size < 400) { const c = fq.pop(), x = KX(c), y = KY(c); for (const [dx, dy] of N4) { const nk = K(x + dx, y + dy); if (!fin.has(nk) && S.rooms.get(nk) === r) { fin.add(nk); fq.push(nk); } } } // a finished room it extends
-    let undug = 0, n = 0, ent = false, x0 = 1e9, x1 = -1e9, y0 = 1e9, sx = 0; const colH = new Map();
-    for (const c of [...tiles, ...fin]) { const x = KX(c), y = KY(c), air = getT(x, y) === T.AIR; if (set.has(c) && !air) undug++; if (!air) continue; n++; colH.set(x, (colH.get(x) || 0) + 1);
+    let undug = 0, cut = true, n = 0, run = new Map(), ent = false, x0 = 1e9, x1 = -1e9, y0 = 1e9, sx = 0; const colH = new Map();
+    for (const c of [...tiles, ...fin]) { const x = KX(c), y = KY(c), air = getT(x, y) === T.AIR; run.set(x, (run.get(x) || 0) + 1); if (set.has(c) && !air) { undug++; if (!S.digOK || S.digOK.has(c)) cut = false; } if (!air) continue; n++; colH.set(x, (colH.get(x) || 0) + 1);
       for (const [dx, dy] of N4) { const nk = K(x + dx, y + dy); if (!set.has(nk) && !fin.has(nk) && getT(x + dx, y + dy) === T.AIR) ent = true; } }
     for (const c of tiles) { const x = KX(c), y = KY(c); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; sx += x; }
     const h = colH.size ? Math.max(...colH.values()) : 0, id = Math.min(...tiles), [mn, mh] = RREQ[r] || [4, 1];
-    out.push({ r, tiles, set, fin, n, h, undug, ent, id, x0, x1, y0, cx: Math.round(sx / tiles.length), mn, mh, M: clamp(Math.ceil(tiles.length / 3), 2, 10), W: tiles.length * 8 });
+    out.push({ r, tiles, set, fin, n, h, undug, ent, id, x0, x1, y0, cx: Math.round(sx / tiles.length), mn, mh, tot: tiles.length + fin.size, ph: run.size ? Math.max(...run.values()) : 0, cut: undug > 0 && cut, M: clamp(Math.ceil(tiles.length / 3), 2, 10), W: tiles.length * 8 });
   }
   // carry progress over when a region changes shape (its id is its lowest tile)
-  const R = X.rrec, used = new Set();
+  const R = X.rrec ||= {}, used = new Set();
   for (const g of out) { let m = 0, w = 0; for (const id in R) if (g.set.has(+id)) { m += R[id].m || 0; w += R[id].w || 0; used.add(id); } for (const id of used) if (g.set.has(+id)) delete R[id]; R[g.id] = { m: Math.min(m, g.M), w: Math.min(w, g.W) }; }
   for (const id in R) if (!out.some(g => g.id === +id)) delete R[id];
   for (const g of out) { const rec = R[g.id];
@@ -42,14 +42,28 @@ function planRegions() {
   RPLAN = out; RPLAN_T = S.t; return out;
 }
 function planWord(g) {
+  if (g.tot < g.mn) return `Too small: add ${g.mn - g.tot}`; if (g.ph < g.mh) return `Make it ${g.mh} tall`; if (g.st === 'dig' && g.cut) return 'Dig a tunnel to it';
   return g.st === 'dig' ? `Digging out: ${g.undug} tile${g.undug > 1 ? 's' : ''} left` : g.st === 'door' ? 'Needs a way in' : g.st === 'small' ? `Needs ${g.mn - g.n} more tile${g.mn - g.n > 1 ? 's' : ''}` : g.st === 'short' ? `Needs to be ${g.mh} tiles tall`
     : g.st === 'mat' ? `Bringing ${RMATN[g.mat]}: ${g.rec.m}/${g.M}` : `Setting up: ${Math.floor(g.rec.w / g.W * 100)}%`;
 }
+// a planned square and its dig mark belong together: soil without a mark gets one, rock drops out of the plan
+function planHeal() { const X = S.x50; let ch = false; for (const ks in X.rplan) { const k = +ks, x = KX(k), y = KY(k), t = getT(x, y); if (t === T.AIR || t === T.WATER || S.digs.has(k) || S.fills.has(k)) continue;
+    if (DIGT[t] || !seen(x, y)) { if (X.bpQ && X.bpQ.includes(k)) continue; S.digs.add(k); } else planDel(k); ch = true; } if (ch) computeDigReach(); }
+// Marked soil left hanging in open air: ants need something to hold on to, so they can't walk out to it. After a few seconds it crumbles by itself.
+let FLOATS = new Map(), FLOAT_S = null;
+function crumbleTick() { if (FLOAT_S !== S) { FLOAT_S = S; FLOATS.clear(); } if (!S.digs.size) { FLOATS.clear(); return; } const held = new Set(), loose = new Set();
+  for (const k0 of S.digs) { const x0 = KX(k0), y0 = KY(k0); if (held.has(k0) || loose.has(k0) || !DIGT[getT(x0, y0)] || !seen(x0, y0)) continue; const c = new Set([k0]), q = [k0]; let hold = false;
+    while (q.length && !hold) { const k = q.pop(), x = KX(k), y = KY(k); for (const [dx, dy] of N8) { const nk = K(x + dx, y + dy); if (c.has(nk) || !SOLID[getT(x + dx, y + dy)]) continue; if (held.has(nk) || c.size > 48) { hold = true; break; } c.add(nk); q.push(nk); } }
+    for (const k of c) (hold ? held : loose).add(k); }
+  for (const k of FLOATS.keys()) if (!loose.has(k) || !S.digs.has(k)) FLOATS.delete(k);
+  let n = 0; for (const k of loose) { if (!S.digs.has(k)) continue; if (!FLOATS.has(k)) { FLOATS.set(k, S.t); continue; } if (S.t - FLOATS.get(k) < 6 || (S.busy.get(k) || 0) > S.t || n >= 3) continue;
+    const x = KX(k), y = KY(k); n++; emitCrumbs(x, y, 9, crumbCol(x, y)); setT(x, y, T.AIR); S.digs.delete(k); S.stats.dug++; FLOATS.delete(k); } if (n) computeDigReach(); }
 // once a second: count the ants working in each plan, and finish rooms that are done
 X50.ticks.push(() => {
   if (S.roomsDirty) { S.roomsDirty = false; computeRoomLabels(); } // a room that just grew is one room at once, not only after the next tap on the map
+  crumbleTick();
   if (!S.x50 || !S.x50.rplan) return;
-  planRegions();
+  planHeal(); planRegions();
   for (const g of RPLAN) { g.enr = 0; g.crew = 0; }
   for (const a of S.ants) { if (a.setupFor === undefined || a.setupFor === null) continue; const g = RPLAN.find(p => p.id === a.setupFor); if (!g) { a.setupFor = null; continue; } if (a.carry) g.enr++; if (a.setupWork > S.t && g.set.has(K(a.x, a.y))) g.crew++; }
   for (const g of RPLAN) if (g.st === 'work' && g.crew) {
@@ -105,7 +119,7 @@ X50.draws.push((tx0, tx1, ty0, ty1) => {
     // delivered materials stacked on the floor
     if ((g.st === 'mat' || g.st === 'work') && g.rec.m > 0 && z >= 8) { let fy = -1e9; for (const c of g.tiles) if (KX(c) === g.cx && KY(c) > fy && getT(KX(c), KY(c)) === T.AIR) fy = KY(c); if (fy > -1e9) { const n = g.st === 'work' ? Math.ceil(g.rec.m * (1 - g.rec.w / g.W)) : g.rec.m; for (let i = 0; i < n; i++) drawItem(g.mat, wsx(g.cx + 0.2 + (i % 4) * 0.18), wsy(fy + 0.86 - Math.floor(i / 4) * 0.16), z * 0.09); } }
     // the plaque
-    if (z >= 12) { const cx = wsx(g.cx + 0.5), y = wsy(g.y0 - 0.15), fs = Math.round(clamp(z * 0.55, 10, 15)), name = ROOMS[g.r].name, word = planWord(g), bad = g.st === 'door' || g.st === 'small' || g.st === 'short';
+    if (z >= 12) { const cx = wsx(g.cx + 0.5), y = wsy(g.y0 - 0.15), fs = Math.round(clamp(z * 0.55, 10, 15)), name = ROOMS[g.r].name, word = planWord(g), bad = g.tot < g.mn || g.ph < g.mh || g.cut || g.st === 'door' || g.st === 'small' || g.st === 'short';
       ctx.save(); ctx.font = '600 ' + fs + 'px Gluten, Nunito, sans-serif'; ctx.textAlign = 'center'; const m = ctx.measureText(name), asc = m.actualBoundingBoxAscent || fs * 0.72;
       ctx.font = '700 10px Nunito, sans-serif'; const ww = ctx.measureText(word).width; ctx.font = '600 ' + fs + 'px Gluten, Nunito, sans-serif';
       const bw = clamp(z * 2.4, 34, 70), w = Math.max(m.width, ww, bw) + fs * 1.3, top = y - asc - fs * 0.3, bot = y + 24, h = bot - top, x0 = cx - w / 2;

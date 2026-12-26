@@ -160,8 +160,29 @@ function updateHud(force) { if (typeof alertBadge === 'function') alertBadge();
 let lastInput = -1e9;
 addEventListener('pointerdown', () => { lastInput = performance.now(); }, true);
 addEventListener('keydown', () => { lastInput = performance.now(); }, true);
+// Messages take turns, so there's time to read them. Answers to a tap and warnings show at once. Other news waits for a gap; if it waits too long it only goes in the Log.
+const TOASTQ = []; let toastCalm = -1e9; const TOASTED = new Map();
 function toast(msg, kind = '', factId, at) {
-  if (!S || S.demo) return;
+  if (!S || S.demo) return; const now = performance.now();
+  if (kind === 'bad' || !kind || now - lastInput < 600) { if (kind === 'bad' && now - (TOASTED.get(msg) || -1e9) < 20000) return; TOASTED.set(msg, now); toastShow(msg, kind, factId, at); return; }
+  if (now - (TOASTED.get(msg) || -1e9) < 90000 || TOASTQ.some(q => q.a[0] === msg)) return;
+  if (!TOASTQ.length && now - toastCalm > 9000 && !$('toasts').children.length) { toastCalm = now; TOASTED.set(msg, now); toastShow(msg, kind, factId, at); return; }
+  TOASTQ.push({ a: [msg, kind, factId, at], t: now, s: S }); if (TOASTQ.length > 3) toastLog(TOASTQ.shift());
+}
+const toastMine = () => !(typeof shGuest === 'function' && shGuest()); // in a shared colony the host keeps the Log
+function toastLog(q) { if (q.s !== S || !q.a[1] || !toastMine()) return; const at = q.a[3]; logAlert(q.a[0], q.a[1], toastWhere(at), q.a[2]); }
+function toastWhere(at) { return typeof at === 'string' ? at : at ? { x: Math.round(at.px ?? at.x), y: Math.round(at.py ?? at.y), id: typeof at === 'object' && at.id !== undefined ? at.id : undefined } : null; }
+setInterval(() => { const now = performance.now(); if (TOASTED.size > 80) for (const [m, t] of TOASTED) if (now - t > 90000) TOASTED.delete(m);
+  while (TOASTQ.length && (TOASTQ[0].s !== S || now - TOASTQ[0].t > 45000)) toastLog(TOASTQ.shift());
+  if (!TOASTQ.length || now - toastCalm < 9000 || !$('modal').classList.contains('hidden') || [...$('toasts').children].some(e => !e.classList.contains('pin'))) return;
+  const q = TOASTQ.shift(); toastCalm = now; TOASTED.set(q.a[0], now); toastShow(...q.a); }, 500);
+// how long a message stays: long enough to read. Press and hold one to keep it; tap it to put it away.
+function toastLife(el, ms) { let end = 0, left = ms, tm = 0, hold = 0; const run = () => { clearTimeout(tm); if (el.classList.contains('pin')) return; end = performance.now() + left; tm = setTimeout(() => el.remove(), left); };
+  const lift = () => { clearTimeout(hold); if (el.isConnected) run(); }; run();
+  el.addEventListener('pointerdown', () => { if (!el.classList.contains('pin')) { clearTimeout(tm); left = Math.max(1500, end - performance.now()); } el._kept = false; hold = setTimeout(() => { if (el.classList.contains('pin')) return; el._kept = true; el.classList.add('pin'); if (!el.classList.contains('go')) { const s = document.createElement('small'); s.textContent = ' Tap to close'; el.append(s); } try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { } }, 450); });
+  el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift); el.addEventListener('pointerleave', lift); el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('click', e => { if (el._kept) { el._kept = false; e.stopImmediatePropagation(); return; } if (!el.classList.contains('go')) el.remove(); }, true); }
+function toastShow(msg, kind = '', factId, at) {
   const el = document.createElement('div');
   el.className = 'toast t-' + kind; el.textContent = msg;
   const ent = at && typeof at === 'object' && at.id !== undefined ? at : null;
@@ -172,10 +193,10 @@ function toast(msg, kind = '', factId, at) {
     el.onclick = () => { el.remove(); goAlert({ at: where, fact: factId }); };
   }
   // the player's own taps get instant replies; those are not news, so they stay out of the log
-  if (kind && (where || factId || performance.now() - lastInput > 400)) logAlert(msg, kind, where, factId);
+  if (kind && toastMine() && (where || factId || performance.now() - lastInput > 400)) logAlert(msg, kind, where, factId);
   const box = $('toasts'); box.prepend(el);
-  while (box.children.length > 3) box.lastChild.remove();
-  setTimeout(() => el.remove(), where || factId ? 7000 : kind === 'fact' ? 6000 : 5000);
+  while (box.children.length > 3) { const o = [...box.children].reverse().find(c => !c.classList.contains('pin') && c !== el); if (!o) break; o.remove(); }
+  toastLife(el, clamp(3000 + msg.length * 65, 5500, 11000) + (kind === 'bad' ? 1500 : 0));
 }
 function logAlert(msg, kind, at, fact) {
   S.log ||= [];
@@ -225,6 +246,7 @@ function alertsScreen(f) {
 let inspLast = '', inspHold = false;
 addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#inspect')) inspHold = true; }, true);
 addEventListener('pointerup', () => { setTimeout(() => { inspHold = false; }, 60); }, true);
+function huntIt(id) { const c = S.ents.find(e => e.id === id); if (c && !c.dead) plantFlag(c.x, c.y, c); inspect(null); }
 function inspect(o, refresh) {
   const box = $('inspect');
   if (!o || o.dead) { box.classList.add('hidden'); S.sel = null; return; }
@@ -263,7 +285,8 @@ function inspect(o, refresh) {
     if (o.stage === 'larva') h += `Hunger${bar(o.hunger, '#ffc53d', o.hunger, 100)}<div>Meals of protein: ${o.fed}</div>`;
     h += `<button class="link" onclick="openPedia('${o.stage === 'egg' ? 'egg' : o.stage}')">Learn more</button>`;
   } else if (o.tile !== undefined) {
-    h += `<h4>${o.room ? ROOMS[o.room].name : TNAME[o.tile]}</h4>`;
+    if (o.plan) { planRegions(); const g = RPLAN.find(p => p.set.has(K(o.x, o.y))); if (g) h += `<h4>${ROOMS[o.plan].name} plan</h4><div><b>${planWord(g)}</b></div><div>${g.tot} square${g.tot === 1 ? '' : 's'}. Needs ${g.mn}${g.mh > 1 ? `, at least ${g.mh} tall` : ''}.</div>${typeof shIsB === 'function' && !shIsB() ? '' : `<button class="btn ghost" style="margin-top:8px;min-height:44px" onclick="planRemove(${K(o.x, o.y)})">Remove this plan</button>`}`; }
+    else h += `<h4>${o.room ? ROOMS[o.room].name : TNAME[o.tile]}</h4>`;
     if (o.room) h += `<div>${ROOMS[o.room].tip}</div>`; if (o.room && typeof roomExtra === 'function') h += roomExtra(o);
     const it = S.items.get(K(o.x, o.y)); if (it && Object.values(it).some(n => n > 0)) h += '<div style="margin-top:4px">Stored here: ' + itemList(it) + '</div>';
     if (o.room && ROOMS[o.room].holds) { const tot = {}, tiles = roomTiles(o.x, o.y, o.room); let nT = tiles.length; for (const k of tiles) { const i2 = S.items.get(k); if (i2) for (const c in i2) tot[c] = (tot[c] || 0) + i2[c]; } if (nT > 1 && Object.keys(tot).length) h += '<div>Whole room: ' + itemList(tot) + '</div>'; const used = Object.values(tot).reduce((a, b) => a + b, 0), cap = ROOMS[o.room].cap * nT; if (cap) { const p = Math.round(100 * used / cap); h += `<div style="margin-top:4px"><b>${p}% full</b> (${used} of ${cap})${o.room === 'midden' ? (p >= 80 ? '. Nearly full: paint more Midden next to it.' : '. Each square holds ' + ROOMS.midden.cap + ' bits of trash.') : p >= 90 ? '. Full: make it bigger.' : ''}</div><div class="bar"><i style="width:${Math.min(100, p)}%;background:${p >= 90 ? '#ff5b5b' : p >= 70 ? '#ffb547' : '#7fd36a'}"></i></div>`; } }
@@ -275,6 +298,7 @@ function inspect(o, refresh) {
       if (st) h += `<div><b>${({ alive: st.doom ? 'Roots badly chewed: it will be sick next spring' : 'Healthy', sick: 'Sick from chewed roots', snag: 'Dead, still standing', falling: 'Falling!' })[st.stage] || ''}</b>${st.cut && st.cut.length ? ' · ' + st.cut.length + ' of ' + tr.roots.length + ' roots cut' : ''}</div>`; }
     if (o.tile === T.CLAY) h += `<button class="link" onclick="openPedia('clay')">Learn more</button>`;
   }
+  if (o.def && !o.dead && flagWorthy(o) && uiOK('flag')) h += `<button class="btn ghost" style="margin-top:8px;min-height:44px" onclick="huntIt(${o.id})">${o.def.hostile ? 'Send soldiers to attack' : 'Send soldiers to hunt'}</button>`;
   // a live refresh must not rebuild the panel under the player's finger or mouse (that swallowed clicks on its buttons)
   if (refresh && (inspHold || box.matches(':hover'))) { if (inspLast !== h) { const bars = box.querySelectorAll('.bar i'), nb = h.match(/width:[\d.]+%/g) || []; bars.forEach((b, i) => { if (nb[i]) b.style.width = nb[i].slice(6); }); } return; }
   if (refresh && inspLast === h) return;
@@ -292,14 +316,17 @@ function pickAt(tx, ty) {
   const x = Math.floor(tx), y = Math.floor(ty);
   if (!best && typeof bushPick === 'function') best = bushPick(tx, ty);
   if (!best && typeof smallThingAt === 'function') best = smallThingAt(tx, ty);
-  if (!best && seen(x, y)) best = { tile: getT(x, y), x, y, room: S.rooms.get(K(x, y)) };
+  if (!best && (seen(x, y) || planAt(K(x, y)) !== undefined)) best = { tile: getT(x, y), x, y, room: S.rooms.get(K(x, y)), plan: planAt(K(x, y)) };
   inspect(best);
 }
 
 // ---------- modal screens ----------
 function modal(html, opts = {}) {
   const m = $('modal'); const wasOpen = !m.classList.contains('hidden') && m.innerHTML;
+  // a menu that redraws itself after a choice stays where you had scrolled to
+  const key = c => c ? c.className + '|' + ((c.querySelector('.sub') || {}).textContent || '') + '|' + ((c.querySelector('h2') || {}).textContent || '') : '', c0 = wasOpen ? m.querySelector('.card') : null, k0 = key(c0), y0 = c0 ? c0.scrollTop : 0, h0 = c0 ? c0.scrollHeight : 0;
   m.innerHTML = html; m.classList.remove('hidden'); m.classList.toggle('clear', !!opts.clear);
+  const c1 = m.querySelector('.card'); if (y0 > 0 && c1 && key(c1) === k0 && Math.abs(c1.scrollHeight - h0) < h0 * 0.35) { c1.scrollTop = y0; queueMicrotask(() => { if (c1.isConnected) c1.scrollTop = y0; }); } // again once other files have added their parts
   m.onclick = e => { if (e.target === m && opts.dismiss) closeModal(); };
   if (S && !S.demo && opts.pause !== false) { if (!wasOpen) S.wasPaused = S.paused; S.paused = true; }
 }
@@ -374,7 +401,7 @@ function challengeScreen() {
 function helpScreen() {
   modal(`<div class="card"><button class="close" onclick="${S && !S.demo ? 'closeModal()' : 'titleScreen()'}" aria-label="Close">×</button><div class="sub">How to play</div><h2>You are the colony</h2>
   <p>Ants decide for themselves who goes where. You guide them: mark where to dig, paint rooms, set jobs and rally soldiers.</p>
-  <h3>Moving around</h3><p><b>Phone or tablet:</b> drag with one finger to move, pinch to zoom. With a tool picked, tap marks one square; press and hold, then drag, to mark a line. Turn on <b>Draw</b> to mark with every drag.<br><b>Computer:</b> drag with the right mouse button or use WASD or the arrow keys (hold Shift to go fast); scroll to zoom. Space pauses.</p><p><b>Quick actions:</b> right-click anywhere (or press and hold in Look mode on a touch screen) for a menu of what you can do right there: dig, wall, make a room, build, rally soldiers, and more.</p>
+  <h3>Moving around</h3><p><b>Phone or tablet:</b> drag with one finger to move, pinch to zoom. With a tool picked, tap marks one square. Turn on <b>Box</b> to drag out a whole block, <b>Draw</b> to mark every square you touch, or <b>Erase</b> to take marks away. Two fingers always move the view.<br><b>Computer:</b> drag with the right mouse button or use WASD or the arrow keys (hold Shift to go fast); scroll to zoom. Space pauses.</p><p><b>Quick actions:</b> right-click anywhere (or press and hold in Look mode on a touch screen) for a menu of what you can do right there: dig, wall, make a room, build, rally soldiers, and more.</p>
   <h3>Tools</h3><p><b>Dig</b> marks soil for diggers; tap or drag over a marked square to unmark it (works for Wall and Rooms too). <b>Wall</b> fills open space with packed soil, above or below ground: seal off tunnels you don't need, slow floods, block raiders, and brace soaked ceilings so they don't cave in. <b>Rooms</b> paints chambers; paint into solid soil and it gets dug out. <b>Rally</b> sends soldiers to a spot. <b>Build</b> places gates, barricades, chimneys, bridges and more, plus decorations under Decor. <b>Erase</b> removes marks and rooms. <b>Brush</b> switches between 1, 2 and 3 tile brushes.</p>
   <h3>The bottom bar</h3><p>Tools sit on the left of the bar and screens on the right. On smaller screens, whatever doesn't fit folds into <b>More</b>. In a "Grow as you go" sandbox, new tools and screens appear as your colony grows, and the panel at the top left shows what your colony needs to reach its next tier. <b>Colony</b> shows stores and lets you customize your banner, ant looks and queen traits. <b>Jobs</b> sets how many workers forage, dig, nurse and haul, and how many soldiers and other castes to raise. <b>Discover</b> spends research on new abilities. <b>Records</b> shows your tier, milestones, graphs and famous ants. <b>Trails</b> switches map views: trails, traffic, wet soil, danger and room use.</p>
   <h3>Growing up</h3><p>Your colony climbs 10 tiers, from Founding to Supercolony. Each tier unlocks new rooms, buildings, discoveries and decorations. Milestones along the way give research.</p>
