@@ -168,9 +168,9 @@ const PREY_OF = {
 };
 const MEAL_DAYS = { frog: 0.5, spider: 0.6, centipede: 0.6, jumper: 0.4, antlion: 0.5 };
 function predatorHunt(c) {
-  const list = PREY_OF[c.kind]; if (!list || (c.full || 0) > S.t) return false;
+  const list = PREY_OF[c.kind]; if (!list || denOne(c) || (c.full || 0) > S.t) return false;
   const reach = c.kind === 'frog' ? c.def.sight : c.kind === 'antlion' ? 1.6 : 0.9 + 0.5 * csz(c), sight = c.kind === 'antlion' ? 1.8 : c.kind === 'frog' ? c.def.sight : (c.def.sight || 6);
-  const prey = nearestCreature(c.px, c.py, sight, o => o !== c && list.includes(o.kind) && (o.kind !== 'worm' || o.exposed) && (o.full || 0) <= S.t + 999);
+  const prey = nearestCreature(c.px, c.py, sight, o => o !== c && list.includes(o.kind) && !denOne(o) && (o.kind !== 'worm' || o.exposed) && (o.full || 0) <= S.t + 999);
   if (!prey) return false;
   if (dist(c.px, c.py, prey.px, prey.py) <= reach) {
     if (c.kind === 'frog') S.fx.push({ tongue: true, x: c.px, y: c.py, x2: prey.px, y2: prey.py, t: 0.35 });
@@ -194,9 +194,10 @@ for (const k of Object.keys(PREY_OF)) {
 }
 
 // wolf spiders hunt alone: when two end up close together, a spare one that's off-screen moves on (is removed)
+const denOne = e => e.lair !== undefined || e.lairRaid !== undefined || !!e.called; // den bosses, their guards and called bosses are never thinned out or eaten by other animals
 function thinSpiders() {
   if (S.mode === 'challenge') return;
-  const sp = S.ents.filter(e => e.kind === 'spider' && !e.dead), half = CW / 2 / cam.z + 4;
+  const sp = S.ents.filter(e => e.kind === 'spider' && !e.dead && !denOne(e)), half = CW / 2 / cam.z + 4;
   for (const a of sp) { if (a.dead) continue;
     for (const b of sp) { if (b === a || b.dead || Math.abs(a.x - b.x) > 30 || Math.abs(a.y - b.y) > 12) continue;
       const off = Math.abs(b.x - cam.x) > half || Math.abs(b.y - cam.y) > CHh / 2 / cam.z + 4;

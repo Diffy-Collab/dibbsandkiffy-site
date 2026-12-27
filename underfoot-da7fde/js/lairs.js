@@ -24,6 +24,9 @@ let shutT = -1e9; const denBefore = l => LAIR[l.i - 1] ? LAIR[l.i - 1].name.toLo
 function rockShut(k, x, y) { const den = lairRock().has(k), mz = !den && mzRock().has(k); if (!den && !mz) return false; if (performance.now() - shutT < 5000) return true; shutT = performance.now(); // one message per stroke
   const l = den && lairList().find(l => !l.open && l.shell.includes(k)); toast(l ? `This rock seals the ${LAIR[l.i].name.toLowerCase()}, and nothing can chew it. Beat the ${denBefore(l)} first and it will crack open.` : 'This stone is too hard to chew. Look for the crack that leads in.', 'bad', undefined, { x, y }); return true; }
 function lairRock() { if (lairRockSet) return lairRockSet; lairRockSet = new Set(); for (const l of (S.x50 && S.x50.lairs) || []) if (!l.open) for (const k of l.shell) lairRockSet.add(k); return lairRockSet; }
+function lairFill(l) { const i = l.i, D = LAIR[i], floor = l.keys.filter(k => getT(KX(k), KY(k)) === T.AIR && SOLID[getT(KX(k), KY(k) + 1)]), pick = () => floor[Math.floor(R() * floor.length)]; if (!floor.length) return false; l.ids = [];
+  for (const g of D.guards) { const k = pick(), c = mkCreature(g, KX(k), KY(k), {}); c.lair = i; c.home = { x: KX(k), y: KY(k) }; c.stuck = 1e12; l.ids.push(c.id); }
+  const [kind, name, hpM, atkM, big] = D.boss, k = floor.sort((p, q) => Math.abs(KX(p) - l.cx) - Math.abs(KX(q) - l.cx))[0], c = mkCreature(kind, KX(k), KY(k), {}); c.lair = i; c.lairBoss = 1; c.bossName = name; c.bossHp = hpM; c.bossAtk = atkM; c.big = big; c.hp = c.maxHp = c.hp * hpM; c.home = { x: KX(k), y: KY(k) }; c.stuck = 1e12; lairBossDef(c); l.boss = c.id; return true; }
 function lairPlace(i) {
   const D = LAIR[i], H = S.home.x, side = R() < 0.5 ? -1 : 1;
   for (let tries = 0; tries < 300; tries++) { const sd = tries % 2 ? side : -side, cx = H + sd * (60 + Math.floor(R() * 190)), cy = surf(cx) + D.depth[0] + Math.floor(R() * (D.depth[1] - D.depth[0]));
@@ -34,10 +37,8 @@ function lairPlace(i) {
     let ok = true; for (const k of [...air, ...shell]) { const x = KX(k), y = KY(k), t = getT(x, y); if (!SOLID[t] || t === T.TROOT || t === T.RWOOD || seen(x, y) || W.mods.has(k) || y >= BEDY - 4) { ok = false; break; } }
     if (!ok) continue; if (lairList().some(l => Math.abs(l.cx - cx) < 40 && Math.abs(l.cy - cy) < 30)) continue; if (S.x50.mz && S.x50.mz.some(m => Math.abs(m.x - cx) < 30 && Math.abs(m.y - cy) < 20)) continue;
     for (const k of air) setT(KX(k), KY(k), T.AIR); for (const k of shell) setT(KX(k), KY(k), T.ROCK);
-    const floor = [...air].filter(k => SOLID[getT(KX(k), KY(k) + 1)]), pick = () => floor[Math.floor(R() * floor.length)];
     const l = { i, cx, cy, keys: [...air], shell: [...shell], open: i === 0, found: false, awake: false, cleared: false, ids: [], boss: null, nextRaid: 0, x0: Math.min(...[...air].map(KX)), x1: Math.max(...[...air].map(KX)), y0: Math.min(...[...air].map(KY)), y1: Math.max(...[...air].map(KY)) };
-    for (const g of D.guards) { const k = pick(), c = mkCreature(g, KX(k), KY(k), {}); c.lair = i; c.home = { x: KX(k), y: KY(k) }; c.stuck = 1e12; l.ids.push(c.id); }
-    { const [kind, name, hpM, atkM, big] = D.boss, k = floor.sort((p, q) => Math.abs(KX(p) - cx) - Math.abs(KX(q) - cx))[0], c = mkCreature(kind, KX(k), KY(k), {}); c.lair = i; c.lairBoss = 1; c.bossName = name; c.bossHp = hpM; c.bossAtk = atkM; c.big = big; c.hp = c.maxHp = c.hp * hpM; c.home = { x: KX(k), y: KY(k) }; c.stuck = 1e12; lairBossDef(c); l.boss = c.id; }
+    lairFill(l);
     lairList().push(l); lairRockSet = null; return l; }
   return null;
 }
@@ -65,6 +66,8 @@ function lairRaid(l) { const D = LAIR[l.i]; let best = null; for (const a of S.a
   toast(`Hunters from the ${D.name.toLowerCase()} have come up into your deepest tunnels!`, 'bad', undefined, { x: best.x, y: best.y }); }
 X50.ticks.push(() => { if (!S.home || S.demo || S.mode === 'challenge') return; const L = lairList();
   if (workers().length >= 15 && L.length < LAIR.length) { const X = x50(); if (!X.lairTry || S.t >= X.lairTry) { X.lairTry = S.t + DAY; lairPlace(L.length); } }
+  // older versions could empty the spider den by mistake before anyone had even found it. Put the spiders back, unless the next den is already done with
+  { const l = L[0]; if (l && l.i === 0 && !l.checked) { l.checked = 1; const n = L[1]; if (l.cleared && !l.found && !(n && (n.found || n.cleared)) && !(S.x50.call && S.x50.call.id === 'b0') && lairFill(l)) { l.cleared = l.awake = false; if (n && n.shell) { n.open = false; n.cracked = 0; for (const k of n.shell) if (getT(KX(k), KY(k)) === T.DIRT) setT(KX(k), KY(k), T.ROCK); } lairRockSet = null; } } }
   lairUnlock();
   const rock = lairRock(); if (S.chews) for (const k of [...S.chews]) if (rock.has(k)) { rockShut(k, KX(k), KY(k)); S.chews.delete(k); }
   for (const c of S.ents) if (c.lairBoss) lairBossDef(c);

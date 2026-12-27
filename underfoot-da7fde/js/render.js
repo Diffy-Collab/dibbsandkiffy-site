@@ -1354,8 +1354,10 @@ function cachedLayer(i, key, paint, sx = cam.z, sy = cam.z, soft = 0) {
   if (!c.cv || c.cv.width !== W2 || c.cv.height !== H2) { c.cv = document.createElement('canvas'); c.cv.width = W2; c.cv.height = H2; c.g = c.cv.getContext('2d'); c.key = ''; }
   const far = c.key === key && (Math.abs(cam.x - c.ax) * sx > M * 0.85 || Math.abs(cam.y - c.ay) * sy > MY * 0.85);
   // mid-zoom, stretch the picture we already have instead of repainting the whole layer every frame; repaint once the zoom settles
-  if (c.key !== key && c.z && c.z !== cam.z && performance.now() - (window.zoomT || 0) < 300 && c.cv) {
-    const k = cam.z / c.z, dx = -(cam.x - c.ax) * sx, dy = -(cam.y - c.ay) * sy;
+  // (zooming out shrinks it, so it's only used while it still reaches every edge of the screen; otherwise its border showed as a box in the sky)
+  const zk = c.z ? cam.z / c.z : 1, zx = -(cam.x - c.ax) * sx, zy = -(cam.y - c.ay) * sy, covers = CW / 2 + zx - (CW / 2 + M) * zk <= 0 && CW / 2 + zx + (CW / 2 + M) * zk >= CW && CHh / 2 + zy - (CHh / 2 + MY) * zk <= CHh * 0.02 && CHh / 2 + zy + (CHh / 2 + MY) * zk >= CHh;
+  if (c.key !== key && c.z && c.z !== cam.z && covers && performance.now() - (window.zoomT || 0) < 300 && c.cv) {
+    const k = zk, dx = zx, dy = zy;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.translate(CW / 2 * DPR, CHh / 2 * DPR); ctx.scale(k, k); ctx.translate(-CW / 2 * DPR, -CHh / 2 * DPR);
     ctx.imageSmoothingQuality = 'low'; ctx.drawImage(c.cv, (dx / k - M) * DPR, (dy / k - MY) * DPR, W2 / D * DPR, H2 / D * DPR); ctx.restore(); return;
   }
