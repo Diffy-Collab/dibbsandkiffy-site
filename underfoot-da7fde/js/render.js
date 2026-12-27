@@ -287,6 +287,7 @@ function draw() {
   if (Q0) drawSkyBack(Q0, tx0, tx1, ty0, ty1);
   ctx.imageSmoothingQuality = 'low'; // ground pictures are already close to screen size
   for (const [cx, cy] of list) { const c = getChunk(cx, cy); if (c.cvB) ctx.drawImage(c.cvB, wsx(cx * CH), wsy(cy * CH), CH * z + 0.5, CH * z + 0.5); }
+  drawBigBack(tx0, tx1, ty0, ty1); // big finds lie behind the soil (bigfinds.js)
   drawWater(tx0, tx1, ty0, ty1);
   drawSnowGround(tx0, tx1);
   for (const [cx, cy] of list) { const c = getChunk(cx, cy); if (c.cv) ctx.drawImage(c.cv, wsx(cx * CH), wsy(cy * CH), CH * z + 0.5, CH * z + 0.5); }

@@ -209,16 +209,20 @@ const DECOR = {
   mushroom: ['Toadstools', 0], cairn: ['Pebble cairn', 0], moss: ['Moss cushion', 1], shell: ['Snail shell', 1], acorn: ['Acorn cap', 2], feather: ['Feather', 2],
   crystal: ['Quartz crystal', 3], bones: ['Beetle trophy', 4], lantern: ['Glow-worm lantern', 5], statue: ['Ant statue', 6], fountain: ['Dew fountain', 7], throne: ['Petal throne', 8],
 };
+let decSz = 2; // squares wide and tall for the next one
+const DEC_SIZES = [[1, 'Small'], [2, 'Medium'], [4, 'Large'], [6, 'Huge']];
+function setDecSz(n) { decSz = n; document.querySelectorAll('.dsz button').forEach(b => b.classList.toggle('sel', +b.dataset.z === n)); }
 const decorOK = k => tierOf() >= DECOR[k][1];
-function decorPickHTML() { const lk = Object.entries(DECOR).filter(([k]) => !decorOK(k)); return Object.entries(DECOR).filter(([k]) => decorOK(k)).map(([k, [n]]) => `<button class="pcard" data-d="${k}">${artImg('d:' + k)}<span>${n}</span></button>`).join('') + (lk.length ? `<div class="lockline">🔒 ${lk.length} more decorations unlock as your colony grows. Next: ${lk[0][1][0]} at ${TIERS[lk[0][1][1]].n}.</div>` : '') + '<div class="tip">Decorations are just for looks. Tap open ground in the nest or outside to place one; use Remove under Buildings to take it away.</div>'; }
+function decorPickHTML() { const lk = Object.entries(DECOR).filter(([k]) => !decorOK(k)); return `<div class="dsz">${DEC_SIZES.map(([n, t]) => `<button data-z="${n}" class="${n === decSz ? 'sel' : ''}" onclick="setDecSz(${n})">${t}</button>`).join('')}</div>` + Object.entries(DECOR).filter(([k]) => decorOK(k)).map(([k, [n]]) => `<button class="pcard" data-d="${k}">${artImg('d:' + k)}<span>${n}</span></button>`).join('') + (lk.length ? `<div class="lockline">🔒 ${lk.length} more decorations unlock as your colony grows. Next: ${lk[0][1][0]} at ${TIERS[lk[0][1][1]].n}.</div>` : '') + '<div class="tip">Decorations are just for looks. Tap open ground in the nest or outside to place one; use Remove under Buildings to take it away.</div>'; }
 function placeDecor(x, y, k) {
   if (!decorOK(k)) return;
   const t = getT(x, y);
   if (t !== T.AIR) { toast('Pick an open spot.'); return; }
   let yy = y; while (yy < y + 30 && !solid(x, yy + 1)) yy++;
-  if (S.decor.some(d => d.x === x && d.y === yy)) return;
+  if (S.decor.some(d => d.x === x && d.y === yy)) return; const m = decSz;
+  if (m > 1 && !bigFits(x, yy, m, m)) { toast(`This size needs open space ${m} wide and ${m} tall, with a floor under it.`); return; }
   if (S.decor.length >= 60) { toast('That\'s a lot of decorations already!'); return; }
-  S.decor.push({ x, y: yy, k }); addFx(x, yy, '✿', '#fff');
+  S.decor.push(m > 1 ? { x, y: yy, k, s: m } : { x, y: yy, k }); addFx(x, yy, '✿', '#fff');
 }
 function drawDecorItems(tx0, tx1, ty0, ty1) {
   const z = cam.z;

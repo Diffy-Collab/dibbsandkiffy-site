@@ -18,7 +18,7 @@ KB_DEF.push(['flip', 'Flip a building before placing it', 'x']); KB.def.flip = '
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'x' && S && !S.demo && tool === 'build' && canFlip(buildType) && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) flipToggle(); });
 // a see-through picture of the thing itself, facing the way it will go
 (() => { const dp = window.drawBuildPreview; window.drawBuildPreview = function () { dp.apply(this, arguments); if (!canFlip(buildType)) return; const z = cam.z, w = worldAt(hoverPt.x, hoverPt.y), x = Math.floor(w.x); let y = Math.floor(w.y); const cx = wsx(x + 0.5); ctx.save(); ctx.globalAlpha = 0.65; const mir = () => { if (flipOn) { ctx.translate(2 * cx, 0); ctx.scale(-1, 1); } };
-  try { if (buildType.startsWith('decor:')) { if (getT(x, y) === T.AIR) { let n = 0; while (n++ < 30 && !solid(x, y + 1)) y++; mir(); decorPiece(buildType.slice(6), cx, wsy(y + 1), z, S.t); } }
+  try { if (buildType.startsWith('decor:')) { if (getT(x, y) === T.AIR) { let n = 0; while (n++ < 30 && !solid(x, y + 1)) y++; mir(); decorPiece(buildType.slice(6), cx, wsy(y + 1), z * decSz, S.t); } }
     else if (buildType === 'hotel') { ctx.translate(cx, wsy(gtop(x))); if (flipOn) ctx.scale(-1, 1); HOTEL_CUR = { tubes: [], bees: 0 }; hotelArt(z, 0); HOTEL_CUR = null; }
     else if (buildType === 'gate' && gOpen(x, y)) { const sp = gateSpan(x, y); if (sp) for (const k of sp) { const F = x50().flips ||= {}, was = F['g:' + k]; flipSet(['g:' + k], flipOn); const g = gateInfo(k); gateArt(wsx(KX(k) + 0.5), wsy(KY(k) + 0.5), z, g, 0.45 + 0.45 * Math.sin(performance.now() / 700), S.t, k % 997); flipSet(['g:' + k], was); } } } catch (e) { } ctx.restore(); }; })();
 // ---------- flipping something that's already there ----------

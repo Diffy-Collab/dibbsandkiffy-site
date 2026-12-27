@@ -421,14 +421,7 @@ function leafyTitle() {
 // curiosities, decorations, things you built: tapping them opens the info panel
 function smallThingAt(tx, ty) {
   const x = Math.floor(tx), y = Math.floor(ty), got = new Set(S.curioGot || []);
-  if (typeof curiosIn === 'function') for (const o of curiosIn(x - 1, x + 1, y - 1, y + 1)) {
-    if (Math.abs(o.x + 0.5 - tx) > 0.8 || Math.abs(o.y + (o.u ? 0.5 : 0.8) - ty) > 0.8) continue;
-    if (o.u && !seen(o.x, o.y)) continue;
-    const found = got.has(o.k);
-    const reach = !found && (!o.u || curioExposed(o));
-    return { custom: o.c.name, desc: found ? o.c.note + ' (Already in your collection: see Records.)' : o.u && !curioExposed(o) ? 'Something is buried here. Dig next to it and an ant will find it.' : 'Something interesting lying here!', act: reach ? ['Send an ant to collect it', `collectCurio(${o.x},${o.y})`] : null, extra: !o.u || curioExposed(o) ? haulBtns('cur', o.k) : '', x: o.x, y: o.y };
-  }
-  if (S.decor) for (const d of S.decor) if (d.x === x && Math.abs(d.y - y) <= 1 && DECOR[d.k]) return { custom: DECOR[d.k][0], desc: haulKeep(d) ? CUR[d.k.slice(4)].note : 'A decoration you placed. It makes the colony feel like home. Use Build > Remove to take it away.', extra: haulBtns('decor', d.x + ',' + d.y), x, y };
+  if (S.decor) for (const d of S.decor) if (!d.b && Math.abs(d.x + 0.5 - tx) <= 0.5 * (d.s || 1) && (d.s > 1 ? d.y + 1 - ty >= 0 && d.y + 1 - ty < d.s : Math.abs(d.y - y) <= 1) && DECOR[d.k]) return { custom: DECOR[d.k][0], desc: haulKeep(d) ? CUR[d.k.slice(4)].note : 'A decoration you placed. It makes the colony feel like home. Use Build > Remove to take it away.', extra: haulBtns('decor', d.x + ',' + d.y), x: d.x, y: d.y };
   if (S.silk && S.silk.has(K(x, y - 1)) && ty - y < 0.45 && !SOLID[getT(x, y)]) return { custom: 'Weaver silk', desc: 'Weaver ants spun silk across this ceiling to hold it up. A braced ceiling won\'t cave in, even when the soil is soaked.', x, y };
   const k = K(x, y), bt = S.gates && S.gates.has(k) ? 'gate' : S.pebbles && S.pebbles.has(k) ? 'pebble' : S.cartons && S.cartons.has(k) ? 'carton' : S.bridges && S.bridges.has(k) ? 'bridge' : S.awnings && S.awnings.has(k) ? 'awning'
     : S.chimneys && S.chimneys.some(c => Math.abs(c.x - x) <= 1 && Math.abs(gtop(c.x) - 1 - y) <= 2) ? 'chimney' : S.dews && S.dews.some(d => Math.abs(d.x - x) <= 1 && Math.abs(gtop(d.x) - 1 - y) <= 2) ? 'dew'
@@ -716,14 +709,14 @@ function collectCurio(x, y) {
   const o = curiosIn(x - 1, x + 1, y - 1, y + 1).find(c => c.x === x && c.y === y); if (!o) return;
   if ((S.curioGot || []).includes(o.k)) { toast('That one is already in your collection.'); return; }
   const free = S.ants.filter(a => a.caste === 'worker' && !a.dead && !a.carry && !(typeof antBusy === 'function' && antBusy(a))).sort((a, b) => dist(a.x, a.y, x, y) - dist(b.x, b.y, x, y));
-  for (const a of free.slice(0, 6)) if (goTo(a, (gx, gy) => Math.abs(gx - x) <= 1 && Math.abs(gy - y) <= 1, null, 12000)) { a.goal = 'Fetching the ' + o.c.name.toLowerCase(); S.fetch = { k: o.k, x, y, id: a.id, t: S.t }; inspect(null); toast(antName(a) + ' is on the way to get the ' + o.c.name.toLowerCase() + '.', 'fact', undefined, a); return; }
+  for (const a of free.slice(0, 6)) if (goTo(a, (gx, gy) => bigNear(o, { x: gx, y: gy }, 1), null, 12000)) { a.goal = 'Fetching the ' + o.c.name.toLowerCase(); S.fetch = { k: o.k, x, y, id: a.id, t: S.t }; inspect(null); toast(antName(a) + ' is on the way to get the ' + o.c.name.toLowerCase() + '.', 'fact', undefined, a); return; }
   toast('No worker can reach it right now. Dig a tunnel or path toward it first.', 'bad');
 }
 function fetchTick() {
   const f = S.fetch; if (!f) return;
   if ((S.curioGot || []).includes(f.k) || S.t - f.t > 120) { S.fetch = null; return; }
   const a = S.ants.find(b => b.id === f.id && !b.dead); if (!a) { S.fetch = null; return; }
-  if (!a.path && dist(a.x, a.y, f.x, f.y) > 2 && !(typeof antBusy === 'function' && antBusy(a))) { if (goTo(a, (gx, gy) => Math.abs(gx - f.x) <= 1 && Math.abs(gy - f.y) <= 1, null, 12000)) a.goal = 'Fetching a curiosity'; }
+  const fo = curiosIn(f.x, f.x, f.y, f.y).find(c => c.k === f.k); if (!fo) { S.fetch = null; return; } if (!a.path && !bigNear(fo, a) && !(typeof antBusy === 'function' && antBusy(a))) { if (goTo(a, (gx, gy) => bigNear(fo, { x: gx, y: gy }, 1), null, 12000)) a.goal = 'Fetching a curiosity'; }
 }
 
 // food left hanging in the air (on leaves that fell, or dropped mid-climb) drops to whatever is below it, so ants

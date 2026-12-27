@@ -11,7 +11,7 @@ const shX = () => { const X = x50(); X.sh ||= { m: 'both', b: 0, ask: -1, hi: nu
 const shPath = () => '/live/' + SH.code;
 
 // ---------- reading the nest and finding what changed ----------
-const SH_SKIP = new Set('cfg ants brood ents sel fx parts sp foodAdj foodAdjP stems scH scD jam nestK ropeK gateSet cartons roomLabels roomsDirty broodAt t day demo over home share near pass drains vanes gateOpen wasPaused awayPaused mode x50T ideaT upgT upgFx wTick _farT factQ site scout majorBlock wormHab busy traffic pher x50 uiNew cal reachTip ice'.split(' '));
+const SH_SKIP = new Set('cfg ants brood ents sel fx parts sp foodAdj foodAdjP stems scH scD jam nestK ropeK propK gateSet cartons roomLabels roomsDirty broodAt t day demo over home share near pass drains vanes gateOpen wasPaused awayPaused mode x50T ideaT upgT upgFx wTick _farT factQ site scout majorBlock wormHab busy traffic pher x50 uiNew cal reachTip ice'.split(' '));
 const SH_SKIPUP = { has: k => SH_SKIP.has(k) || SH_DOWN.has(k) }, SH_DOWN = new Set('log chron hist daily tot today yday roomCount digOK memorial'.split(' ')); // the host keeps these
 const SH_XDOWN = new Set(['rrec', 'rq', 'pip']);
 const SH_EF = new Set('def path lastHit back pi think next act cb target hurtBy tgt lastRx lastRy qNext qSpot brake yield queue slot jam layT0 lay shareT beingFed spongeChk lastRev ox oy carried feeder raft over cd asideT lane'.split(' ')), SH_AF = new Set([...SH_EF, 'px', 'py', 'x', 'y', 'ang', 'flying']);

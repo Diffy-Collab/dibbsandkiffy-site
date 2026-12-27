@@ -126,8 +126,8 @@ function decorPiece(k, x, y, z, t) {
 window.drawDecorItems = function (tx0, tx1, ty0, ty1) {
   const z = cam.z, t = S.t;
   for (const d of S.decor || []) {
-    if (d.x < tx0 - 2 || d.x > tx1 + 2 || d.y < ty0 - 3 || d.y > ty1 + 2) continue;
+    if (d.b) continue; const m = d.s || 1; if (d.x < tx0 - 2 - m || d.x > tx1 + 2 + m || d.y < ty0 - 3 || d.y > ty1 + 2 + m) continue;
     if (d.y >= surf(d.x) && !seen(d.x, d.y)) continue;
-    ctx.save(); if (isFlip('decor:' + d.x + ',' + d.k)) { ctx.translate(2 * wsx(d.x + 0.5), 0); ctx.scale(-1, 1); } try { decorPiece(d.k, wsx(d.x + 0.5), wsy(d.y + 1), z, t); } finally { ctx.restore(); }
+    ctx.save(); if (isFlip('decor:' + d.x + ',' + d.k)) { ctx.translate(2 * wsx(d.x + 0.5), 0); ctx.scale(-1, 1); } try { decorPiece(d.k, wsx(d.x + 0.5), wsy(d.y + 1), z * m, t); } finally { ctx.restore(); }
   }
 };

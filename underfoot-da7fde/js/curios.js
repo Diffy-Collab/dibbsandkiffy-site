@@ -99,7 +99,7 @@ function curiosIn(tx0, tx1, ty0, ty1) {
       c = null;
       if (hash(bx, by, W.seed + 501) < 0.42) {
         const x = bx * 22 + 2 + Math.floor(hash(bx, by, W.seed + 502) * 18), y = by * 22 + 2 + Math.floor(hash(bx, by, W.seed + 503) * 18), d = y - surf(x);
-        if (d >= 1 && y < BEDY - 2) c = { k: key, x, y, c: pickCurio(CUR_U, hash(bx, by, W.seed + 504), d), u: true };
+        if (d >= 1 && y < BEDY - 2) { c = { k: key, x, y, c: pickCurio(CUR_U, hash(bx, by, W.seed + 504), d), u: true }; bigFitU(c, bx, by); } // bigfinds.js gives it a footprint
       }
       curCache.set(key, c);
     }
@@ -109,18 +109,16 @@ function curiosIn(tx0, tx1, ty0, ty1) {
     const key = 'o' + sx; let c = curCache.get(key);
     if (c === undefined) {
       c = null;
-      if (hash(sx, 7, W.seed + 505) < 0.4) { const x = sx * 26 + 2 + Math.floor(hash(sx, 8, W.seed + 506) * 22), s = surf(x); if (s < WL - 1) c = { k: key, x, y: s - 1, c: pickCurio(CUR_O, hash(sx, 9, W.seed + 507), 0), u: false }; }
+      if (hash(sx, 7, W.seed + 505) < 0.4) { const x = sx * 26 + 2 + Math.floor(hash(sx, 8, W.seed + 506) * 22), s = surf(x); if (s < WL - 1) { c = { k: key, x, y: s - 1, c: pickCurio(CUR_O, hash(sx, 9, W.seed + 507), 0), u: false }; bigFitO(c, sx); } }
       curCache.set(key, c);
     }
-    if (c) c.y = landTop(c.x) - 1; // sits on the ground as it is now
-    if (c && c.y >= ty0 - 2 && c.y <= ty1 + 2) out.push(c);
+    if (c) bigFitOY(c); // sits on the ground as it is now
+    if (c && c.y >= ty0 - 2 && c.y0 <= ty1 + 2) out.push(c);
   }
   return out;
 }
 function curioExposed(o) {
-  if (!seen(o.x, o.y)) return false;
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = getT(o.x + dx, o.y + dy); if (t === T.AIR || t === T.WATER) return true; }
-  return false;
+  return bigTouched(o);
 }
 // once a second: anything newly reached near the colony?
 function curioTick() {
@@ -133,8 +131,8 @@ function curioTick() {
   for (const o of curiosIn(minX - 3, maxX + 3, surf(hx) - 30, maxY + 3)) {
     if (got.has(o.k)) continue;
     let hit = false;
-    if (o.u) hit = curioExposed(o) && S.ants.some(a => Math.abs(a.x - o.x) <= 2 && Math.abs(a.y - o.y) <= 2);
-    else hit = S.ants.some(a => Math.abs(a.x - o.x) <= 2 && Math.abs(a.y - o.y) <= 2);
+    if (o.u) hit = S.ants.some(a => bigNear(o, a)) && curioExposed(o);
+    else hit = S.ants.some(a => bigNear(o, a, 1));
     if (!hit) continue;
     S.curioGot.push(o.k); got.add(o.k);
     const first = !S.curios[o.c.id]; S.curios[o.c.id] = S.curios[o.c.id] || S.day + 1;
@@ -155,13 +153,14 @@ function drawCurios(tx0, tx1, ty0, ty1) {
   }
 }
 // a twinkle on anything not yet found, drawn over the underground dark so explorers can spot it
+const o0 = o => ({ id: o.c.id, key: o.k, x0: o.x0, y0: o.y0, w: o.w, h: o.h, u: o.u });
 function drawCurioSparkles(tx0, tx1, ty0, ty1) {
   const z = cam.z; if (z < 7) return;
   const got = new Set(S.curioGot || []);
   for (const o of curiosIn(tx0, tx1, ty0, ty1)) {
-    if (got.has(o.k) || (o.u && !seen(o.x, o.y))) continue;
-    const tw = Math.max(0, Math.sin(S.t * 2.2 + o.x * 1.7)); if (tw < 0.2) continue;
-    const x = wsx(o.x + 0.5) + z * 0.3, y = wsy(o.y + (o.u ? 0.5 : 1)) - z * 0.35, r = z * (0.12 + tw * 0.16);
+    if (got.has(o.k) || (o.u && !bigSeen(o0(o)))) continue;
+    const tk = S.t * 0.7 + o.x * 1.7, tw = Math.max(0, Math.sin(tk * Math.PI)); if (tw < 0.2) continue; const qx = o.x0 + 0.5 + hash(Math.floor(tk), o.x, 9) * (o.w - 1), qy = o.y0 + 0.5 + hash(Math.floor(tk), o.y, 8) * (o.h - 1); if (o.u && !seen(Math.floor(qx), Math.floor(qy))) continue; // twinkles wander over the whole thing
+    const x = wsx(qx), y = wsy(qy), r = z * (0.2 + tw * 0.3);
     ctx.globalAlpha = tw; ctx.fillStyle = '#fff6c8';
     ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.2, y - r * 0.2); ctx.lineTo(x + r, y); ctx.lineTo(x + r * 0.2, y + r * 0.2); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.2, y + r * 0.2); ctx.lineTo(x - r, y); ctx.lineTo(x - r * 0.2, y - r * 0.2); ctx.fill();
   }
