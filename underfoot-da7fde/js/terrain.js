@@ -180,14 +180,14 @@ function renderChunk(c, P, rect, tgt) {
   const gB = (tgt ? tgt.cvB : c.cvB).getContext('2d'), imgB = gB.createImageData(rw, py1 - py0), dB = new Uint32Array(imgB.data.buffer);
   const x0 = c.cx * CH, y0 = c.cy * CH, N = CH + 2, Sd = W.seed;
   // tile data with a 1-tile border
-  const sol = new Float32Array(N * N), wat = new Float32Array(N * N), vis = new Float32Array(N * N), mat = new Uint8Array(N * N), rm = new Array(N * N), rmv = new Float32Array(N * N), wt = new Float32Array(N * N); let anyWet = false;
+  const sol = new Float32Array(N * N), wat = new Float32Array(N * N), vis = new Float32Array(N * N), mat = new Uint8Array(N * N), rm = new Array(N * N), rmv = new Float32Array(N * N), wt = new Float32Array(N * N); let anyWet = false, anyDye = false; const DY = S && S.x50 && S.x50.dye, dy = DY ? new Uint16Array(N * N) : null;
   const f = W.fog.get(ckey(c.cx, c.cy));
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = x0 + i - 1, y = y0 + j - 1, inside = i > 0 && j > 0 && i <= CH && j <= CH;
     const t = inside ? c.t[(j - 1) * CH + (i - 1)] : getT(x, y), q = j * N + i;
     sol[q] = (t === T.MOUND && y < surf(x)) ? 0 : FIELD_SOLID[t]; wat[q] = t === T.WATER ? 1 : 0; mat[q] = t;
     vis[q] = (y < Math.max(surf(x - 1), surf(x), surf(x + 1)) + 2 || (inside ? (f && f[(j - 1) * CH + i - 1]) : seen(x, y))) ? 1 : 0;
-    rm[q] = S ? S.rooms.get(K(x, y)) : undefined; rmv[q] = rm[q] ? 1 : 0;
+    rm[q] = S ? S.rooms.get(K(x, y)) : undefined; rmv[q] = rm[q] ? 1 : 0; if (dy) { const v = DY[K(x, y)]; if (v) { dy[q] = v; anyDye = true; } }
     if (S && S.wet) { const w = S.wet.get(K(x, y)); if (w) { wt[q] = Math.round(w * WETQ) / WETQ; anyWet = true; } }
   }
   const RS = rootShapesIn(x0 - 1, y0 - 1, x0 + CH + 1, y0 + CH + 1), anyRoot = RS.c.length + RS.l.length > 0;
@@ -296,6 +296,7 @@ function renderChunk(c, P, rect, tgt) {
             const pm0 = roomPat(ro, X, Y, Sd), pm = [1 + (pm0[0] - 1) * 0.8, pm0[1] * 0.8, pm0[2] * 0.8, pm0[3] * 0.8], ke = sstep(0.2, 0.75, rv); r = r * (1 + (pm[0] - 1) * ke) + pm[1] * ke; gg = gg * (1 + (pm[0] - 1) * ke) + pm[2] * ke; b = b * (1 + (pm[0] - 1) * ke) + pm[3] * ke; } // each kind of room has its own lining
         }
       } else a = 0;
+      if (anyDye && a && under) { const ex = X + (vn2(X * 3, Y * 3, Sd + 401) - 0.5) * 0.34, ey = Y + (vn2(X * 3, Y * 3, Sd + 402) - 0.5) * 0.34, v = dy[clamp(Math.floor(ey) - y0 + 1, 0, N - 1) * N + clamp(Math.floor(ex) - x0 + 1, 0, N - 1)]; if (v) { col2[0] = r; col2[1] = gg; col2[2] = b; dyePix(v, X, Y, col2, field > 0.5, hash(wx, wy, 403)); r = col2[0]; gg = col2[1]; b = col2[2]; } } // dyes.js
       let front = field > 0.5;
       // fog of war: soft, dark soil
       const vv = bil(vis, i0, j0, tx, ty);

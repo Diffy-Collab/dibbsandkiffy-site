@@ -212,7 +212,7 @@ const GROW = [
 ];
 function growthInfo() {
   const n = S.ants.filter(a => !a.dead && a.caste !== 'queen').length + S.brood.length;
-  for (const [cap, ok, need, rk] of GROW) { const c = Math.round(cap * perkM('room')); if (!ok()) return { n, cap: c, need, locked: rk && typeof roomOK === 'function' && !roomOK(rk) }; }
+  for (const [cap, ok, need, rk] of GROW) { const c = Math.round(cap * perkM('room')); if (!ok()) return { n, cap: c, need, locked: rk && typeof roomOK === 'function' && !roomOK(rk), rk }; }
   return { n, cap: Infinity, need: '' };
 }
 function growthBlocked() { if (!S || S.mode === 'challenge' || S.demo) return false; const g = growthInfo(); return g.n >= g.cap; }
@@ -320,7 +320,7 @@ function drawTrials(force) {
   for (const f of (X.inc && X.inc.length ? [] : forecast().filter(f => f.days <= (typeof fcWindow === 'function' ? fcWindow(f, WIN) : WIN)).sort((a, b) => a.days - b.days).slice(0, 1))) { if ((X.inc || []).some(i => i.kind === f.kind)) continue;
     rows.push(fcRow(f, lvp, rdp, rows.length === 0)); } // forecast.js: how much it says depends on what the colony has found, built and researched
   const gi = growthInfo(), gp = gi.cap === Infinity ? 1 : Math.min(1, gi.n / gi.cap);
-  const grow = gi.cap === Infinity ? '' : `<div class="grow"><div style="display:flex;justify-content:space-between"><span>Ants and brood</span><b>${gi.n} / ${gi.cap}</b></div><div class="gbar ${gp >= 1 ? 'full' : ''}"><i style="width:${(gp * 100).toFixed(0)}%"></i></div><span style="color:var(--dim)">${gp >= 1 ? 'Full! ' : ''}Build ${esc(gi.need)} to grow past ${gi.cap}.${gi.locked ? ' It unlocks at your next colony tier.' : ''}</span></div>`;
+  const grow = gi.cap === Infinity ? '' : `<div class="grow"><div style="display:flex;justify-content:space-between"><span>Ants and brood</span><b>${gi.n} / ${gi.cap}</b></div><div class="gbar ${gp >= 1 ? 'full' : ''}"><i style="width:${(gp * 100).toFixed(0)}%"></i></div><span style="color:var(--dim)">${gp >= 1 ? 'Full! ' : ''}Build ${esc(gi.need)} to grow past ${gi.cap}.${gi.locked ? ulGrowText(gi.rk) : ''}</span></div>`;
   const pk = X.picks > 0 ? `<button class="btn pk">★ Choose a perk${X.picks > 1 ? ' (' + X.picks + ')' : ''}</button>` : '';
   const html = `<h3><span class="chev">▾</span>Coming up</h3><div class="tbody">${rows.join('') || '<p class="calm">All quiet for now. Scouts will warn you when something is on the way.</p>'}${grow}${pk}</div>`;
   if (html !== trialsKey || force) { trialsKey = html; el.innerHTML = html; }

@@ -30,7 +30,7 @@ function planRegions() {
       for (const [dx, dy] of N4) { const nk = K(x + dx, y + dy); if (!set.has(nk) && !fin.has(nk) && getT(x + dx, y + dy) === T.AIR) ent = true; } }
     for (const c of tiles) { const x = KX(c), y = KY(c); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; sx += x; }
     const h = colH.size ? Math.max(...colH.values()) : 0, id = Math.min(...tiles), [mn, mh] = RREQ[r] || [4, 1];
-    out.push({ r, tiles, set, fin, n, h, undug, ent, id, x0, x1, y0, cx: Math.round(sx / tiles.length), mn, mh, tot: tiles.length + fin.size, ph: run.size ? Math.max(...run.values()) : 0, cut: undug > 0 && cut, M: clamp(Math.ceil(tiles.length / 3), 2, 10), W: tiles.length * 8 });
+    out.push({ r, tiles, set, fin, n, h, undug, ent, id, x0, x1, y0, cx: Math.round(sx / tiles.length), mn, mh, tot: tiles.length + fin.size, ph: run.size ? Math.max(...run.values()) : 0, cut: undug > 0 && cut, M: clamp(Math.ceil(tiles.length / 3), 2, 10), W: tiles.length * 24 });
   }
   // carry progress over when a region changes shape (its id is its lowest tile)
   const R = X.rrec ||= {}, used = new Set();

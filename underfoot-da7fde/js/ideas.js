@@ -485,6 +485,7 @@ let hoverPt = null;
 addEventListener('pointermove', e => { hoverPt = e.pointerType === 'mouse' && e.target === cv ? { x: e.clientX, y: e.clientY } : null; });
 addEventListener('pointerout', e => { if (e.target === cv) hoverPt = null; });
 function previewState(x, y) {
+  if (tool === 'dye') return dyeState(x, y) ? 'ok' : SOLID[getT(x, y)] || underground(x, y) ? 'no' : 'none';
   const k = K(x, y), t = getT(x, y), under = y >= surf(x);
   if (tool === 'erase') return S.digs.has(k) || S.fills.has(k) || S.chews.has(k) || S.rooms.has(k) || planAt(k) !== undefined || S.hw.has(k) || S.lift.has(k) ? 'del' : 'none';
   if (tool === 'dig') { if (S.digs.has(k) || S.chews.has(k)) return 'del'; if (under && !seen(x, y)) return 'ok'; if (DIGT[t] && y > -40) return 'ok'; if ((t === T.ROCK || t === T.TROOT) && hasTech('chewer') && under) return 'ok'; return SOLID[t] ? 'no' : 'none'; }
@@ -495,11 +496,11 @@ function previewState(x, y) {
 function drawBrushPreview() {
   if (tool === 'flag' && S && !S.demo && $('modal').classList.contains('hidden')) { drawSoldierMarks(); if (hoverPt && !(typeof gesture !== 'undefined' && gesture && gesture.type === 'pinch')) drawFlagPreview(); return; }
   if (tool === 'build' && hoverPt && S && !S.demo && $('modal').classList.contains('hidden') && !(typeof gesture !== 'undefined' && gesture && gesture.type === 'pinch')) return drawBuildPreview();
-  if (!hoverPt || !S || S.demo || !['dig', 'fill', 'room', 'erase'].includes(tool) || !$('modal').classList.contains('hidden')) return;
+  if (!hoverPt || !S || S.demo || !['dig', 'fill', 'room', 'erase', 'dye'].includes(tool) || !$('modal').classList.contains('hidden')) return;
   if (typeof gesture !== 'undefined' && gesture && gesture.type === 'pinch') return;
   const z = cam.z, w = worldAt(hoverPt.x, hoverPt.y), x0 = Math.floor(w.x), y0 = Math.floor(w.y);
   const first = previewState(x0, y0), unmark = first === 'del';
-  const col = tool === 'dig' ? [255, 196, 90] : tool === 'fill' ? [120, 220, 255] : tool === 'erase' ? [255, 110, 110] : (() => { const c = (ROOMS[roomType] || {}).col || '#ffd166'; return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; })();
+  const col = tool === 'dig' ? [255, 196, 90] : tool === 'fill' ? [120, 220, 255] : tool === 'erase' ? [255, 110, 110] : tool === 'dye' ? dyeRGB(dyePick.c) : (() => { const c = (ROOMS[roomType] || {}).col || '#ffd166'; return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; })();
   const pulse = 0.75 + Math.sin(performance.now() / 260) * 0.25;
   ctx.save(); ctx.lineWidth = 2;
   for (let j = 0; j < brush; j++) for (let i = 0; i < brush; i++) {

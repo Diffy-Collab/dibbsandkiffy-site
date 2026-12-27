@@ -113,7 +113,7 @@ function fillMenuArt(root) {
   if (!root || root.classList.contains('hidden') || !S || S.demo) return;
   root.querySelectorAll('img[data-art]:not([src])').forEach(im => { const [t, k] = im.dataset.art.split(':'); const src = t === 'b' ? buildArt(k) : t === 'd' ? decorArt(k) : t === 'r' ? roomArt(k) : spawnArt(k); if (src) im.src = src; });
 }
-const artImg = key => `<img class="part" data-art="${key}" alt="">`;
+const artImg = key => `<img class="part" data-art="${key}" alt="" decoding="sync">`;
 
 // ---------- menu pop-up: the description of a card appears beside it when you point at it or tap it ----------
 const SPAWN_TIP = { flower: 'A flower that makes nectar. Foragers bring it home as sugar.', carcass: 'A dead beetle: a big meal of meat for the larvae.', seeds: 'A pile of seeds. Seed-gatherers carry them to the granary.', aphids: 'Aphids make honeydew. Ants guard and milk them for sugar.', caterpillar: 'Soft prey. Hunters catch it for meat, or let it become a butterfly.', spider: 'A hunting spider. Dangerous: soldiers will fight it.', ladybug: 'Eats aphids. Your ants will chase it away from their herds.', butterfly: 'Harmless. Flits between flowers.', centipede: 'A fast underground hunter. Dangerous: it bites ants in the tunnels.', antlion: 'Digs a sand pit and waits at the bottom for ants to slip in.', raider: 'A band of red ants from a rival colony, coming to steal brood.', anteater: 'A huge animal that rips open nests. Hide deep and fight back.', water: 'Pour water: flood a tunnel or fill a pond.', rock: 'Drop rock that ants can\'t dig.' };

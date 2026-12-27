@@ -167,7 +167,7 @@ async function shOpen(c, g, joined) { const me = poSlotOf(g, olMe().uid), o = [0
 async function shBack(btn) { const sh = SH, j = sh && (sh.dayC2 || sh.dayC); if (!j) return titleScreen(); if (btn) btn.textContent = 'Loading…'; const c = sh.code, g = sh.g, me = sh.me, n = sh.n; try { const h = await olReq('GET', '/live/' + c + '/h'), e = (h ? h.e : sh.e) + 1; await olReq('PUT', '/live/' + c + '/h', { s: me, e, t: { '.sv': 'timestamp' } }); restore(JSON.parse(j)); shHost(c, g, me, e, n + 1000); enterGame(); } catch (e) { poOops(PO_OFF); } }
 
 // ---------- who does what ----------
-const SH_B = new Set(['dig', 'fill', 'room', 'build', 'erase', 'spawn']); const shIsB = () => !SH || shX().m === 'both' || shX().b === SH.me, shIsC = () => !SH || shX().m === 'both' || shX().b !== SH.me;
+const SH_B = new Set(['dig', 'fill', 'room', 'build', 'erase', 'spawn', 'dye']); const shIsB = () => !SH || shX().m === 'both' || shX().b === SH.me, shIsC = () => !SH || shX().m === 'both' || shX().b !== SH.me;
 const shTool = t => SH_B.has(t) ? shIsB() : t === 'flag' ? shIsC() : true; let shNoT = 0; function shNo(b) { if (Date.now() - shNoT > 2500) { shNoT = Date.now(); toast(b ? `${shName()} is the Builder right now. Ask to swap jobs if you want to dig or build.` : `${shName()} is the Commander right now. Ask to swap jobs if you want to lead the squads.`, 'fact'); } }
 function shJobs(m) { const x = shX(); if (m === 'both') { x.m = 'both'; x.ask = -1; } else { x.m = 'split'; x.b = SH.me; x.ask = -1; } shTouch = Date.now(); SH.px = null; shPanel(); }
 function shSwap(yes) { const x = shX(); if (yes === undefined) x.ask = SH.me; else { if (yes) x.b = x.b === 0 ? 1 : 0; x.ask = -1; } shTouch = Date.now(); if (yes === undefined || !yes) SH.px = null; shPanel(); }

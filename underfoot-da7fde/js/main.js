@@ -47,6 +47,7 @@ function applyOne(x, y) {
   const k = K(x, y);
   if (paintSet) { if (paintSet.has(k)) return; paintSet.add(k); }
   const t = getT(x, y);
+  if (tool === 'dye') { dyeMark(x, y); return; }
   // the first square of a stroke decides: start on a marked square and the stroke unmarks
   if (tool === 'build') { if (strokeErase === null) strokeErase = buildType !== 'rm' && ((buildType === 'hw' && S.hw.has(k)) || (buildType === 'pebble' && S.pebbles.has(k)) || (buildType === 'carton' && S.cartons && S.cartons.has(k)) || (buildType === 'bridge' && S.bridges.has(k)) || (buildType === 'awning' && S.awnings.has(k))); applyBuild(x, y, strokeErase); return; }
   if (strokeErase === null) strokeErase = tool === 'dig' ? (S.digs.has(k) || S.chews.has(k)) : tool === 'fill' ? S.fills.has(k) : tool === 'room' ? S.rooms.get(k) === roomType || planAt(k) === roomType : false;
@@ -164,6 +165,7 @@ function initInput() {
     if (gesture.type === 'tap' && !gesture.moved) tapTool(Math.floor(w.x), Math.floor(w.y));
     if (gesture.type === 'box') { if (gesture.moved) boxApply(gesture); else applyOne(gesture.b0.x, gesture.b0.y); gesture.type = 'paint'; gesture.pending = false; }
     if (gesture.type === 'paint' && gesture.pending) applyTool(gesture.lt.x, gesture.lt.y);
+    if (gesture.type === 'paint') loopFill();
     if (S.roomsDirty) { S.roomsDirty = false; computeRoomLabels(); colonyTick(); }
     if (gesture.type === 'paint' && (tool === 'dig' || tool === 'room')) { computeDigReach(); if (paintSet && [...paintSet].some(k => S.digs.has(k) && !S.digOK.has(k)) && !S.reachTip) { S.reachTip = 1; toast('Red marks aren\'t connected to a tunnel or the surface yet. Link them up and diggers will reach them.', 'bad'); } }
     if (gesture.type === 'paint') { if (gesture.touch && gesture.moved) roomCheck(); strokeEnd(); }

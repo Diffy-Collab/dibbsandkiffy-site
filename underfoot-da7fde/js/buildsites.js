@@ -6,6 +6,7 @@
 'use strict';
 const BS_SETS = ['pebbles', 'bridges', 'awnings', 'gates', 'hw', 'lift'];
 const BS_ARRS = ['chimneys', 'dews', 'thatch', 'wheels', 'decor', 'leafNests'];
+const BWORK = 3; // building takes this many times the work listed here
 const BSPEC = { // material, how many, and how much work (worker-seconds); paint builds count per tile
   hw: ['d', 0.25, 2], lift: ['l', 0.3, 3], pebble: ['d', 0.8, 4], bridge: [null, 0, 4], awning: ['l', 0.5, 4],
   wheel: ['l', 3, 30], gate: ['d', 2, 20], thatch: ['l', 6, 50], chimney: ['d', 5, 40], beacon: ['l', 1, 12], dew: ['l', 3, 25],
@@ -79,7 +80,7 @@ function bsBox(type, A) {
 }
 function bsCount(A) { let n = 0; for (const k in A.sets) n += A.sets[k].length; return n; }
 function bsNeeds(s) { const sp = BSPEC[s.type] || ['d', 2, 20], n = BS_PAINT[s.type] ? Math.max(1, bsCount(s.add)) : 1;
-  s.m = sp[0]; s.M = sp[0] ? Math.max(1, Math.round(BS_PAINT[s.type] ? sp[1] * n : sp[1])) : 0; s.W = BS_PAINT[s.type] ? Math.max(6, sp[2] * n) : sp[2]; s.box = bsBox(s.type, s.add); }
+  s.m = sp[0]; s.M = sp[0] ? Math.max(1, Math.round(BS_PAINT[s.type] ? sp[1] * n : sp[1])) : 0; s.W = BWORK * (BS_PAINT[s.type] ? Math.max(6, sp[2] * n) : sp[2]); s.box = bsBox(s.type, s.add); }
 function bsStage(s) { return s.got < s.M ? 'mat' : 'work'; }
 function bsWord(s) { return s.type === 'raze' ? `Taking down: ${Math.floor(s.w / s.W * 100)}%` : bsStage(s) === 'mat' ? `Bringing ${RMATN[s.m]}: ${s.got}/${s.M}` : `Building: ${Math.floor(s.w / s.W * 100)}%`; }
 // place a site from a captured placement (paint builds join a site next to them)

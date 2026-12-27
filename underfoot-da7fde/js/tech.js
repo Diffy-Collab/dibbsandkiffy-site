@@ -83,7 +83,7 @@ function buildPickHTML() {
   if (buildTab === 'decor') return tabs + decorPickHTML();
   const all = Object.entries(BUILDS).filter(([k, b]) => k !== 'rm' && (!b[1] || hasTech(b[1])));
   const locked = all.filter(([k]) => !buildOK(k)).sort((p, q) => BUILD_TIER[p[0]] - BUILD_TIER[q[0]]);
-  return tabs + all.filter(([k]) => buildOK(k)).concat([['rm', BUILDS.rm]]).map(([k, b]) => `<button class="pcard" data-b="${k}">${artImg('b:' + k)}<span>${b[0]}</span></button>`).join('') + (locked.length ? `<div class="lockline">🔒 ${locked.length} more unlock as your colony grows. Next: ${locked[0][1][0]} at ${TIERS[BUILD_TIER[locked[0][0]]].n}.</div>` : '') + '<div class="tip" id="buildTip"></div>';
+  return tabs + all.filter(([k]) => buildOK(k)).concat([['rm', BUILDS.rm]]).map(([k, b]) => `<button class="pcard" data-b="${k}">${artImg('b:' + k)}<span>${b[0]}</span></button>`).join('') + ulLock('b') + '<div class="tip" id="buildTip"></div>';
 }
 function openTile(x, y) { const t = getT(x, y); return t === T.AIR || t === T.LEAF || t === T.WOOD; }
 function applyBuild(x, y, erase) {

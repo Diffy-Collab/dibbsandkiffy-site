@@ -19,8 +19,8 @@ const ROOM_TIER = { queen: 0, nursery: 0, store: 0, midden: 0, garden: 0, spoil:
 const BUILD_TIER = { pebble: 1, beacon: 1, awning: 2, gate: 3, chimney: 4, thatch: 5, bridge: 6, dew: 6 };
 const TECH_TIER = { highway: 2, wheel: 2, glow: 3, weaver: 3, tapper: 3, lift: 4, bricks: 4, beetle: 5, glowant: 5, chewer: 5, sat: 6, super: 8 };
 const tierOf = () => (S && S.mode === 'challenge') ? TIERS.length - 1 : (S.tier || 0);
-const roomOK = k => tierOf() >= (ROOM_TIER[k] ?? 0);
-const buildOK = k => (k === 'leafnest' && S && S.sp && S.sp.m.leafnest) || tierOf() >= (BUILD_TIER[k] ?? 0); // weavers stitch leaf nests from the start
+const roomOK = k => roomFree(k); // pace.js: one at a time
+const buildOK = k => buildFree(k); // pace.js. Weavers stitch leaf nests from the start
 const techTierOK = id => tierOf() >= (TECH_TIER[id] ?? 0);
 const traitSlots = () => 1 + (tierOf() >= 3) + (tierOf() >= 6) + (tierOf() >= 9);
 
@@ -66,7 +66,7 @@ function progressTick() {
   const t = S.tier || 0, next = TIERS[t + 1];
   if (next && next.req.every(([, f]) => f())) {
     S.tier = t + 1; playSting && playSting('goal-complete');
-    toast('Your colony is now a ' + next.n + '! Unlocked: ' + next.perk + '.', 'good', undefined, 'records');
+    toast('Your colony is now a ' + next.n + '! Coming one at a time: ' + next.perk[0].toLowerCase() + next.perk.slice(1) + '.', 'good', undefined, 'records');
     addResearch(10 + t * 5, true); buildTools();
     if (S.tier === TIERS.length - 1) S.cfg.banner && (S.cfg.banner.gold = true);
   }
@@ -272,9 +272,9 @@ function recordsScreen(tab) {
   let body = '';
   if (recTab === 'progress') {
     const t = tierOf();
-    body = `<p style="font-size:14px">Your colony grows through ${TIERS.length} tiers. Each one unlocks new rooms, buildings, discoveries or decorations.</p>` + TIERS.map((T_, i) => {
+    body = `<p style="font-size:14px">Your colony grows through ${TIERS.length} tiers. Each one opens the way to new rooms, buildings, discoveries or decorations. Rooms and buildings come one at a time, at least two days apart.</p>` + TIERS.map((T_, i) => {
       const done = i <= t, cur = i === t + 1;
-      return `<div class="tk ${done ? 'own' : ''}" style="${cur ? 'border-color:var(--leaf)' : ''}"><b>${i + 1}. ${T_.n}${done ? ' ✓' : ''}</b><p>${T_.d}</p>${T_.perk ? `<p><i>Unlocks: ${T_.perk}</i></p>` : ''}${cur ? '<ul class="story">' + T_.req.map(([n, f]) => `<li>${f() ? '✅' : '⬜'} ${n}</li>`).join('') + '</ul>' : ''}</div>`;
+      return `<div class="tk ${done ? 'own' : ''}" style="${cur ? 'border-color:var(--leaf)' : ''}"><b>${i + 1}. ${T_.n}${done ? ' ✓' : ''}</b><p>${T_.d}</p>${T_.perk ? `<p><i>Opens the way to: ${T_.perk}</i></p>` : ''}${cur ? '<ul class="story">' + T_.req.map(([n, f]) => `<li>${f() ? '✅' : '⬜'} ${n}</li>`).join('') + '</ul>' : ''}</div>`;
     }).join('');
   } else if (recTab === 'miles') {
     const got = MILES.filter(m => S.miles && S.miles[m[0]]).length;
@@ -355,5 +355,5 @@ function sandboxGoals() {
   }
   if (S.ffFound && workers().length) { S.ffFound = false; S.speed = 1; toast('Your first worker has hatched! Back to normal speed.', 'good', undefined, workers()[0]); }
   const nx = TIERS[tierOf() + 1]; if (!nx) return null;
-  return { title: 'Next tier: ' + nx.n, items: nx.req.map(([t, f]) => ({ t, done: !!f() })).concat(typeof ideaGoalItems === 'function' ? ideaGoalItems() : []), timer: nx.perk ? 'Unlocks: ' + nx.perk : '' };
+  return { title: 'Next tier: ' + nx.n, items: nx.req.map(([t, f]) => ({ t, done: !!f() })).concat(typeof ideaGoalItems === 'function' ? ideaGoalItems() : []), timer: nx.perk ? 'Opens the way to: ' + nx.perk : '' };
 }
