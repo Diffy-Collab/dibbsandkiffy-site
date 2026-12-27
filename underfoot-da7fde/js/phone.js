@@ -13,7 +13,7 @@ function boxRect(g) { const a = g.b0, b = g.lt, x0 = Math.min(a.x, b.x), y0 = Ma
 const boxSkip = k => tool === 'room' && !touchRub && S.rooms.has(k) && S.rooms.get(k) !== roomType;
 function boxApply(g) { const r = boxRect(g); strokeErase = touchRub; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (!boxSkip(K(x, y))) applyOne(x, y); }
 // what one square of a box will do: 1 marks it, 0 leaves it alone, -1 rock is in the way
-function boxState(x, y) { const k = K(x, y), t = getT(x, y), under = y >= surf(x);
+function boxState(x, y) { const k = K(x, y), t = getT(x, y), under = underground(x, y);
   if (touchRub || tool === 'erase') return S.digs.has(k) || S.fills.has(k) || S.chews.has(k) || S.rooms.has(k) || planAt(k) !== undefined || S.hw.has(k) || S.lift.has(k) ? 1 : 0;
   if (boxSkip(k)) return 0; if (tool === 'fill') return t === T.AIR || t === T.WATER || t === T.LEAF ? 1 : 0;
   if (under && !seen(x, y)) return 1; if (DIGT[t]) return under || (tool === 'dig' && y > -40) ? 1 : 0; if (tool === 'room' && t === T.AIR) return under ? 1 : 0; return SOLID[t] && under ? -1 : 0; }

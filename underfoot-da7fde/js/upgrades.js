@@ -251,8 +251,7 @@ function drawUpgrades(tx0, tx1, ty0, ty1) {
   if (S.deathFx && S.deathFx.length) { S.deathFx = S.deathFx.filter(f => (f.t += 1 / 60) < 2.6);
     for (const f of S.deathFx) { if (!vis(f.x, f.y)) continue; const x = wsx(f.x + 0.5), y = wsy(f.y + 0.75), a = 1 - f.t / 2.6;
       if (f.eaten) { ctx.fillStyle = `rgba(230,220,200,${(a * 0.6).toFixed(2)})`; for (let i = 0; i < 6; i++) { const an = i / 6 * TAU, r = z * (0.2 + f.t * 0.35); ctx.beginPath(); ctx.arc(x + Math.cos(an) * r, y - z * 0.2 + Math.sin(an) * r * 0.6 - f.t * z * 0.2, z * 0.07 * a + 0.5, 0, TAU); ctx.fill(); } continue; }
-      if (z < 5) continue; ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.3) * 0.85; ctx.translate(x, y - Math.min(1, f.t * 3) * z * 0.12); ctx.scale(Math.cos(f.ang) < 0 ? -1 : 1, -1); ctx.filter = 'grayscale(.5) brightness(.8)';
-      antBody(ctx, { caste: f.caste === 'major' ? 'soldier' : f.caste, id: 1 }, z * (f.caste === 'soldier' ? 1.05 : 0.8) * f.big, '#2a1a10', 0); ctx.restore(); } }
+      if (z < 5) continue; ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.3) * 0.85; ctx.translate(x, y - Math.min(1, f.t * 3) * z * 0.12); ctx.scale(Math.cos(f.ang) < 0 ? -1 : 1, -1); deadBody(f, z); ctx.restore(); } }
   S.upgFx = (S.upgFx || []).filter(f => (f.t -= 1 / 60) > 0);
   for (const f of S.upgFx) {
     if (f.acid) { const x = wsx(f.x + 0.5), y = wsy(f.y + 0.4), x2 = wsx(f.x2 + 0.5), y2 = wsy(f.y2 + 0.4); ctx.strokeStyle = `rgba(200,255,120,${(f.t * 1.6).toFixed(2)})`; ctx.lineWidth = Math.max(1, z * 0.05); ctx.setLineDash([z * 0.12, z * 0.1]); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo((x + x2) / 2, Math.min(y, y2) - z * 0.6, x2, y2); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = 'rgba(200,255,120,.5)'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(x2 + (hash(i, f.x | 0, 3) - 0.5) * z * 0.6, y2 + (hash(i, 7, 3) - 0.5) * z * 0.4, z * 0.06, 0, TAU); ctx.fill(); } }
@@ -264,6 +263,9 @@ function drawUpgrades(tx0, tx1, ty0, ty1) {
   for (const c of S.ents) if (c.stuck > S.t && c.stuckGlue !== false && c.lair === undefined && !c.hib && vis(c.px, c.py) && !c.dead && entVisible(c) && S.upgFx.every(f => f.c !== c)) { const x = wsx(c.px + 0.5), y = wsy(c.py + 0.8); ctx.fillStyle = 'rgba(240,210,100,.55)'; ctx.beginPath(); ctx.ellipse(x, y, z * 0.9 * csz(c) * 0.5 + z * 0.3, z * 0.3, 0, 0, TAU); ctx.fill(); }
 }
 
+// a fallen ant is painted grey once per size and reused: a live filter on the big canvas made battles stutter
+const DEADB = new Map();
+function deadBody(f, z) { const c = f.caste === 'major' ? 'soldier' : f.caste, L = Math.max(6, Math.round(z * (c === 'soldier' ? 1.05 : 0.8) * f.big / 3) * 3), k = c + L; let b = DEADB.get(k); if (!b) { if (DEADB.size > 24) DEADB.clear(); b = document.createElement('canvas'); b.width = b.height = Math.ceil(L * 3.4 * DPR); const g = b.getContext('2d'); g.scale(DPR, DPR); g.translate(L * 1.7, L * 1.7); antBody(g, { caste: c, id: 1 }, L, '#1f1610', 0); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(70,66,62,.42)'; g.fillRect(0, 0, b.width, b.height); DEADB.set(k, b); } ctx.drawImage(b, -L * 1.7, -L * 1.7, L * 3.4, L * 3.4); }
 // ---------- the Upgrades screen ----------
 const UPG_ICON = {};
 function upgIcon(id) {

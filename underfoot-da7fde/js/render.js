@@ -268,8 +268,8 @@ function draw() {
   const P = wantPX(), t0 = performance.now(); let firstN = 0;
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   // nearest chunks first so the middle of the screen sharpens first
-  const list = [];
-  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cy * CH + CH >= -40) list.push([cx, cy, Math.hypot(cx * CH + 16 - cam.x, cy * CH + 16 - cam.y)]);
+  const list = [], Q0 = typeof sky === 'function' ? sky() : null;
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cy * CH + CH >= -40 || (Q0 && cy * CH <= Q0.f + 12 && cy * CH + CH >= Q0.f - 2 && cx * CH <= Q0.cx + 24 && cx * CH + CH >= Q0.cx - 24)) list.push([cx, cy, Math.hypot(cx * CH + 16 - cam.x, cy * CH + 16 - cam.y)]);
   list.sort((a, b) => a[2] - b[2]);
   for (const [cx, cy] of list) {
     const c = getChunk(cx, cy);
@@ -284,6 +284,7 @@ function draw() {
   drawMounds(tx0, tx1); drawTermiteMounds(tx0, tx1);
   drawThatch(tx0, tx1);
   drawHomeBanner();
+  if (Q0) drawSkyBack(Q0, tx0, tx1, ty0, ty1);
   ctx.imageSmoothingQuality = 'low'; // ground pictures are already close to screen size
   for (const [cx, cy] of list) { const c = getChunk(cx, cy); if (c.cvB) ctx.drawImage(c.cvB, wsx(cx * CH), wsy(cy * CH), CH * z + 0.5, CH * z + 0.5); }
   drawWater(tx0, tx1, ty0, ty1);
@@ -303,6 +304,7 @@ function draw() {
   drawNest(tx0, tx1, ty0, ty1);
   drawDecorItems(tx0, tx1, ty0, ty1);
   drawOverlay(tx0, tx1, ty0, ty1);
+  if (Q0) drawSkyFront(Q0, tx0, tx1, ty0, ty1);
   drawEnts(tx0, tx1, ty0, ty1);
   drawBrood(tx0, tx1, ty0, ty1);
   for (const a of S.ants) if (!a.hidden && a.px >= tx0 && a.px <= tx1 && a.py >= ty0 && a.py <= ty1) drawAnt(a);
@@ -313,6 +315,7 @@ function draw() {
   drawLighting(tx0, tx1, ty0, ty1);
   drawCurioSparkles(tx0, tx1, ty0, ty1);
   drawFx();
+  if (Q0) drawSkyOver(Q0, tx0, tx1, ty0, ty1);
   drawWeatherAndNight(tx0, tx1);
   drawFireflies(tx0, tx1);
   drawAmbientFx();
@@ -1001,7 +1004,7 @@ function drawCreature(c, x, y, z) {
   }
   ctx.restore();
   const hb = csz(c) * (c.kind === 'anteater' ? 1.6 : 1), hy = y - z * (0.4 + 0.55 * hb);
-  if (c.hp < c.maxHp && z > 8) { ctx.fillStyle = '#300'; ctx.fillRect(x - z * 0.5 * hb, hy, z * hb, 3); ctx.fillStyle = '#ff5b5b'; ctx.fillRect(x - z * 0.5 * hb, hy, z * hb * Math.max(0, c.hp) / c.maxHp, 3); barNum(x, hy, c.hp, c.maxHp); }
+  if (c.hp < c.maxHp && z > 8 && !(c.sky && c.maxHp > 100)) { ctx.fillStyle = '#300'; ctx.fillRect(x - z * 0.5 * hb, hy, z * hb, 3); ctx.fillStyle = '#ff5b5b'; ctx.fillRect(x - z * 0.5 * hb, hy, z * hb * Math.max(0, c.hp) / c.maxHp, 3); barNum(x, hy, c.hp, c.maxHp); }
 }
 
 function drawFx() {

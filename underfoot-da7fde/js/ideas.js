@@ -654,8 +654,10 @@ if ((UILAY.v || 0) < 2) { delete UILAY.pos.minimap; delete UILAY.pos.goals; UILA
 if (IDEAS.set.bigtext && UILAY.opt.size === 'normal' && !UILAY.opt.sizeSet) UILAY.opt.size = 'large';
 const MOVABLE = ['minimap', 'goals', 'clock', 'chips', 'speed', 'inspect'];
 function saveLayout() { try { localStorage.setItem('uf_layout', JSON.stringify(UILAY)); } catch (e) {} }
+// on a phone the panels have fixed places: a swipe there means scrolling the bar, not moving the panel
+const pinnedUI = () => document.body.classList.contains('ph');
 function placePanel(id) {
-  const el = $(id), p = UILAY.pos[id]; if (!el) return;
+  const el = $(id), p = pinnedUI() ? null : UILAY.pos[id]; if (!el) return;
   if (!p) { el.classList.remove('moved'); el.style.left = el.style.top = el.style.right = el.style.bottom = ''; if (id !== 'goals') el.style.position = ''; return; }
   const w = (el.offsetWidth || 120) * (UILAY.z || 1), h = (el.offsetHeight || 40) * (UILAY.z || 1), x = clamp(p.x, 0, Math.max(0, innerWidth - Math.min(w, innerWidth))), y = clamp(p.y, 0, Math.max(0, innerHeight - Math.min(h, 60)));
   const zz = UILAY.z || 1; el.classList.add('moved'); el.style.position = 'fixed'; el.style.left = (x / zz) + 'px'; el.style.top = (y / zz) + 'px'; el.style.right = 'auto'; el.style.bottom = 'auto';
@@ -683,7 +685,7 @@ function resetLayout() { UILAY.pos = {}; saveLayout(); applyLayout(); toast('Pan
     const r = el.getBoundingClientRect(); d = { el, id: el.id, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false, ev: e };
   }, true);
   addEventListener('pointermove', e => {
-    if (!d) return; const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+    if (!d) return; if (pinnedUI()) { if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 7) d = null; return; } const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
     if (!d.moved && Math.hypot(dx, dy) < 7) return;
     if (!d.moved) { d.moved = true; d.el.classList.add('dragging'); }
     UILAY.pos[d.id] = { x: d.ox + dx, y: d.oy + dy }; placePanel(d.id); e.preventDefault();
@@ -693,7 +695,9 @@ function resetLayout() { UILAY.pos = {}; saveLayout(); applyLayout(); toast('Pan
     if (was.moved) { was.el.classList.remove('dragging'); saveLayout(); const stop = ev => { ev.stopPropagation(); ev.preventDefault(); removeEventListener('click', stop, true); }; addEventListener('click', stop, true); setTimeout(() => removeEventListener('click', stop, true), 50); }
     else if (was.id === 'minimap') minimapTap(was.ev);
   }, true);
+  addEventListener('pointercancel', () => { if (d) { d.el.classList.remove('dragging'); if (d.moved) saveLayout(); d = null; } }, true); // the browser took the finger over to scroll
   addEventListener('resize', () => applyLayout());
+  { let was = null; new MutationObserver(() => { const n = pinnedUI(); if (n !== was) { was = n; applyLayout(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
   setTimeout(applyUIStyle, 0);
 })();
 function interfaceHTML() {

@@ -5,7 +5,7 @@ const NVW = 768, NVH = 512, NVMAX = 90000, NAV = new Map(), NVFREE = []; let nav
 // f: { x, y (middle), d: steps+1 for each square (0 = not reached), q, h, t: queue ends, done }
 function navNew(x, y, seeds) { const f = NVFREE.pop() || { d: new Uint16Array(NVW * NVH), q: new Int32Array(NVMAX) }; f.d.fill(0); f.ox = x - NVW / 2; f.oy = y - NVH / 2; f.x = x; f.y = y; f.h = f.t = 0; f.done = false; f.at = S.t; for (const [sx, sy] of seeds) navPut(f, sx, sy, 1); return f; }
 function navPut(f, x, y, v) { const lx = x - f.ox, ly = y - f.oy; if (lx < 0 || ly < 0 || lx >= NVW || ly >= NVH || f.t >= NVMAX) return; const i = ly * NVW + lx; if (f.d[i]) return; f.d[i] = v; f.q[f.t++] = i; }
-function navRun(f, n) { let left = n; while (left-- > 0 && f.h < f.t) { const i = f.q[f.h++], x = f.ox + i % NVW, y = f.oy + ((i / NVW) | 0), v = f.d[i] + 1; if (v > 65000) break;
+function navRun(f, n) { let left = n; while (left-- > 0 && f.h < f.t) { const i = f.q[f.h++], x = f.ox + i % NVW, y = f.oy + ((i / NVW) | 0), v = f.d[i] + 1; if (v > 65000) break; if (PORTAL && x === PORTAL.ax) { const o = portalOther(x, y); if (o) navPut(f, o[0], o[1], v); }
     for (let k = 0; k < 8; k++) { const dx = N8[k][0], dy = N8[k][1], nx = x + dx, ny = y + dy, lx = nx - f.ox, ly = ny - f.oy; if (lx < 0 || ly < 0 || lx >= NVW || ly >= NVH || f.d[ly * NVW + lx] || !walk(nx, ny, false)) continue; if (k >= 4 && !passT(tAt(nx, y), false) && !passT(tAt(x, ny), false)) continue; if (W.anyWall && wallPlantHop(x, y, nx, ny)) continue; navPut(f, nx, ny, v); } }
   if (f.h >= f.t) f.done = true; return n - Math.max(0, left); }
 const navAt = (f, x, y) => { const lx = x - f.ox, ly = y - f.oy; return lx < 0 || ly < 0 || lx >= NVW || ly >= NVH ? 0 : f.d[ly * NVW + lx]; };
@@ -19,6 +19,7 @@ function navGet(key, x, y, seeds) { if (navS !== S) { for (const e of NAV.values
 // follow a map for up to n steps. 1: on the way, 0: still working it out, -1: there is no way there
 function navGo(a, f, n = 20) { let v = navAt(f, a.x, a.y); if (!v) return f.done ? -1 : 0; if (v <= 1) return 1; const p = []; let x = a.x, y = a.y, ld = 0, lx = 0;
   while (v > 1 && p.length < n) { let best = null, bs = 1e9; for (let k = 0; k < 8; k++) { const dx = N8[k][0], dy = N8[k][1], nx = x + dx, ny = y + dy, w = navAt(f, nx, ny); if (!w || w >= v || !walk(nx, ny, false)) continue; if (k >= 4 && !passT(tAt(nx, y), false) && !passT(tAt(x, ny), false)) continue; if (W.anyWall && wallPlantHop(x, y, nx, ny)) continue; const s = (dx === lx && dy === ld ? 0 : 1) + (k >= 4 ? 0.3 : 0); if (s < bs) { bs = s; best = [nx, ny, w, dx, dy]; } }
+    if (PORTAL && x === PORTAL.ax) { const o = portalOther(x, y), w = o && navAt(f, o[0], o[1]); if (w && w < v) best = [o[0], o[1], w, 0, 0]; }
     if (!best) break; [x, y, v, lx, ld] = best; p.push(K(x, y)); }
   if (!p.length) return f.done ? -1 : 0; a.path = p; a.pi = 0; a.next = null; return 1; }
 const navSteps = (f, a) => { const v = navAt(f, a.x, a.y); return v ? v - 1 : Infinity; };

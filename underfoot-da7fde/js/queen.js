@@ -57,7 +57,7 @@ function queenProfile(a) {
     <h3>Her care</h3>
     <div style="font-size:13px">Fed</div>${bar(fed, fed > 35 ? '#7ccf6a' : '#e8634a')}
     <div style="font-size:13px">Health ${hp}/${mh}</div>${bar(hp / Math.max(1, mh) * 100, hp > mh * 0.5 ? '#7ccf6a' : '#e8634a')}
-    ${row('Attendants beside her now', near)}${row('Home', L.qroom ? 'Royal chamber' : 'No royal chamber yet')}
+    ${row('Attendants beside her now', near)}${row('Home', L.qroom ? 'Royal chamber' : queenHome() ? 'Royal chamber, still being set up' : 'No royal chamber yet')}
     <h3>Her family</h3>
     ${Object.entries(byCaste).sort((p, q) => q[1] - p[1]).map(([n, c]) => row(n, c)).join('')}${row('Brood (eggs, larvae, pupae)', brood)}
     ${oldest ? row('Oldest daughter', `<a href="javascript:void 0" onclick="profileScreen(${oldest.id})" style="color:inherit">${esc(antName(oldest))}</a>, ${ageDays(oldest).toFixed(0)} days`) : ''}

@@ -65,11 +65,11 @@ function applyOne(x, y) {
     else if (!S.rockTip) { S.rockTip = 1; toast('That\'s rock. Ants can\'t dig through it, so tunnel around it.', 'bad'); }
     if (tool === 'dig') return;
   }
-  if (tool === 'dig') { if (DIGT[t] && y > -40) { if (S.qDigs) sitePlayerDug(); S.digs.add(k); S.fills.delete(k); } }
+  if (tool === 'dig') { if (DIGT[t] && (y > -40 || skyIn(x, y))) { if (S.qDigs) sitePlayerDug(); S.digs.add(k); S.fills.delete(k); } }
   else if (tool === 'fill') { if ((t === T.AIR || t === T.WATER || t === T.LEAF) && !S.ants.some(a => a.caste === 'queen' && a.x === x && a.y === y)) { S.fills.add(k); S.digs.delete(k); } }
   else if (tool === 'erase') { flagsDown(S.squads ? S.squads.map((q, i) => i).filter(i => S.squads[i].flag && S.squads[i].flag.on === undefined && flagHit(S.squads[i].flag, x + 0.5, y + 0.5)) : []); S.digs.delete(k); S.fills.delete(k); S.chews.delete(k); S.hw.delete(k); S.lift.delete(k); if (typeof planDel === 'function') planDel(k); if (S.rooms.delete(k)) { dirtyTile(x, y); S.roomsDirty = true; } }
   else if (tool === 'room') {
-    if (y < surf(x)) return;
+    if (y < surf(x) && !skyIn(x, y)) return;
     if (t !== T.AIR && !DIGT[t]) return;
     if (t === T.WATER) return;
     if (S.rooms.get(k) === roomType) return;

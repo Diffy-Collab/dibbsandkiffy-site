@@ -39,6 +39,7 @@ function planRegions() {
   for (const g of out) { const rec = R[g.id];
     g.st = g.undug ? 'dig' : !g.ent ? 'door' : g.n < g.mn ? 'small' : g.h < g.mh ? 'short' : rec.m < g.M ? 'mat' : 'work';
     g.rec = rec; g.mat = RMAT(g.r); }
+  out.sort((a, b) => (b.r === 'queen') - (a.r === 'queen')); // the queen's room is always furnished first
   RPLAN = out; RPLAN_T = S.t; return out;
 }
 function planWord(g) {

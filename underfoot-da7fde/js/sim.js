@@ -89,6 +89,8 @@ function wallPlantHop(x, y, nx, ny) { return (wallTouch(x, y) && plantSide(nx, n
 // breadth-first path search over a reusable 512x512 window around the start (typed arrays, no allocation)
 const BW = 512, BHALF = 256, bStamp = new Uint32Array(BW * BW), bPar = new Int32Array(BW * BW), bQ = new Int32Array(BW * BW);
 let bGen = 0;
+let PORTAL = null; // the warm shaft (sky.js): { ax, ay } on the ground and { bx, by } in the treetop count as neighbors
+const portalOther = (x, y) => !PORTAL || bfsCreature ? null : x === PORTAL.ax && y === PORTAL.ay ? [PORTAL.bx, PORTAL.by] : x === PORTAL.bx && y === PORTAL.by ? [PORTAL.ax, PORTAL.ay] : null;
 function bfs(sx, sy, goal, limit, raft) {
   const sk = K(sx, sy);
   if (goal(sx, sy, sk)) return [];
@@ -98,6 +100,7 @@ function bfs(sx, sy, goal, limit, raft) {
   let qh = 0, qt = 0; bQ[qt++] = si;
   while (qh < qt && qh < limit) {
     const i = bQ[qh++], lx = i % BW, ly = (i / BW) | 0, x = ox + lx, y = oy + ly;
+    if (PORTAL && x === PORTAL.ax) { const o = portalOther(x, y); if (o) { const px = o[0] - ox, py = o[1] - oy, ni = py * BW + px; if (px >= 0 && py >= 0 && px < BW && py < BW && bStamp[ni] !== g) { bStamp[ni] = g; bPar[ni] = i; bQ[qt++] = ni; if (goal(o[0], o[1], K(o[0], o[1]))) { pathBudget -= qh; const p = []; let c = ni; while (c !== si && c !== -1) { p.push(K(ox + c % BW, oy + ((c / BW) | 0))); c = bPar[c]; } return p.reverse(); } } } }
     for (let d = 0; d < 8; d++) {
       const dx = N8[d][0], dy = N8[d][1], nlx = lx + dx, nly = ly + dy;
       if (nlx < 0 || nly < 0 || nlx >= BW || nly >= BW) continue;
@@ -225,6 +228,7 @@ function stepMove(a, dt) {
   if (a.carry === 'c' || a.carry === 'p') sp *= 0.85;
   if (S.pebbles.size && S.pebbles.has(k)) sp *= 0.6;
   sp *= moveBonus(a, tx, ty);
+  const hop = PORTAL && a.x === PORTAL.ax && tx === PORTAL.ax && Math.abs(ty - a.y) > 8; if (hop) { sp = ty < a.y ? 15 : 11; a.ride = S.t + 0.3; } // riding the warm air up, or gliding down it
   const dx = tx - a.px, dy = ty - a.py, d = Math.hypot(dx, dy), step = sp * dt;
   if (d > 0.001) a.ang = Math.atan2(dy, dx);
   if (d <= step) {
@@ -471,7 +475,7 @@ function doDig(a) {
     S.busy.delete(k);
     if (!S.digs.has(k) || !DIGT[tAt(x, y)]) return;
     const was = tAt(x, y);
-    emitCrumbs(x, y, 7, crumbCol(x, y)); setT(x, y, T.AIR); S.digs.delete(k); S.stats.dug++; gainXP(a, 'dig');
+    emitCrumbs(x, y, 7, crumbCol(x, y)); setT(x, y, T.AIR); S.digs.delete(k); S.stats.dug++; gainXP(a, 'dig'); if (typeof lootDig === 'function') lootDig(x, y);
     if (was === T.CLAY || was === T.MOUND) unlock('clay');
     if (was === T.RWOOD) rwoodDug(x, y);
     for (const e of S.ents) if (!e.found && Math.abs(e.x - x) <= 1 && Math.abs(e.y - y) <= 1) discover(e);
@@ -585,10 +589,12 @@ function queenPlan(hx) {
   return null;
 }
 // queen
+// her home: the finished royal chamber, or one that's dug out and still being set up. She moves in right away; the bonus comes when it's done
+function queenHome() { if (S.roomCount.queen > 0) return k => roomOf(k) === 'queen'; const g = typeof RPLAN !== 'undefined' && S.x50 && S.x50.rplan ? RPLAN.find(p => p.r === 'queen' && (p.st === 'mat' || p.st === 'work') && p.tiles.some(k => S.x50.rplan[k] === 'queen')) : null; return g ? k => g.set.has(k) && getT(KX(k), KY(k)) === T.AIR : null; }
 function queenBrain(a) {
   if (a.hunger < 30 && S.tot.food > 0 && tryEat(a)) return;
-  const qroom = S.roomCount.queen > 0;
-  if (qroom && roomOf(K(a.x, a.y)) !== 'queen') { if (goTo(a, (x, y, k) => roomOf(k) === 'queen', null, 8000)) { a.goal = 'Moving to the royal chamber'; return; } }
+  const qroom = S.roomCount.queen > 0, home = queenHome();
+  if (home && !home(K(a.x, a.y))) { if (goTo(a, (x, y, k) => home(k), null, 20000)) { a.goal = 'Moving to the royal chamber'; return; } }
   // a lone queen digs her own founding chamber if nobody marks one for her, the way real queens do
   if (!workers().length && scoutBrain(a)) return;
   if (!workers().length && !S.digs.size && !qroom && a.y < surf(a.x) && S.cfg.mode === 'sandbox' && S.site !== 'pick' && (!a.autoDug || (a.autoDug !== true && S.t > a.autoDug))) {
@@ -604,14 +610,14 @@ function queenBrain(a) {
     if (first) toast('Your queen is digging her founding chamber. Mark your own tunnels with Dig and she\'ll follow yours instead.', 'fact', undefined, a);
   }
   if (!workers().length && S.digs.size) { if (JOBS.dig(a)) { a.goal = 'Digging her founding chamber'; return; } }
-  if (!qroom && (a.y < surf(a.x) || a.seekDeep < S.t)) {
+  if (!home && (a.y < surf(a.x) || a.seekDeep < S.t)) {
     a.seekDeep = S.t + 20;
     const area = bfsArea(a.x, a.y, 1200, false);
     let best = null; for (const k of area) { const y = KY(k), x = KX(k); if (Math.abs(x - S.home.x) <= 14 && y >= surf(x) + 1 && (!best || y > KY(best))) best = k; } // only near home, never a rival's nest
     if (best && best !== K(a.x, a.y) && goTo(a, (x, y, k) => k === best, null, 3000)) { a.goal = 'Seeking a safe spot underground'; return; }
   }
   // she rests on a floor, never clinging to a ceiling or wall: in the royal chamber, on its floor near the middle
-  if (S.site !== 'pick' && S.site !== 'scout' && a.y >= surf(a.x)) { if (queenSettle(a, qroom)) return; }
+  if (S.site !== 'pick' && S.site !== 'scout' && a.y >= surf(a.x)) { if (queenSettle(a, home)) return; }
   // lay eggs
   a.goal = 'Laying eggs';
   if (a.layT0 === undefined) a.layT0 = S.t;
@@ -636,14 +642,14 @@ function queenBrain(a) {
   a.act = { t: 1.5 };
 }
 function queenSettle(a, qroom) {
-  const onFloor = SOLID[getT(a.x, a.y + 1)], inRoom = qroom && roomOf(K(a.x, a.y)) === 'queen';
+  const onFloor = SOLID[getT(a.x, a.y + 1)], inRoom = qroom && qroom(K(a.x, a.y));
   if (onFloor && (!qroom || inRoom) && (a.qSpot === K(a.x, a.y) || !qroom)) return false;
   if (a.qNext && S.t < a.qNext) return false; a.qNext = S.t + 4;
   const area = bfsArea(a.x, a.y, 900, false); let cx = 0, n = 0;
-  if (qroom) for (const k of area) if (roomOf(k) === 'queen') { cx += KX(k); n++; }
+  if (qroom) for (const k of area) if (qroom(k)) { cx += KX(k); n++; }
   cx = n ? cx / n : a.x;
   let best = null, bs = 1e9;
-  for (const k of area) { const x = KX(k), y = KY(k); if (!SOLID[getT(x, y + 1)] || getT(x, y) !== T.AIR) continue; if (qroom ? roomOf(k) !== 'queen' : (Math.abs(x - a.x) > 6 || Math.abs(y - a.y) > 4)) continue;
+  for (const k of area) { const x = KX(k), y = KY(k); if (!SOLID[getT(x, y + 1)] || getT(x, y) !== T.AIR) continue; if (qroom ? !qroom(k) : (Math.abs(x - a.x) > 6 || Math.abs(y - a.y) > 4)) continue;
     const s = Math.abs(x - cx) * (qroom ? 1 : 0.5) + Math.abs(y - a.y) * (qroom ? 0.05 : 1) + (S.brood.some(b => b.x === x && b.y === y) ? 0.3 : 0); if (s < bs) { bs = s; best = k; } }
   if (!best) return false;
   a.qSpot = best; if (best === K(a.x, a.y)) return false;
@@ -722,7 +728,7 @@ function discover(e) {
   e.found = true;
   if (e.food) { S.stats.found++; if (!S.firstFood) { S.firstFood = 1; toast('A scout found ' + e.name.toLowerCase() + '! Foragers will follow her trail.', 'good', undefined, e); } }
   if (e.fact) unlock(e.fact);
-  if (e.def && e.def.hostile && !S.warned?.[e.kind]) { (S.warned ||= {})[e.kind] = 1; toast('Danger: a ' + e.def.name.toLowerCase() + ' is nearby!', 'bad', undefined, e); }
+  if (e.def && e.def.hostile && !S.warned?.[e.kind]) { (S.warned ||= {})[e.kind] = 1; toast('Danger: a' + (/^[aeiou]/i.test(e.def.name) ? 'n ' : ' ') + e.def.name.toLowerCase() + ' is nearby!', 'bad', undefined, e); }
 }
 function unlock(id, p = 1) {
   if (S.facts.has(id) || !FACT[id] || R() > p) return;
