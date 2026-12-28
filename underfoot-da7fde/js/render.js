@@ -945,8 +945,8 @@ const SEL_RING = { spider: [0.78, 0], frog: [1.0, -0.32], caterpillar: [0.5, 0],
 function deadSprite(e, z, f) {
   const k = e.from, key = Math.round(z * 4) + '|' + Math.round(f * 10);
   if (e._dc && e._dc.key === key && e._dc.cv && e._dc.cv.getContext) return e._dc; // (a sprite that came back from a save file is not a picture any more)
-  const S2 = Math.ceil(z * 9), cvs = document.createElement('canvas'); cvs.width = cvs.height = S2; const g2 = cvs.getContext('2d');
-  const gh = { kind: k, id: e.id, def: CDEF[k], hp: 1, maxHp: 1, path: null, found: true, t0: -1e9, ang: Math.cos(e.dang || 0) < 0 ? Math.PI : 0, px: 0, py: 0, x: 0, y: 0 };
+  const S2 = Math.ceil(z * Math.max(9, ((CSIZE[k] || [1])[0]) * 4.6)), cvs = document.createElement('canvas'); cvs.width = cvs.height = S2; const g2 = cvs.getContext('2d');
+  const gh = { kind: k, id: e.id, limp: true, def: CDEF[k], hp: 1, maxHp: 1, path: null, found: true, t0: -1e9, ang: Math.cos(e.dang || 0) < 0 ? Math.PI : 0, px: 0, py: 0, x: 0, y: 0 };
   if (k === 'centipede') { gh.tr = []; for (let i = 0; i < 22; i++) { const a = 0.2 + i * 0.24, r = 1.15 - i * 0.03; gh.tr.push([Math.cos(a) * r, -Math.abs(Math.sin(a)) * r * 0.32]); } gh.px = gh.tr[0][0] - 0.5; gh.py = gh.tr[0][1] - 0.5; }
   const keepCtx = ctx, keepT = S.t, keepCam = { x: cam.x, y: cam.y }, keepW = CW, keepH = CHh;
   try { ctx = g2; S.t = 500 + (e.id % 97); CW = S2; CHh = S2; cam.x = 0.5; cam.y = 0.5; // world (0,0) tile lands mid-canvas
@@ -960,7 +960,8 @@ function deadSprite(e, z, f) {
 }
 function drawDeadCreature(e, x, y, z) {
   const f = 0.55 + 0.45 * clamp(e.amt / (e.max0 || e.amt || 1), 0, 1), sp = deadSprite(e, z, Math.round(f * 10) / 10); if (!sp.ok) return;
-  const w = (sp.x1 - sp.x0) * f, h = (sp.y1 - sp.y0) * f, foot = wsy(e.y + 1), flip = e.from === 'centipede' || e.from === 'worm' ? 1 : -1;
+  const w = (sp.x1 - sp.x0) * f, h = (sp.y1 - sp.y0) * f * (e.from === 'frog' ? 0.78 : 1), foot = wsy(e.y + 1), flip = e.from === 'centipede' || e.from === 'worm' || !BUGLIKE(e.from) ? 1 : -1; // bugs die on their backs; frogs, birds and other big animals lie down the right way up
+  { const hw = w / z * 0.4, gy = Math.round(e.y) + 1, cx = e.x + 0.5, sup = d => SOLID[tAt(Math.floor(cx + d), gy)] || SOLID[tAt(Math.floor(cx + d), gy + 1)]; const L = sup(-hw), Q = sup(hw); if (L !== Q) for (let s = 0.25; s <= hw * 1.6; s += 0.25) { const m = L ? -s : s; if (sup(L ? hw - s : s - hw) || s + 0.25 > hw * 1.6) { x += m * z; break; } } } // never hanging over a drop
   ctx.save(); ctx.translate(x, foot - h / 2); ctx.scale(1, flip);
   ctx.drawImage(sp.cv, sp.x0, sp.y0, sp.x1 - sp.x0, sp.y1 - sp.y0, -w / 2, -h / 2, w, h); ctx.restore();
   if (f < 0.95) { ctx.fillStyle = 'rgba(70,52,40,.7)'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(x + (hash(e.id, i, 61) - 0.5) * w * 1.1, foot - z * 0.05, z * 0.05, 0, TAU); ctx.fill(); } }

@@ -36,8 +36,8 @@ AI.armyant = c => {
   if (prey && R() < 0.2) { prey.hp -= 4; if (prey.hp <= 0) prey.dead = true; }
   const a = nearestAnt(c.px, c.py, 2); if (a && a.y < surf(a.x) + 1 && cPathTo(c, (x, y) => Math.abs(x - a.x) <= 1 && Math.abs(y - a.y) <= 1, 200)) { if (c.path.length > 2) c.path.length = 2; return; }
   if (Math.abs(c.x - c.goX) < 3) { c.dead = true; c.gone = true; return; }
-  const nx = c.x + Math.sign(c.goX - c.x), ny = surf(nx) - 1 + (R() < 0.3 ? -1 : 0);
-  if (!cPathTo(c, (x, y) => Math.abs(x - nx) <= 1 && y < surf(x) && y >= surf(x) - 2, 300)) { c.path = [K(nx, surf(nx) - 1)]; c.pi = 0; }
+  const nx = c.x + Math.sign(c.goX - c.x), ny = footY(nx) + (R() < 0.3 ? -1 : 0);
+  if (!cPathTo(c, (x, y) => Math.abs(x - nx) <= 1 && y <= footY(x) && y >= footY(x) - 1, 300)) { c.path = [K(nx, footY(nx))]; c.pi = 0; }
 };
 X50.ticks.push(() => {
   const X = x50(); if (X.classMode || !colonyReady(12)) return;
@@ -180,7 +180,7 @@ ART2.flicker = (c, z) => { // a northern flicker: barred brown back, spotted bel
 };
 X50.ticks.push(() => {
   const X = x50(); if (X.classMode || !colonyReady(8)) return; let m = 0, mx = S.home.x; for (const k in S.mounds) { m += S.mounds[k]; }
-  if (m < 30 || isNight() || (season() !== 2 && season() !== 3 && R() < 0.5)) return;
+  if (isNight() || (!MT() && (m < 30 || (season() !== 2 && season() !== 3 && R() < 0.5)))) return; // in a match it comes on its day, whoever has dug more
   X.peckAt ??= S.t + DAY * (6 + R() * 5); if (S.t < X.peckAt) return; const LV = threatLv('peck', X.peckAt); X.peckAt = S.t + DAY * (8 + R() * 6);
   let best = 0; for (const k in S.mounds) if (S.mounds[k] > best) { best = S.mounds[k]; mx = +k; }
   const c = mkCreature('flicker', mx + 1, surf(mx + 1) - 1, { found: true }); if (c) { c.until = S.t + DAY * 0.3 * lvMul(LV); c.maxHp = Math.round(c.maxHp * lvMul(LV)); c.hp = c.maxHp; threatBegin('peck', LV); }

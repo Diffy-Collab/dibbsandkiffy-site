@@ -307,7 +307,7 @@ function anteaterAI(c) {
     if (c.y >= surf(c.x)) { c.path = [K(c.x, c.y - 1)]; c.pi = 0; return; }
     const dir = c.x >= hx ? 1 : -1;
     if (Math.abs(c.x - hx) > 110) { c.dead = true; return; }
-    c.path = [K(c.x + dir, surf(c.x + dir) - 1)]; c.pi = 0; return;
+    c.path = [K(c.x + dir, footY(c.x + dir))]; c.pi = 0; return;
   }
   // tongue: snatch ants within reach
   if (c.state !== 'walk') c.feedT += 1;
@@ -326,7 +326,7 @@ function anteaterAI(c) {
       if (c.thornT > 25) { c.state = 'leave'; toast('The anteater gave up on the thorns and wandered off.', 'good', undefined, c); }
       return;
     }
-    c.path = [K(c.x + dir, surf(c.x + dir) - 1)]; c.pi = 0; return;
+    c.path = [K(c.x + dir, footY(c.x + dir))]; c.pi = 0; return;
   }
   if (c.state === 'dig') { // rip the nest open with its claws, straight down
     const ny = c.y + 1;

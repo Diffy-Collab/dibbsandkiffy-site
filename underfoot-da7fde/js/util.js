@@ -33,7 +33,7 @@ function fbm1(x, s, o) { let v = 0, a = 0.5, f = 1, n = 0; for (let i = 0; i < o
 
 // small seeded RNG
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
-const R = Math.random;
+let RNG = null; const R = () => RNG ? RNG() : Math.random(); // a match builds its map from a shared seed (match.js)
 function pick(a) { return a[Math.floor(R() * a.length)]; }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 

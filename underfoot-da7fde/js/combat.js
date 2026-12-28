@@ -114,7 +114,7 @@ NEST_TAP.pit = NEST_TAP.resin = NEST_TAP.post = 1; BUILD_TIER.pit = 2; BUILD_TIE
 const TRAP_COST = { pit: 6, resin: 8, post: 10 };
 function trapFloor(x, y) { if (getT(x, y) !== T.AIR) return null; for (let yy = y; yy < y + 8; yy++) { if (getT(x, yy) !== T.AIR) return null; if (SOLID[getT(x, yy + 1)]) return { x, y: yy }; } return null; }
 function trapWhy(k, x, y) { const f = trapFloor(x, y), T2 = (S.x50 && S.x50.traps) || []; if (!f) return [null, 'Pick open ground or a tunnel floor'];
-  if (T2.some(t => Math.abs(t.x - f.x) < 2 && Math.abs(t.y - f.y) < 2)) return [f, 'Too close to another trap or post'];
+  if (T2.some(t => Math.abs(t.x - f.x) < 3 && Math.abs(t.y - f.y) < 2)) return [f, 'Too close to another trap or post'];
   if (T2.filter(t => (t.k === 'post') === (k === 'post')).length >= (k === 'post' ? 6 : 14)) return [f, k === 'post' ? 'You have 6 guard posts already' : 'You have 14 traps already'];
   return [f, null]; }
 (() => { const nt = window.nestTap; window.nestTap = function (x, y) { if (!TRAP_COST[buildType]) return nt.apply(this, arguments); const k = buildType, [f, why] = trapWhy(k, x, y);
@@ -122,7 +122,7 @@ function trapWhy(k, x, y) { const f = trapFloor(x, y), T2 = (S.x50 && S.x50.trap
   const X = x50(); X.traps ||= []; X.traps.push({ k, x: f.x, y: f.y, ready: 0, uses: k === 'resin' ? 6 : 0 }); toast(BUILDS[k][0] + ' set!', 'good', 'traps', f); unlock('traps'); }; })();
 X50.ticks.push(() => { const X = x50(); if (!X.traps || !X.traps.length) return;
   for (const t of X.traps) { if (t.k === 'post') continue;
-    for (const c of S.ents) { if (c.dead || !c.def || !c.def.hostile || c.def.fly || Math.abs(c.x - t.x) > 1 || Math.abs(c.y - t.y) > 1) continue;
+    for (const c of S.ents) { if (c.dead || !c.def || !c.def.hostile || c.def.fly || Math.abs(c.x - t.x) > (bbFit(t.k, t.x, t.y) > 1.6 ? 2 : 1) || Math.abs(c.y - t.y) > 1) continue; // as wide as it looks
       if (t.k === 'pit' && !(t.ready > S.t)) { c.hp = Math.max(1, c.hp - 15); c.slowUntil = S.t + 5; c.slowK = 0; t.ready = S.t + 40; (X.cfx ||= []).push({ k: 'pit', x: t.x, y: t.y, t: 0 }); if (!X.pitTold) { X.pitTold = 1; toast('A ' + c.def.name.toLowerCase() + ' fell into your pit trap!', 'good', 'traps', c); } }
       if (t.k === 'resin' && !(c.slowUntil > S.t)) { c.slowUntil = S.t + 8; c.slowK = 0.35; t.uses--; } } }
   X.traps = X.traps.filter(t => t.k !== 'resin' || t.uses > 0); });
@@ -144,7 +144,7 @@ function trapSprite(g, k, z, t) {
 }
 X50.draws.push((tx0, tx1, ty0, ty1) => {
   const X = S.x50; if (!X) return; const z = cam.z, t = performance.now() / 1000;
-  for (const tr of X.traps || []) { if (!nearTile(tr.x, tr.y, tx0, tx1, ty0, ty1)) continue; ctx.save(); ctx.translate(wsx(tr.x + 0.5), wsy(tr.y + 1)); if (isFlip('trap:' + tr.x + ',' + tr.k)) ctx.scale(-1, 1); ctx.globalAlpha = tr.k === 'pit' && tr.ready > S.t ? 0.55 : 1; trapSprite(ctx, tr.k, z, t); ctx.restore(); }
+  for (const tr of X.traps || []) { if (!nearTile(tr.x, tr.y, tx0, tx1, ty0, ty1)) continue; ctx.save(); ctx.translate(wsx(tr.x + 0.5), wsy(tr.y + 1)); if (isFlip('trap:' + tr.x + ',' + tr.k)) ctx.scale(-1, 1); ctx.globalAlpha = tr.k === 'pit' && tr.ready > S.t ? 0.55 : 1; trapSprite(ctx, tr.k, z * bbFit(tr.k, tr.x, tr.y), t); ctx.restore(); }
   // ability effects
   if (X.cfx && X.cfx.length) { X.cfx = X.cfx.filter(f => (f.t += 1 / 60) < 0.8); for (const f of X.cfx) { const k = 1 - f.t / 0.8; ctx.save();
     if (f.k === 'acid') { const x1 = wsx(f.x + 0.5), y1 = wsy(f.y + 0.4), x2 = wsx(f.x2 + 0.5), y2 = wsy(f.y2 + 0.5), u = Math.min(1, f.t / 0.35); ctx.strokeStyle = `rgba(210,240,90,${k.toFixed(2)})`; ctx.lineWidth = Math.max(1.5, z * 0.08); ctx.setLineDash([z * 0.15, z * 0.1]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2, Math.min(y1, y2) - z * 1.2, x1 + (x2 - x1) * u, y1 + (y2 - y1) * u - Math.sin(u * Math.PI) * z * 0.6); ctx.stroke(); ctx.setLineDash([]); }

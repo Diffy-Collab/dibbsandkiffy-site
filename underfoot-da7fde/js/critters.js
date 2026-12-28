@@ -114,7 +114,7 @@ function artAntlion(c, z) {
 
 // ---------- frog ----------
 function artFrog(c, z) {
-  const breath = Math.sin(S.t * 3 + c.id) * 0.5 + 0.5, blink = (S.t * 0.4 + c.id * 0.37) % 1 < 0.03;
+  const breath = c.limp ? 0 : Math.sin(S.t * 3 + c.id) * 0.5 + 0.5, blink = c.limp || (S.t * 0.4 + c.id * 0.37) % 1 < 0.03; // a dead one is slumped with its eye shut
   // back leg: folded thigh, shin and webbed foot
   gEll(-z * 0.55, -z * 0.02, z * 0.48, z * 0.3, -0.35, '#4fb55b', '#2a6e33');
   gEll(-z * 0.2, z * 0.25, z * 0.42, z * 0.14, 0.12, '#46a852', '#26672f');

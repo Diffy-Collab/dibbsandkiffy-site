@@ -6,7 +6,7 @@ const keys = new Set();
 
 function frame(now) {
   const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-  if (S && !S.paused && !S.over) {
+  if (S && !S.paused && !S.over && !mtHeld()) {
     acc += dt * S.speed * (ideaOn('slow', false) ? 0.6 : 1); let n = 0;
     while (acc >= STEP && n < 16) { simStep(STEP); acc -= STEP; n++; }
     if (S.demo && tod() > 0.5) S.t -= DAY * 0.4;

@@ -195,7 +195,7 @@ function hotelArt(z, t) {
   for (let i = 0; i < (typeof HOTEL_CUR !== 'undefined' && HOTEL_CUR ? Math.min(3, HOTEL_CUR.bees || 0) : 3); i++) { const a = t * 2 + i * 2.1, bx = Math.cos(a) * z * 1.8, by = -z * 3.2 + Math.sin(a * 1.3) * z * 0.6; ctx.save(); ctx.translate(bx, by); if (-Math.sin(a) < 0) ctx.scale(-1, 1); artBee({ id: i }, z * 0.85); ctx.restore(); }
 }
 (() => { const i = X50.draws.findIndex(f => String(f).includes('X.hotels')); const fn = (tx0, tx1) => { const X = S.x50; if (!X || !X.hotels) return; const z = cam.z, t = performance.now() / 1000;
-  for (const h of X.hotels) { if (h.x < tx0 - 4 || h.x > tx1 + 4) continue; groundFoot(h.x, 1, z); ctx.save(); ctx.translate(wsx(h.x + 0.5), wsy(gtop(h.x))); if (isFlip('hotel:' + h.x)) ctx.scale(-1, 1); HOTEL_CUR = h; try { hotelArt(z, t); } finally { HOTEL_CUR = null; ctx.restore(); } } };
+  for (const h of X.hotels) { if (h.x < tx0 - 4 || h.x > tx1 + 4) continue; groundFoot(h.x, 1, z); ctx.save(); ctx.translate(wsx(h.x + 0.5), wsy(gtop(h.x))); if (isFlip('hotel:' + h.x)) ctx.scale(-1, 1); HOTEL_CUR = h; try { hotelArt(z * BBS.hotel, t); } finally { HOTEL_CUR = null; ctx.restore(); } } };
   if (i >= 0) X50.draws[i] = fn; else X50.draws.push(fn); })();
 
 // ---------- menu pictures: satellite nest and bug hotel ----------

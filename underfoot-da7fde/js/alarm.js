@@ -52,7 +52,7 @@ X50.ticks.push(() => { const X = x50(), act = alActive(); if (X.alSend) { if (ac
   if (S.t - c.t < 5 && S.t >= c.t) return c.p; const p = alPupae(); if (!p.length) return ga.apply(this, arguments); const b = p[Math.floor(p.length / 2)]; c = { t: S.t, p: { x: b.x, y: b.y } }; return c.p; }; })();
 // an attack begins: normal speed, and open the panel if it was folded away
 (() => { const tb = window.threatBegin; window.threatBegin = function (kind) { const n0 = ((S.x50 && S.x50.inc) || []).length, r = tb.apply(this, arguments);
-  if (((S.x50 && S.x50.inc) || []).length > n0 && TH[kind] && TH[kind].combat && !S.demo) { alLookN = 0; if (S.speed > 1) { S.speed = 1; toast('Back to normal speed: your colony is under attack.', 'bad'); if (typeof updateHud === 'function') updateHud(true); } const el = $('trials'); if (el) el.classList.remove('min'); drawTrials(true); } return r; }; })();
+  if (((S.x50 && S.x50.inc) || []).length > n0 && TH[kind] && TH[kind].combat && !S.demo) { alLookN = 0; if (S.speed > 1 && !(S.near && S.x50.match)) { S.speed = 1; toast('Back to normal speed: your colony is under attack.', 'bad'); if (typeof updateHud === 'function') updateHud(true); } const el = $('trials'); if (el) el.classList.remove('min'); drawTrials(true); } return r; }; })();
 
 (() => { const css = document.createElement('style'); css.textContent = `
 #trials .trow.now{display:block;cursor:pointer}#trials .alw{font-weight:800;color:#ffd27a;font-size:13px;margin:4px 0 2px}#trials .alt{font-size:12.5px;line-height:1.35;color:#f3e4cf;margin:2px 0}

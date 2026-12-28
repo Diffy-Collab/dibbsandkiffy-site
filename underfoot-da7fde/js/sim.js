@@ -75,6 +75,7 @@ function walk(x, y, raft) {
   if (bfsCreature && S.majorBlock && S.majorBlock.size && S.majorBlock.has(K(x, y))) return false; // a supermajor plugs this tunnel
   if (bfsCreature && bfsBig && y < surf(x) && thornAt(x, y)) return false; // thorn bushes keep big animals out
   const t = tAt(x, y);
+  if (bfsCreature && t !== T.WATER && passT(t, raft) && tAt(x, y + 1) === T.WATER) return bfsFloat; // raiders cross a pond on its surface, the way fire ants raft (afloat.js)
   if (!passT(t, raft)) return false;
   if (bfsGround) { const b = tAt(x, y + 1); return t === T.LEAF || SOLID[b] === 1 || b === T.LEAF; }
   if (t === T.LEAF || t === T.WATER || t === T.WOOD) return true;

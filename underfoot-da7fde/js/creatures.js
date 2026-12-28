@@ -168,8 +168,8 @@ function creatureDie(c, killer) {
 
 // climbers can go up walls and across ceilings; everything else needs ground (or a leaf) under its feet
 const CLIMBERS = { centipede: 1, raider: 1, rmajor: 1, guard: 1, rqueen: 1, termite: 1, tsoldier: 1, springtail: 1 };
-let bfsGround = false;
-function cWalk(c, x, y) { bfsCreature = true; bfsBig = BIG_THORNED.has(c.kind); bfsGround = !CLIMBERS[c.kind]; const r = walk(x, y, false); bfsCreature = false; bfsBig = false; bfsGround = false; return r; }
+let bfsGround = false, bfsFloat = false;
+function cWalk(c, x, y) { bfsCreature = true; bfsBig = BIG_THORNED.has(c.kind); bfsGround = !CLIMBERS[c.kind]; bfsFloat = floats(c); const r = walk(x, y, false); bfsCreature = false; bfsBig = false; bfsGround = false; bfsFloat = false; return r; }
 function cMove(c, dt) {
   const k = c.path[c.pi], tx = KX(k), ty = KY(k);
   if (!c.def.fly && !cWalk(c, tx, ty)) { c.path = null; return; }
@@ -181,7 +181,7 @@ function cMove(c, dt) {
 }
 function cPathTo(c, goal, limit) {
   if (pathBudget <= 0) return false;
-  bfsCreature = true; bfsBig = BIG_THORNED.has(c.kind); bfsGround = !CLIMBERS[c.kind]; const p = bfs(c.x, c.y, goal, limit, false); bfsCreature = false; bfsBig = false; bfsGround = false;
+  bfsCreature = true; bfsBig = BIG_THORNED.has(c.kind); bfsGround = !CLIMBERS[c.kind]; bfsFloat = floats(c); const p = bfs(c.x, c.y, goal, limit, false); bfsCreature = false; bfsBig = false; bfsGround = false; bfsFloat = false;
   if (p && p.length) { c.path = p; c.pi = 0; return true; }
   return false;
 }
