@@ -31,10 +31,10 @@ X50.orders.push({ id: 'radio', title: 'Weather radio', html: () => { const X = x
 X50.draws.push(() => {
   const on = S.x50 && S.x50.wxOn; if (!on) return; const t = performance.now() / 1000;
   if (on.k === 'hail') { ctx.save(); ctx.fillStyle = 'rgba(40,50,70,.16)'; ctx.fillRect(0, 0, CW, CHh); ctx.fillStyle = 'rgba(240,246,255,.9)';
-    for (let i = 0; i < 90; i++) { const x = (hash(i, 1, 71) * CW + t * 30) % CW, y = (hash(i, 2, 71) * CHh + t * (380 + hash(i, 3, 71) * 200)) % CHh, gy = wsy(gtop(Math.floor((x - CW / 2) / cam.z + cam.x))); if (y > gy) continue; ctx.beginPath(); ctx.arc(x, y, 1.6 + hash(i, 4, 71) * 2, 0, TAU); ctx.fill(); }
+    for (let i = 0; i < 90; i++) { const x = wrapX(hash(i, 1, 71) * (CW + 80) + t * 30), y = wrapY(hash(i, 2, 71) * (CHh + 80) + t * (380 + hash(i, 3, 71) * 200)), gy = wsy(gtop(Math.floor((x - CW / 2) / cam.z + cam.x))); if (y > gy) continue; ctx.beginPath(); ctx.arc(x, y, 1.6 + hash(i, 4, 71) * 2, 0, TAU); ctx.fill(); }
     ctx.restore(); }
   if (on.k === 'heat' && tod() > 0.18 && tod() < 0.55) { ctx.save(); ctx.fillStyle = 'rgba(255,150,40,.08)'; ctx.fillRect(0, 0, CW, CHh); ctx.strokeStyle = 'rgba(255,240,220,.12)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 14; i++) { const x0 = hash(i, 5, 72) * CW, gx = Math.floor((x0 - CW / 2) / cam.z + cam.x), gy = wsy(gtop(gx)); ctx.beginPath(); for (let k = 0; k < 8; k++) { const y = gy - 6 - k * 7; ctx.lineTo(x0 + Math.sin(t * 3 + k + i) * 4, y); } ctx.stroke(); } ctx.restore(); }
+    for (let i = 0; i < 14; i++) { const x0 = wrapX(hash(i, 5, 72) * (CW + 80)), gx = Math.floor((x0 - CW / 2) / cam.z + cam.x), gy = wsy(gtop(gx)); ctx.beginPath(); for (let k = 0; k < 8; k++) { const y = gy - 6 - k * 7; ctx.lineTo(x0 + Math.sin(t * 3 + k + i) * 4, y); } ctx.stroke(); } ctx.restore(); }
 });
 
 // ---------- 14. spring groundwater seeps into the deepest tunnels ----------

@@ -103,8 +103,8 @@ function drawMotes(tx0, tx1, ty0, ty1, W) {
   const z = cam.z, tw = tx1 - tx0 + 1, th = ty1 - ty0 + 1; if (z < 8) return;
   ctx.fillStyle = 'rgba(255,236,200,.7)';
   for (let i = 0; i < 90; i++) {
-    const fx = (hash(i, 7, 810) + S.t * 0.004 * (0.5 + hash(i, 8, 810))) % 1, fy = (hash(i, 9, 810) + Math.sin(S.t * 0.3 + i) * 0.004 + S.t * 0.0015) % 1;
-    const wx = tx0 + fx * tw, wy = ty0 + fy * th, ix = Math.floor(wx), iy = Math.floor(wy);
+    const sw = CW / z + 2, sh = CHh / z + 2, md = (v, n) => (v % n + n) % n; // spots in the world, not on the screen
+    const wx = cam.x - sw / 2 + md((hash(i, 7, 810) + S.t * 0.004 * (0.5 + hash(i, 8, 810))) * sw - cam.x, sw), wy = cam.y - sh / 2 + md((hash(i, 9, 810) + Math.sin(S.t * 0.3 + i) * 0.004 + S.t * 0.0015) * sh - cam.y, sh), ix = Math.floor(wx), iy = Math.floor(wy);
     if (iy < surf(ix) + 1 || tAt(ix, iy) !== T.AIR) continue;
     const l = LBuf[(iy - ty0) * W + (ix - tx0)] || 0; if (l < 0.2) continue;
     ctx.globalAlpha = Math.min(1, l) * (0.4 + 0.4 * Math.sin(S.t * 2 + i)); ctx.fillRect(wsx(wx), wsy(wy), Math.max(1, z * 0.05), Math.max(1, z * 0.05));
@@ -115,11 +115,14 @@ function drawMotes(tx0, tx1, ty0, ty1, W) {
 // fireflies over the grass on warm nights
 function drawFireflies(tx0, tx1) {
   const dark = nightDark(), se = season(); if (dark < 0.15 || se === 3 || S.rain) return;
-  const z = cam.z, n = se === 1 ? 36 : se === 0 ? 14 : 8;
+  const z = cam.z, many = se === 1 ? 0.9 : se === 0 ? 0.42 : 0.24, C = 3;
+  // each firefly lives over its own few squares of meadow, so it stays there when you scroll away and back
+  const top = x => Math.min(landTop(x - 1), landTop(x), landTop(x + 1));
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < n; i++) {
-    const span = tx1 - tx0 + 1, bx = tx0 + ((hash(i, 1, 820) * span + Math.sin(S.t * 0.13 + i) * 3) % span + span) % span;
-    const gy = landTop(Math.floor(bx)) - 1.2 - hash(i, 2, 820) * 7 + Math.sin(S.t * 0.4 + i * 2) * 0.8;
+  for (let i = Math.floor(tx0 / C) - 2; i <= Math.ceil(tx1 / C) + 2; i++) {
+    if (hash(i, 4, 820) > many) continue;
+    const bx = i * C + hash(i, 1, 820) * C + Math.sin(S.t * 0.13 + i * 1.7) * 3, fx = Math.floor(bx), u = bx - fx;
+    const gy = top(fx) * (1 - u) + top(fx + 1) * u - 1.2 - hash(i, 2, 820) * 7 + Math.sin(S.t * 0.4 + i * 2) * 0.8;
     const blink = Math.sin(S.t * (1.1 + hash(i, 3, 820)) + i * 7); if (blink < 0.2) continue;
     const a = (blink - 0.2) / 0.8 * (dark / 0.4), r = z * 0.6;
     ctx.globalAlpha = a; ctx.drawImage(coolSpr, wsx(bx) - r, wsy(gy) - r, r * 2, r * 2);

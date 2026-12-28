@@ -18,6 +18,11 @@ function resize() {
   CW = cv.clientWidth; CHh = cv.clientHeight;
   cv.width = Math.round(CW * DPR); cv.height = Math.round(CHh * DPR);
 }
+// Weather and drifting specks are spread over the screen, but they belong to the world: scrolling must slide them past like everything else.
+// SCR remembers how far the view has been dragged, in pixels. Zooming doesn't count, so nothing races about while you pinch.
+const SCR = { x: 0, y: 0, cx: null, cy: 0, z: 0 };
+function scrTick() { if (SCR.cx !== null && SCR.z === cam.z) { SCR.x = (SCR.x + (cam.x - SCR.cx) * cam.z) % 1e7; SCR.y = (SCR.y + (cam.y - SCR.cy) * cam.z) % 1e7; } SCR.cx = cam.x; SCR.cy = cam.y; SCR.z = cam.z; }
+const wrapX = v => { const n = CW + 80; return ((v - SCR.x) % n + n) % n - 40; }, wrapY = v => { const n = CHh + 80; return ((v - SCR.y) % n + n) % n - 40; };
 const wsx = wx => (wx - cam.x) * cam.z + CW / 2;
 const wsy = wy => (wy - cam.y) * cam.z + CHh / 2;
 function screenToTile(sx, sy) { return { x: Math.floor((sx - CW / 2) / cam.z + cam.x), y: Math.floor((sy - CHh / 2) / cam.z + cam.y) }; }
@@ -263,7 +268,7 @@ function draw() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (S && S.shake > 0) { S.shake -= 1 / 60; const m = S.shake * 10; ctx.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m); }
   ctx.imageSmoothingEnabled = false;
-  drawSky();
+  scrTick(); drawSky();
   const z = cam.z;
   const tx0 = Math.floor(cam.x - CW / 2 / z) - 1, tx1 = Math.ceil(cam.x + CW / 2 / z) + 1;
   const ty0 = Math.floor(cam.y - CHh / 2 / z) - 1, ty1 = Math.ceil(cam.y + CHh / 2 / z) + 1;
@@ -1038,7 +1043,7 @@ function drawWeatherAndNight(tx0, tx1) {
   }
   if (S.wind) { // leaves tumbling past on a windy day
     const se = season(), cols = se === 2 ? ['#d8402c', '#e8a33a', '#b5531c'] : ['#5aa83c', '#86d65e', '#3d8a2c'];
-    for (let i = 0; i < 34; i++) { const sp = 140 + hash(i, 5, 9) * 160, x = ((hash(i, 1, 9) * CW + S.t * sp * S.wind.dir) % CW + CW) % CW, y = hash(i, 2, 9) * CHh * 0.8 + Math.sin(S.t * 3 + i) * 20;
+    for (let i = 0; i < 34; i++) { const sp = 140 + hash(i, 5, 9) * 160, x = wrapX(hash(i, 1, 9) * (CW + 80) + S.t * sp * S.wind.dir), y = wrapY(hash(i, 2, 9) * (CHh + 80)) + Math.sin(S.t * 3 + i) * 20;
       const wx = Math.floor((x - CW / 2) / cam.z + cam.x), wy = (y - CHh / 2) / cam.z + cam.y; if (wy > landTop(wx)) continue;
       { const wt = waterTopAt(wx); if (wt !== null && wy > wt) continue; } // leaves stop at the water: they float there instead
       ctx.save(); ctx.translate(x, y); ctx.rotate(S.t * 5 + i); ctx.fillStyle = cols[i % 3]; ctx.beginPath(); ctx.ellipse(0, 0, Math.max(2, cam.z * 0.3), Math.max(1, cam.z * 0.14), 0, 0, 7); ctx.fill(); ctx.restore(); }
@@ -1046,11 +1051,11 @@ function drawWeatherAndNight(tx0, tx1) {
   if (S.rain) {
     ctx.strokeStyle = S.rain.snow ? 'rgba(255,255,255,.9)' : 'rgba(180,210,255,.55)'; ctx.lineWidth = S.rain.snow ? 3 : 1.2; ctx.lineCap = 'round';
     for (let i = 0; i < 160; i++) {
-      const x = (hash(i, 1, 9) * CW + (S.rain.snow ? Math.sin(S.t + i) * 20 : -S.t * 60)) % CW, sp = S.rain.snow ? 40 : 600;
-      const y = ((hash(i, 2, 9) * CHh + S.t * sp) % CHh);
+      const x = wrapX(hash(i, 1, 9) * (CW + 80) + (S.rain.snow ? Math.sin(S.t + i) * 20 : -S.t * 60)), sp = S.rain.snow ? 40 : 600;
+      const y = wrapY(hash(i, 2, 9) * (CHh + 80) + S.t * sp);
       const wx = Math.floor((x - CW / 2) / cam.z + cam.x), wy = (y - CHh / 2) / cam.z + cam.y;
       if (wy > landTop(wx)) continue;
-      ctx.beginPath(); ctx.moveTo((x + CW) % CW, y); ctx.lineTo((x + CW) % CW - (S.rain.snow ? 0 : 3), y + (S.rain.snow ? 1 : 12)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - (S.rain.snow ? 0 : 3), y + (S.rain.snow ? 1 : 12)); ctx.stroke();
     }
   }
 }

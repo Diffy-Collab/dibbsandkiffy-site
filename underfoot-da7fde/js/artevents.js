@@ -56,12 +56,12 @@ function sprinklerArt(sx, sy, z, t) {
 (() => { const i = X50.draws.findIndex(f => String(f).includes('f.k === \'bloom\'')); if (i < 0) return; X50.draws[i] = () => {
   const f = S.x50 && S.x50.fest; if (!f || S.t > f.until) return; const t = performance.now() / 1000, k = Math.min(1, (f.until - S.t) / (DAY * 0.2));
   ctx.save(); clipToSky(); /* petals and flakes stay out of the ground */ ctx.globalAlpha = 0.9 * k; ctx.lineCap = 'round';
-  if (f.k === 'bloom') for (let i = 0; i < 26; i++) { const x = (hash(i, 1, 76) * CW + t * 40) % CW, y = (hash(i, 2, 76) * CHh * 0.6 + Math.sin(t + i) * 30 + t * 18) % (CHh * 0.7), sz = 4 + hash(i, 5, 76) * 3, flip = Math.cos(t * 2 + i);
+  if (f.k === 'bloom') for (let i = 0; i < 26; i++) { const x = wrapX(hash(i, 1, 76) * (CW + 80) + t * 40), y = wrapY(hash(i, 2, 76) * (CHh + 80) + Math.sin(t + i) * 30 + t * 18), sz = 4 + hash(i, 5, 76) * 3, flip = Math.cos(t * 2 + i);
     ctx.save(); ctx.translate(x, y); ctx.rotate(t + i); ctx.scale(1, 0.35 + Math.abs(flip) * 0.65);
     ctx.beginPath(); ctx.moveTo(0, sz); ctx.bezierCurveTo(-sz * 0.9, sz * 0.3, -sz * 0.7, -sz * 0.8, -sz * 0.15, -sz); ctx.lineTo(0, -sz * 0.75); ctx.lineTo(sz * 0.15, -sz); ctx.bezierCurveTo(sz * 0.7, -sz * 0.8, sz * 0.9, sz * 0.3, 0, sz); ctx.closePath(); // petal with a notch
     ctx.fillStyle = ['#ffb3c8', '#ffe4ec', '#ffc6d8'][i % 3]; ctx.fill(); ctx.strokeStyle = 'rgba(200,80,120,.5)'; ctx.lineWidth = 0.7; ctx.stroke();
     ctx.fillStyle = flip > 0 ? 'rgba(255,255,255,.5)' : 'rgba(200,60,110,.3)'; ctx.beginPath(); ctx.ellipse(0, sz * 0.4, sz * 0.25, sz * 0.4, 0, 0, TAU); ctx.fill(); ctx.restore(); }
-  else for (let i = 0; i < 22; i++) { const x = hash(i, 3, 77) * CW + Math.sin(t * 0.7 + i) * 12, y = (hash(i, 4, 77) * CHh * 0.6 + t * 12) % (CHh * 0.7), r = 4 + hash(i, 6, 77) * 3;
+  else for (let i = 0; i < 22; i++) { const x = wrapX(hash(i, 3, 77) * (CW + 80) + Math.sin(t * 0.7 + i) * 12), y = wrapY(hash(i, 4, 77) * (CHh + 80) + t * 12), r = 4 + hash(i, 6, 77) * 3;
     ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.5 + i); ctx.strokeStyle = 'rgba(235,248,255,.95)'; ctx.shadowColor = 'rgba(150,200,255,.8)'; ctx.shadowBlur = 3; ctx.lineWidth = 1.2; ctx.beginPath();
     for (let a = 0; a < 6; a++) { const c = Math.cos(a * Math.PI / 3), s = Math.sin(a * Math.PI / 3); ctx.moveTo(0, 0); ctx.lineTo(c * r, s * r); for (const v of [0.45, 0.72]) { const bx = c * r * v, by = s * r * v, br = r * 0.28; for (const sg of [-1, 1]) { const a2 = a * Math.PI / 3 + sg * 0.8; ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a2) * br, by + Math.sin(a2) * br); } } }
     ctx.stroke(); ctx.restore(); }

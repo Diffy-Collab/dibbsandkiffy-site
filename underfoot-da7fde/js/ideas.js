@@ -179,7 +179,7 @@ function drawAmbientFx() {
     for (let x = x0; x <= x1; x++) { if (hash(x, 4, 707) > 0.35) continue; const tw = Math.sin(S.t * 3 + x * 1.7) * 0.5 + 0.5; if (tw < 0.55) continue; const sx = wsx(x + hash(x, 5, 707)), sy = wsy(surf(x)) - cam.z * (0.3 + hash(x, 6, 707) * 0.6);
       ctx.fillStyle = `rgba(255,255,255,${(a * (tw - 0.5) * 1.6).toFixed(2)})`; ctx.beginPath(); ctx.arc(sx, sy, Math.max(1, cam.z * 0.06), 0, TAU); ctx.fill(); } }
   // drifting dandelion fluff on summer days
-  if (season() === 1 && nightK() < 0.3 && !S.rain) for (let i = 0; i < 14; i++) { const sp = 18 + hash(i, 2, 708) * 26, x = ((hash(i, 1, 708) * CW + S.t * sp) % (CW + 40)) - 20, y = hash(i, 3, 708) * CHh * 0.55 + Math.sin(S.t * 0.8 + i) * 18;
+  if (season() === 1 && nightK() < 0.3 && !S.rain) for (let i = 0; i < 14; i++) { const sp = 18 + hash(i, 2, 708) * 26, x = wrapX(hash(i, 1, 708) * (CW + 80) + S.t * sp), y = wrapY(hash(i, 3, 708) * (CHh + 80)) + Math.sin(S.t * 0.8 + i) * 18;
     ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + S.t * 0.4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 4, y + Math.sin(a) * 4); ctx.stroke(); } }
   ctx.restore();
 }
