@@ -21,11 +21,19 @@ const TH = {
 const lvMul = lv => 0.4 + (lv || 3) * 0.2; // level 1 = 60% of the old strength, 3 = the same, 5 = 140%
 function rollLv() {
   const yr = Math.floor(S.day / 24), se = season();
-  const v = 1 + (S.tier || 0) * 0.3 + yr * 0.9 + se * 0.2 + (R() - 0.5) * 1.2;
-  return clamp(Math.round(v), 1, 5);
+  if (S.mode === 'challenge') return clamp(Math.round(1 + (S.tier || 0) * 0.3 + yr * 0.9 + se * 0.2 + (R() - 0.5) * 1.2), 1, 5); // scored games keep their old rules
+  // An old, big colony sees harder threats on average, but they always go up and down: it never sits at level 5.
+  // A bad result makes the next ones smaller (easeN), and a level 4 or 5 is followed by something gentler.
+  const X = x50(), base = Math.min(3.5, 1 + (S.tier || 0) * 0.25 + yr * 0.5 + se * 0.15) + ({ relaxed: -0.6, hard: 0.5 }[S.cfg.diff] || 0), v = Math.round(base + (R() - 0.5) * 3) - easeN();
+  return clamp(Math.min(v, (X.lastLv || 0) >= 4 ? 3 : 5), 1, 5);
 }
-function threatLv(kind, at) { // the same scheduled event always has the same level, from first forecast to arrival
-  const X = x50(); X.lv ||= {}; const k = kind + '@' + Math.round(at * 100) / 100;
+// how much easier threats are right now: one level for each recent bad fight, up to two. Good fights win it back.
+const easeN = () => { const X = x50(); return Math.max(0, Math.min(2, X.ease || 0)); };
+function easeLv(down, cap) { const X = x50(); for (const k in X.lv || {}) { const [kind, at] = k.split('@'); if ((['raid', 'rival', 'army', 'slave', 'boss', 'peck'].includes(kind)) || cap) X.lv[k] = clamp(Math.min(X.lv[k] - down, cap || 5), 1, 5); } }
+function threatLv(kind, at) { // the same scheduled event always has the same level, from first forecast to arrival, unless a fight in between changes it
+  const X = x50(); X.lv ||= {};
+  if (X.lvV !== 2) { X.lvV = 2; if (S.mode !== 'challenge') { X.lv = {}; let e = 0; for (const g of (X.grades || []).slice(0, 5)) if (TH[g.kind] && TH[g.kind].combat && g.g >= 3) e++; X.ease = Math.min(2, e); X.lastLv = (X.grades || [])[0] ? X.grades[0].lv : 0; X.restT = S.t + 4 * DAY; } } // older saves had every threat stuck at level 5
+  const k = kind + '@' + Math.round(at * 100) / 100;
   if (!X.lv[k]) { X.lv[k] = rollLv(); const ks = Object.keys(X.lv); if (ks.length > 40) delete X.lv[ks[0]]; }
   return X.lv[k];
 }
@@ -159,7 +167,7 @@ function spaceThreats() {
   const gap = threatGap() * DAY, calm = 1.5 * DAY, busy = (X.inc || []).some(i => i.kind !== 'winter');
   // winter counts as a threat too: nothing else lands close to the day it starts
   if (lateOn()) { const y0 = Math.floor(S.day / 24) * 24, ws = dayT(y0 + 18); items.push({ kind: 'winter', t: S.t <= ws + gap ? ws : ws + 24 * DAY, fixed: 1 }); }
-  const start = Math.max((X.lastStartT ?? -1e9) + gap, (X.lastEndT ?? -1e9) + calm, busy ? S.t + calm : -1e9);
+  const start = Math.max((X.lastStartT ?? -1e9) + gap, (X.lastEndT ?? -1e9) + calm, busy ? S.t + calm : -1e9, X.restT ?? -1e9);
   const taken = items.filter(i => i.fixed).map(i => i.t);
   for (const it of items.filter(i => !i.fixed).sort((a, b) => a.t - b.t)) { // each one takes the first free slot at least a full gap from every other
     let tt = Math.max(it.t, start), guard = 0;
@@ -172,7 +180,7 @@ function threatBegin(kind, lv) {
   const X = x50(); if (!S || S.demo || X.classMode || !lateOn()) return; X.inc ||= [];
   if (X.inc.some(i => i.kind === kind)) return;
   const r = readiness(kind, lv);
-  if (kind !== 'winter') X.lastStartT = S.t;
+  if (kind !== 'winter') { X.lastStartT = S.t; X.lastLv = lv || 3; if (X.lastLv >= 4) easeLv(0, 3); }
   X.inc.push({ kind, lv: lv || 3, t0: S.t, ants: S.ants.length, lost: 0, stolen: X.stolen || 0, kills: S.stats.kills || 0, ready: readyWord(r, 0), tip: r.weakest ? r.weakest.t : '' });
 }
 function incOver(i) {
@@ -193,6 +201,10 @@ function gradeInc(i, how) {
   const rw = Math.round(i.lv * [10, 7, 4, 2, 0][g] * perkM('res'));
   if (rw) S.research += rw;
   if (g === 0) { X.picks = (X.picks || 0) + 1; X.pickLater = 0; }
+  if (TH[i.kind].combat) { // a beating buys time: the next fights are smaller, and nothing comes for a while
+    if (g >= 3) { X.ease = Math.min(2, (X.ease || 0) + 1); easeLv(1, 3); X.restT = S.t + (threatGap() + 2) * DAY; if (S.raidEvery !== undefined && S.nextRaid < S.day + 4) { const to = S.day + 4; moveKey('rival', S.nextRaid, to); S.nextRaid = to; }
+      toast('That one hurt. The attackers took losses too, so the next attack will be smaller, and you have time to rebuild.', 'fact'); }
+    else if (g <= 1 && X.ease) X.ease--; }
   X.grades ||= []; X.grades.unshift({ kind: i.kind, lv: i.lv, g, day: S.day }); X.grades.length = Math.min(X.grades.length, 30);
   X.rq ||= []; X.rq.push({ kind: i.kind, lv: i.lv, g, lost: i.lost, stolen, kills: (S.stats.kills || 0) - i.kills, rw, ready: i.ready, tip: i.tip });
   try { playSting && playSting(g <= 1 ? 'goal-complete' : 'goal-new'); } catch (e) { }
@@ -220,6 +232,8 @@ function growthBlocked() { if (!S || S.mode === 'challenge' || S.demo) return fa
 // ---------- research only from your actions ----------
 window.researchTick = function () { }; // no more passive trickle
 (() => { const ar = window.addResearch; window.addResearch = function (n, why) { return ar.call(this, Math.round(n * perkM('res') * 10) / 10, why); }; })();
+// a colony saved while raids came every day gets four quiet days first, right after loading
+X50.ticks.push(() => { if (!S || S.demo || S.mode === 'challenge' || S.near || S.x50 && S.x50.raidFix) return; const X = x50(); X.raidFix = 1; if (S.day > 1 && S.nextRaid < S.day + 4) { S.nextRaid = S.day + 4; } threatLv('rival', S.nextRaid); });
 function actionResearch() {
   const X = x50(); X.ar ||= { dug: S.stats.dug || 0, found: S.stats.found || 0, rooms: Object.keys(S.roomCount || {}).filter(k => S.roomCount[k] > 0), exL: S.home.x, exR: S.home.x }; const A = X.ar;
   const dug = S.stats.dug || 0; if (dug - A.dug >= 40) { A.dug += 40; addResearch(2); }

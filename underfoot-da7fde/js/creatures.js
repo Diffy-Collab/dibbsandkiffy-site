@@ -321,7 +321,8 @@ const AI = {
     // fight anything close
     const a = nearestAnt(c.px, c.py, 4);
     if (a && cPathTo(c, (x, y) => Math.abs(x - a.x) <= 1 && Math.abs(y - a.y) <= 1, 400)) { if (c.path.length > 4) c.path.length = 4; c.diverted = true; return; }
-    if (c.carry) { // going home
+    c.rT ??= S.t; const quit = S.mode !== 'challenge' && c.nestX !== undefined && S.t - c.rT > DAY * 1.5; // nothing left to steal: they give up
+    if (c.carry || quit) { // going home
       if (c.back && c.back.length) { c.path = c.back; c.pi = 0; c.back = null; return; }
       if (dist(c.x, c.y, c.nestX, surf(c.nestX)) < 3) { c.dead = true; return; }
       if (cPathTo(c, (x, y) => Math.abs(x - c.nestX) < 3 && y < surf(x), 40000)) return;
@@ -429,9 +430,11 @@ function worldTick() {
   }
   // rival raids
   const rv = S.rival.find(r => r.alive && Math.abs(r.fx - S.home.x) < 260);
+  if (rv && S.mode !== 'challenge' && S.day >= S.nextRaid && S.ents.some(e => !e.dead && e.lair === undefined && e.lairRaid === undefined && (e.kind === 'raider' || e.kind === 'rmajor') && Math.abs(e.x - S.home.x) < 200)) { const to = S.day + 1; if (typeof moveKey === 'function') moveKey('rival', S.nextRaid, to); S.nextRaid = to; } // never on top of the last one
   if (rv && !S.cfg.peaceful && S.day >= S.nextRaid && sea !== 3 && (S.mode !== 'campaign' || S.chapter >= 5)) {
     const LV = typeof threatLv === 'function' ? threatLv('rival', S.nextRaid) : 3;
-    S.nextRaid = S.day + Math.max(1, (S.raidEvery || (5 + Math.floor(R() * 4))) - ((typeof upgOn === 'function' && upgOn('scent')) ? 1 : 0)); // strong trails lead rivals here sooner
+    S.nextRaid = S.day + (S.mode === 'challenge' ? Math.max(1, (S.raidEvery || (5 + Math.floor(R() * 4))) - ((typeof upgOn === 'function' && upgOn('scent')) ? 1 : 0)) : Math.max(4, (S.raidEvery ? 5 : 5 + Math.floor(R() * 4)) - ((typeof upgOn === 'function' && upgOn('scent')) ? 1 : 0))); // at least 4 days to recover: Ant wars used to send one every 2 days, or every day with the trails upgrade
+    // strong trails lead rivals here sooner
     const n = Math.max(1, Math.round(Math.min(12, Math.round((2 + S.day / 4) * dmod())) * (typeof lvMul === 'function' ? lvMul(LV) : 1)));
     for (let i = 0; i < n; i++) mkCreature('raider', rv.fx + (i % 3) - 1, surf(rv.fx) - 1, { nestX: rv.fx, think: i * 0.6, found: true });
     if (typeof threatBegin === 'function') threatBegin('rival', LV); toast('Level ' + LV + ' raid! Red raider ants from a rival colony are marching on your nest.', 'bad', undefined, S.ents.find(e => e.kind === 'raider' && !e.dead && e.nestX === rv.fx) || { x: rv.fx, y: surf(rv.fx) - 1 }); unlock('rival'); unlock('scent', 0.5);
