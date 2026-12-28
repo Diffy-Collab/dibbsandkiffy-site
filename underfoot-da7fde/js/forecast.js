@@ -64,7 +64,7 @@ X50.draws.push((tx0, tx1) => { const X = S.x50; if (!X) return; const r = X.radi
   if (!r.found) { const s = gtop(r.x), x = wsx(r.x + 0.5), y = wsy(s) - z * 0.9 - Math.abs(Math.sin(S.t * 2)) * z * 0.2; // a little bobbing marker above the spot
     ctx.save(); ctx.fillStyle = 'rgba(40,24,8,.8)'; ctx.beginPath(); ctx.arc(x, y, Math.max(7, z * 0.32), 0, TAU); ctx.fill(); ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#ffd27a'; ctx.font = `800 ${Math.max(10, z * 0.42)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', x, y + 1);
-    ctx.strokeStyle = 'rgba(255,210,122,.5)'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(x, y + z * 0.35); ctx.lineTo(x, wsy(r.y)); ctx.stroke(); ctx.restore(); return; }
+    ctx.strokeStyle = 'rgba(255,210,122,.5)'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(x, y + z * 0.35); const ty = wsy(r.y - (r.b ? 7 : 0)), q = z * 0.3; ctx.lineTo(x, ty); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = Math.max(2, z * 0.12); ctx.strokeStyle = 'rgba(255,210,122,.85)'; ctx.beginPath(); ctx.moveTo(x - q, ty - q); ctx.lineTo(x + q, ty + q); ctx.moveTo(x + q, ty - q); ctx.lineTo(x - q, ty + q); ctx.stroke(); ctx.restore(); return; } // the line stops where the radio starts
   if (r.b) return; // full size: drawn behind the soil (bigfinds.js)
   // the radio itself, the small way older saves had it
   const x = wsx(r.x + 0.5), y = wsy(r.y + 0.62), w = z * 0.95, h = z * 0.62; ctx.save(); ctx.translate(x, y); ctx.rotate(-0.12);
