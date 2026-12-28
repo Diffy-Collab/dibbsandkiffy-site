@@ -293,7 +293,7 @@ function inspect(o, refresh) {
     const wv = wetAt(o.x, o.y); if (wv > 0.05 && SOLID[o.tile]) h += `<div>${wv > 0.82 ? 'Soaked' : wv > 0.45 ? 'Damp' : 'A little damp'}${S.silk.has(K(o.x, o.y)) ? ', braced with silk' : ''}${soakedCeiling(o.x, o.y) ? '. Could cave in! Build a wall nearby to brace it.' : ''}</div><button class="link" onclick="openPedia('wetsoil')">Learn more</button>`;
     if (o.tile === T.TROOT) h += `<div>A big tree root. Ants can't dig through it, and tunnels beside it never cave in.${hasTech('tapper') ? ' Root tappers drink its sap.' : ''}${hasTech('chewer') ? ' Rock-chewers can chew through it.' : ''}</div><button class="link" onclick="openPedia('roots')">Learn more</button>`;
     if (o.tile === T.ROCK && hasTech('chewer')) h += '<div>Rock-chewers can chew through this. Mark it with Dig.</div>';
-    if (o.tile === T.RWOOD) h += `<div>Soft, rotting wood from a fallen tree. Ants dig through it fast, and beetle grubs live inside. It slowly turns into soil.</div><button class="link" onclick="openPedia('deadlog')">Learn more</button>`;
+    if (o.tile === T.RWOOD) h += fallAt(o.x) < 0.5 ? '<div>A tree that just came down. Its bark is still on, but the wood inside is soft enough for ants to tunnel into. Over a season its leaves, branches and bark drop away, slower in winter. Then it rots into soil.</div><button class="link" onclick="openPedia(\'deadlog\')">Learn more</button>' : `<div>Soft, rotting wood from a fallen tree. Ants dig through it fast, and beetle grubs live inside. It slowly turns into soil.</div><button class="link" onclick="openPedia('deadlog')">Learn more</button>`;
     if (o.tile === T.TROOT || o.tile === T.WOOD || o.tile === T.LEAF) { const ow = o.tile === T.TROOT ? rootOwner(o.x, o.y) : null, tr = ow ? ow.t : treeNear(o.x); const st = tr && treeSt(tr.g);
       if (st) h += `<div><b>${({ alive: st.doom ? 'Roots badly chewed: it will be sick next spring' : 'Healthy', sick: 'Sick from chewed roots', snag: 'Dead, still standing', falling: 'Falling!' })[st.stage] || ''}</b>${st.cut && st.cut.length ? ' · ' + st.cut.length + ' of ' + tr.roots.length + ' roots cut' : ''}</div>`; }
     if (o.tile === T.CLAY) h += `<button class="link" onclick="openPedia('clay')">Learn more</button>`;
@@ -312,7 +312,7 @@ function pickAt(tx, ty) {
   const r = 1.3; let best = null, bd = r;
   for (const a of S.ants) { const d = dist(tx, ty, a.px + 0.5, a.py + 0.5); if (d < bd) { bd = d; best = a; } }
   for (const e of S.ents) { if (e.dead || !entVisible(e)) continue; const ex = (e.px ?? e.x) + 0.5, ey = (e.py ?? e.y) + 0.5; const dd = drawnDist(e, tx, ty), d = dd !== null ? Math.min(dd, dist(tx, ty, ex, ey) - (csz(e) - 1) * 0.5) : dist(tx, ty, ex, ey) + (e.food ? 0.3 : 0) - (e.def ? (csz(e) - 1) * 0.5 : e.kind === 'carcass' || e.kind === 'flower' ? 0.9 : 0); if (d < bd) { bd = d; best = e; } }
-  if (!(best && !best.food) && typeof findAt === 'function') best = findAt(tx, ty) || best;
+  if (!(best && !best.food) && typeof findAt === 'function') best = findAt(tx, ty, best) || best;
   if (!best) for (const b of S.brood) { const d = dist(tx, ty, b.x + 0.5, b.y + 0.5); if (d < 0.8 && !b.carried) { best = b; break; } }
   const x = Math.floor(tx), y = Math.floor(ty);
   if (!best && typeof bushPick === 'function') best = bushPick(tx, ty);

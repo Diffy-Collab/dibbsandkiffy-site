@@ -420,12 +420,13 @@ function leafPalAt(x, y) { const t = leafTree(x, y); if (!t) return null; const 
 const treeSpr = new Map();
 function treePX() { const t = cam.z * DPR * 0.8; return t <= 5 ? 4 : t <= 7 ? 6 : t <= 10 ? 8 : t <= 22 || TOUCH ? 12 : 16; } // sharper trees when you zoom right in
 const treeLast = new Map();
+let TREELIE = null; // set while painting a tree that lies on the ground (fallen.js): how many branches are gone and how gray it is
 function treeSprite(t, sea, P) {
-  const st = t.isNext ? null : treeSt(t.g), stg = st ? st.stage : 'alive', shed = stg === 'snag' || stg === 'falling' ? Math.min(3, Math.floor((S.day - st.t0) / 5)) : 0;
-  const ak = Math.round(autK() * 6), sk = Math.round(snowK() * 4), young = (t.grow ?? 1) < 0.999, f = Math.round(leafF(t) * 8) / 8, LC = lightCode(), key = t.g + '|' + sea + ak + sk + '|' + P + '|' + f + '|' + stg + shed + '|' + (t.gen || 0) + '.' + t.tx + '.' + (t.grow ?? 1) + '|' + LC;
+  const st = t.isNext ? null : treeSt(t.g), stg = TREELIE ? 'snag' : st ? st.stage : 'alive', shed = TREELIE ? TREELIE.k : stg === 'snag' || stg === 'falling' ? Math.min(1, Math.floor((S.day - st.t0) / 5)) : 0; // a standing dead tree keeps most of its branches: the rest break off once it's down
+  const ak = Math.round(autK() * 6), sk = Math.round(snowK() * 4), young = (t.grow ?? 1) < 0.999, f = Math.round(leafF(t) * 8) / 8, LC = lightCode(), key = t.g + '|' + sea + ak + sk + '|' + P + '|' + f + '|' + stg + shed + '|' + (t.gen || 0) + '.' + t.tx + '.' + (t.grow ?? 1) + '|' + LC + (TREELIE ? 'L' + TREELIE.gr : '');
   let sp = treeSpr.get(key);
   if (sp) { sp.used = performance.now(); treeLast.set(t.g, sp); return sp; }
-  { const lp = treeLast.get(t.g); if (lp && lp.P !== P && performance.now() - (window.zoomT || 0) < 400) return lp; } // mid-zoom: reuse the last picture, redraw when the zoom settles
+  { const lp = treeLast.get(t.g); if (lp && !TREELIE && lp.P !== P && performance.now() - (window.zoomT || 0) < 400) return lp; } // mid-zoom: reuse the last picture, redraw when the zoom settles
   let x0 = Math.floor(t.cx - t.rx * 1.5 - 7), x1 = Math.ceil(t.cx + t.rx * 1.5 + 7), y0 = Math.floor(t.cy - t.ry * 1.7), y1 = t.s + 7;
   for (const s of t.skel) { x0 = Math.min(x0, Math.floor(Math.min(s.x0, s.x1) - 3)); x1 = Math.max(x1, Math.ceil(Math.max(s.x0, s.x1) + 3)); y0 = Math.min(y0, Math.floor(Math.min(s.y0, s.y1) - 3)); } // branches can reach past a young crown
   const cv = document.createElement('canvas'); cv.width = (x1 - x0) * P; cv.height = (y1 - y0) * P;
@@ -514,7 +515,7 @@ function treeSprite(t, sea, P) {
   drawSkel(g, t, X, Y, P, sea, f < 0.9 || dead || (t.grow ?? 1) < 0.85 || t.sp === 'pine', dead ? 5 - shed : 9);
   if (dead) {
     // gray, weathered wood with bark peeling off in patches, and shelf fungus on the trunk
-    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(150,146,138,.5)'; g.fillRect(0, 0, cv.width, cv.height); g.restore();
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(150,146,138,${TREELIE ? TREELIE.gr : 0.5})`; g.fillRect(0, 0, cv.width, cv.height); g.restore();
     { const ku = t.H * (0.3 + rnd(6) * 0.3), kh = trunkHalf(t, ku), kr = Math.min(0.9, kh * 0.4), put = [[(rnd(5) - 0.5) * 2 * Math.max(0, kh - kr) * 0.55, ku, kr + 0.1, kr * 1.5]]; for (let k = 0; k < 22 + shed * 8 && put.length < 8 + shed * 2; k++) { const up = 0.8 + rnd(300 + k) * t.fork * 0.9, hw = trunkHalf(t, up), h = 0.9 + rnd(360 + k) * 1.7, w = Math.min(hw * 0.42, 0.28 + rnd(340 + k) * 0.5), px = (rnd(320 + k) - 0.5) * 1.5 * hw; if (put.some(p => Math.abs(p[0] - px) < p[2] + w + 0.12 && Math.abs(p[1] - up) < p[3] + h + 0.2)) continue; put.push([px, up, w, h]); barePatch(g, X(cx + px), Y(t.s - up), w * P, h * P, 700 + k * 11, rnd); } }
     { const pal = SHELF_PAL[Math.floor(rnd(399) * SHELF_PAL.length)], L = []; // one kind per tree, growing in tiers, the way they do on real dead wood
       for (let k = 0; k < 3 + shed; k++) { const up = 2 + rnd(400 + k) * t.fork * 0.6, side = rnd(420 + k) < 0.5 ? -1 : 1, w = 1.05 + rnd(440 + k) * 0.95, n = 1 + Math.floor(rnd(460 + k) * 3); for (let q = 0; q < n; q++) L.push([up - q * w * 0.62, side, w * (1 - q * 0.24), k * 7 + q]); }

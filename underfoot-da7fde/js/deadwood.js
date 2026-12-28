@@ -79,7 +79,7 @@ function deadwoodDay() {
         else { st.stage = 'alive'; st.doom = null; st.warned = 0; st.natural = false; toast('The sick tree has recovered!', 'good', undefined, at); }
       }
     } else if (st.stage === 'log') {
-      st.rot = Math.min(1, (st.rot || 0) + 1 / (24 * LOG_YEARS) * (0.8 + 0.5 * (S.rain ? 1 : 0)));
+      if (fallDay(st)) st.rot = Math.min(1, (st.rot || 0) + 1 / (24 * LOG_YEARS) * (0.8 + 0.5 * (S.rain ? 1 : 0)));
       rotLog(st);
       if (st.rot >= 1) { st.stage = 'gone'; retile(t); toast('The old log has rotted away into rich new soil.', 'good', undefined, { x: Math.round((st.log.x0 + st.log.x1) / 2), y: st.log.axis }); unlock('lightgap'); }
     }
@@ -162,7 +162,7 @@ function layLog(t, st) {
   const rad = x => { const u = Math.abs(x + 0.5 - xs) / Math.max(1, L), r = r0 + (r1 - r0) * Math.min(1, u), de = Math.min(x + 0.5 - x0, x1 + 1 - (x + 0.5));
     return de >= r ? r : r * Math.sqrt(Math.max(0, 1 - Math.pow((r - de) / r, 2))); };
   let axis = 1e9; for (let x = x0 + 2; x <= x1 - 2; x++) axis = Math.min(axis, surf(x) - (r0 + (r1 - r0) * Math.min(1, Math.abs(x + 0.5 - xs) / L)) + 0.35);
-  st.stage = 'log'; st.rot = 0; retile(t);
+  st.stage = 'log'; st.rot = 0; st.fd = 0; retile(t);
   const tiles = [];
   for (let x = x0; x <= x1; x++) { const r = rad(x); for (let y = Math.floor(axis - r); y <= Math.ceil(axis + r); y++) {
     if (Math.abs(y + 0.5 - axis) > r) continue;
@@ -202,7 +202,7 @@ function saplingGrow(st) { return st && st.next ? st.next.grow : 0; }
 // mushroom spots along the top of a log, more as it rots
 function logShrooms(st) {
   const L = st.log; if (!L) return [];
-  const n = Math.floor(3 + st.rot * 22), out = [];
+  const n = Math.floor((3 + st.rot * 22) * sstep(0.35, 1, fallP(st))), out = [];
   for (let i = 0; i < n; i++) {
     const x = L.x0 + Math.floor(hash(i, 1, 930 + st.log.x0) * (L.x1 - L.x0 + 1)); let y = Math.floor(L.axis - L.r0 - 2);
     while (y < L.axis + L.r0 + 2 && getT(x, y) === T.AIR) y++;
@@ -230,6 +230,7 @@ function drawDeadwood(tx0, tx1) {
   for (const g in S.trees) {
     const st = S.trees[g], t = treeInfo(+g); if (!t) continue;
     if (t.cx + t.rx * 2 + 60 < tx0 || t.cx - t.rx * 2 - 60 > tx1) continue;
+    if (st.log && st.stage === 'log') drawFallen(t, st);
     if (st.log && st.stage !== 'gone' && z >= 6) for (const [x, y, kd] of logShrooms(st)) drawShroom(wsx(x), wsy(y), kd, z, 0.55);
   }
 }

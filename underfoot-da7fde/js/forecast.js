@@ -67,7 +67,7 @@ X50.draws.push((tx0, tx1) => { const X = S.x50; if (!X) return; const r = X.radi
     ctx.strokeStyle = 'rgba(255,210,122,.5)'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(x, y + z * 0.35); const ty = wsy(r.y - (r.b ? 7 : 0)), q = z * 0.3; ctx.lineTo(x, ty); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = Math.max(2, z * 0.12); ctx.strokeStyle = 'rgba(255,210,122,.85)'; ctx.beginPath(); ctx.moveTo(x - q, ty - q); ctx.lineTo(x + q, ty + q); ctx.moveTo(x + q, ty - q); ctx.lineTo(x - q, ty + q); ctx.stroke(); ctx.restore(); return; } // the line stops where the radio starts
   if (r.b) return; // full size: drawn behind the soil (bigfinds.js)
   // the radio itself, the small way older saves had it
-  const x = wsx(r.x + 0.5), y = wsy(r.y + 0.62), w = z * 0.95, h = z * 0.62; ctx.save(); ctx.translate(x, y); ctx.rotate(-0.12);
+  const x = wsx(r.x + 0.5), y = wsy(r.y + 0.62), w = z * 0.95, h = z * 0.62; ctx.save(); ctx.translate(x, y); if (r.f) ctx.scale(-1, 1); ctx.rotate(-0.12);
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(z * 0.04, h * 0.55, w * 0.55, h * 0.16, 0, 0, TAU); ctx.fill();
   ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = Math.max(1, z * 0.03); ctx.beginPath(); ctx.moveTo(w * 0.3, -h * 0.5); ctx.lineTo(w * 0.62, -h * 1.15); ctx.stroke(); ctx.fillStyle = '#888'; ctx.beginPath(); ctx.arc(w * 0.62, -h * 1.15, z * 0.04, 0, TAU); ctx.fill(); // antenna
   const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, '#b8463a'); g.addColorStop(1, '#6a2018'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, z * 0.1); ctx.fill(); ctx.strokeStyle = '#2a0e08'; ctx.lineWidth = Math.max(1, z * 0.03); ctx.stroke();
