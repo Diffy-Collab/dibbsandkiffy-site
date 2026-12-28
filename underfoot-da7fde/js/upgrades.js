@@ -84,12 +84,7 @@ function artDragonfly(c, z) {
     ctx.restore(); };
   const beat = S.t * 46 + c.id, fore = Math.sin(beat) * 0.6, hind = Math.sin(beat + 1.9) * 0.6, up = -Math.PI * 0.5 - 0.55; // fore and hind wings beat out of step
   wing(z * 0.07, -z * 0.05, up + hind + 0.18, 0.6, 0.12, true); wing(z * 0.15, -z * 0.06, up + fore + 0.18, 0.56, 0.11, true); // the far pair, behind the body
-  const g = ctx.createLinearGradient(-z * 0.7, 0, z * 0.2, 0); g.addColorStop(0, '#1d6f8a'); g.addColorStop(0.6, '#2bb3c9'); g.addColorStop(1, '#1d6f8a');
-  ctx.strokeStyle = g; ctx.lineCap = 'round'; ctx.lineWidth = z * 0.07; ctx.beginPath(); ctx.moveTo(-z * 0.72, z * 0.03); ctx.lineTo(z * 0.05, 0); ctx.stroke(); // the long tail
-  ctx.strokeStyle = 'rgba(10,40,50,.6)'; ctx.lineWidth = Math.max(0.6, z * 0.01); for (let i = 1; i < 8; i++) { const x = -z * 0.72 + i * z * 0.1; ctx.beginPath(); ctx.moveTo(x, -z * 0.03); ctx.lineTo(x, z * 0.06); ctx.stroke(); }
-  gEll(z * 0.12, -z * 0.01, z * 0.1, z * 0.08, 0, '#3cc6a0', '#145a48'); // thorax
-  gEll(z * 0.25, -z * 0.02, z * 0.08, z * 0.08, 0, '#5ad1ff', '#0e4a6a'); // big eyes
-  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(z * 0.23, -z * 0.05, z * 0.025, 0, TAU); ctx.fill();
+  dflyBody(z);
   wing(z * 0.07, -z * 0.05, up + hind, 0.62, 0.13, false); wing(z * 0.15, -z * 0.06, up + fore, 0.58, 0.12, false); // the near pair, in front
 }
 

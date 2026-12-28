@@ -6,7 +6,7 @@ const FSZ = { cap: [5, 2], button: [4, 4], coin: [4, 4], marble: [3, 3], key: [8
   geode: [6, 5], tooth: [5, 5], amber: [6, 5], dino: [15, 5], meteor: [7, 6], dice: [5, 5], thimble: [3, 4], potato: [7, 6], bone: [9, 4], horseshoe: [6, 5], locket: [5, 5], watch: [6, 6], bottle: [11, 6], quartz: [6, 6], ammonite: [5, 5], trilobite: [5, 7],
   controller: [9, 5], timer: [5, 5], penguin: [5, 8], nibbles: [6, 5], book: [8, 6], crayon: [8, 4], trex: [9, 6], yoyo: [5, 4], robot: [6, 8], mic: [3, 7], wheel: [7, 7], compass: [5, 5], nugget: [4, 3], fern: [6, 5], urchin: [4, 4], opal: [4, 3], mammoth: [7, 7],
   boat: [9, 6], pencil: [11, 4], acorncap: [4, 3], glasses: [9, 4], balloon: [7, 3], nest: [11, 5], margarita: [6, 6], pinecone: [4, 6], feather: [11, 4], snail: [4, 4], penny: [4, 2], sock: [9, 3], car: [10, 5], ball: [6, 6], teacup: [6, 5], egg: [5, 4], gnome: [6, 12],
-  whisk: [10, 3], fairy: [14, 3], duck: [7, 5], plane: [9, 4], lollipop: [6, 4], husk: [5, 3], dandelion: [4, 8], door: [6, 7], globe: [5, 6], salsa: [4, 5], idol: [4, 5], crystal: [4, 5], radio: [6, 8] };
+  whisk: [10, 3], fairy: [14, 4], duck: [7, 5], plane: [9, 4], lollipop: [6, 4], husk: [5, 3], dandelion: [4, 8], door: [6, 7], globe: [5, 6], salsa: [4, 5], idol: [4, 5], crystal: [4, 5], radio: [6, 8] };
 const GIANTS = { // the really big digs: name, size, how deep, note
   boot: ['The lost boot', 11, 12, 9, 'An old leather boot, big enough for a whole colony. Real ants do move into lost shoes.'],
   train: ['The toy train', 24, 9, 12, 'A clockwork steam train. Somebody buried their treasure here and forgot the map.'],
@@ -54,8 +54,13 @@ function bigFitU(c, bx, by) { const X0 = bx * 22, Y0 = by * 22, [w, h] = fsz(c.c
   for (let i = 0; i < 9; i++) { let x0 = i ? X0 + Math.floor(hash(bx * 9 + i, by, W.seed + 521) * (23 - w)) : c.x - (w >> 1), y0 = i ? Y0 + Math.floor(hash(bx * 9 + i, by, W.seed + 522) * (23 - h)) : c.y - (h >> 1); x0 = clamp(x0, X0, X0 + 22 - w); let top = -1e9; for (let x = x0; x < x0 + w; x++) top = Math.max(top, surf(x) + 1); y0 = Math.max(clamp(y0, Y0, Y0 + 22 - h), top); if (y0 + h > Y0 + 22 + 6 || y0 + h > BEDY - 2) continue;
     let n = 0; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (natDig(x, y)) n++; const s = n / (w * h); if (s > bs) { bs = s; best = [x0, y0]; } if (s >= 0.92) break; }
   if (!best) best = [c.x - (w >> 1), Math.max(c.y - (h >> 1), surf(c.x) + 1)]; c.x0 = best[0]; c.y0 = best[1]; c.w = w; c.h = h; c.x = c.x0 + (w >> 1); c.y = c.y0 + (h >> 1); }
-function bigFitO(c, sx) { const [w, h] = fsz(c.c.id); c.w = w; c.h = h; c.x0 = clamp(c.x - (w >> 1), sx * 26, sx * 26 + 26 - w); c.x = c.x0 + (w >> 1); }
-function bigFitOY(c) { let g = -1e9, t = 1e9; for (let x = c.x0; x < c.x0 + c.w; x++) { const s = landTop(x); g = Math.max(g, s); t = Math.min(t, s); } c.y = Math.min(g, t + Math.ceil(c.h * 0.4)) - 1; c.y0 = c.y - c.h + 1; } // stands on the low side of a slope, sunk in a little on the high side
+// the ground a find stands on: a termite mound isn't ground
+function bigGround(x) { let y = landTop(x); const s = surf(x); while (y < s && getT(x, y) === T.MOUND) y++; return y; }
+function bigFitO(c, sx) { const [w, h] = fsz(c.c.id), lo = sx * 26, hi = lo + 26 - w, want = clamp(c.x - (w >> 1), lo, hi); c.w = w; c.h = h;
+  // it moves aside, inside its own stretch of ground, when a termite mound, a pond or a steep bank is in the way
+  const cost = x0 => { let g = -1e9, t = 1e9, m = 0; for (let x = x0; x < x0 + w; x++) { const s = surf(x); g = Math.max(g, s); t = Math.min(t, s); if (gen(x, s - 1) === T.MOUND) m++; if (s >= WL) m++; } return m * 4 + Math.max(0, g - t - h * 0.4) * 3; };
+  let best = want, bs = cost(want); if (bs > 0) for (let d = 1; d < 26; d++) for (const x0 of [want - d, want + d]) { if (x0 < lo || x0 > hi) continue; const v = cost(x0) + d * 0.05; if (v < bs) { bs = v; best = x0; } } c.x0 = best; c.x = c.x0 + (w >> 1); }
+function bigFitOY(c) { let g = -1e9, t = 1e9; for (let x = c.x0; x < c.x0 + c.w; x++) { const s = bigGround(x); g = Math.max(g, s); t = Math.min(t, s); } c.y = Math.min(g, t + Math.ceil(c.h * 0.4)) - 1; c.y0 = c.y - c.h + 1; } // stands on the low side of a slope, sunk in a little on the high side
 
 // ---------- everything big near a stretch of the map, in one shape: { id, key, name, x0, y0, w, h, u: buried, kind } ----------
 function bigThings(tx0, tx1, ty0, ty1) { const out = []; if (!S) return out; const X = S.x50 || {}, hit = o => o.x0 <= tx1 && o.x0 + o.w > tx0 && o.y0 <= ty1 && o.y0 + o.h > ty0;
@@ -73,7 +78,7 @@ const bigNear = (o, a, r = 2) => a.x >= o.x0 - r && a.x < o.x0 + o.w + r && a.y 
 function bigAt(x, y) { return bigThings(x, x, y, y).filter(o => bigMaskOf(o)[(y - o.y0) * o.w + x - o.x0] && !o.hid); }
 
 // ---------- drawing: behind the soil, so tunnels uncover it; a faint shape shows through soil the colony has explored ----------
-function drawBigBack(tx0, tx1, ty0, ty1) { const z = cam.z; if (z < 3.5) return; for (const o of bigThings(tx0, tx1, ty0, ty1)) { if (o.hid || (o.u && !bigSeen(o))) continue; const px = wsx(o.x0), py = wsy(o.y0); bigDraw(o.id, px, py, z, o.f); bigLive(o, px, py, z); } } // a room built around a find is painted behind it
+function drawBigBack(tx0, tx1, ty0, ty1) { const z = cam.z; if (z < 3.5) return; for (const o of bigThings(tx0, tx1, ty0, ty1)) { if (o.hid || (o.u && !bigSeen(o))) continue; if (o.id === 'fairy' && !o.u) { drawFairy(o, z); continue; } const px = wsx(o.x0), py = wsy(o.y0); bigDraw(o.id, px, py, z, o.f); bigLive(o, px, py, z); } } // a room built around a find is painted behind it
 const BIGS = new Map();
 function bigSeen(o) { const c = BIGS.get(o.key); if (c && c.W === W && c.x === o.x0 && Math.abs(S.t - c.t) < 1) return c.v; let v = false; for (let y = o.y0; y < o.y0 + o.h && !v; y++) for (let x = o.x0; x < o.x0 + o.w; x++) if (seen(x, y)) { v = true; break; } if (BIGS.size > 400) BIGS.clear(); BIGS.set(o.key, { W, t: S.t, v, x: o.x0 }); return v; }
 function drawBigGhost(tx0, tx1, ty0, ty1) { const z = cam.z; if (z < 6) return; for (const o of bigThings(tx0, tx1, ty0, ty1)) { if (!o.u || o.hid || !bigSeen(o) || bigOut(o)) continue; ctx.save(); ctx.beginPath(); let n = 0; for (let y = o.y0; y < o.y0 + o.h; y++) { let a = null; for (let x = o.x0; x <= o.x0 + o.w; x++) { const ok = x < o.x0 + o.w && seen(x, y) && SOLID[getT(x, y)]; if (ok && a === null) a = x; else if (!ok && a !== null) { ctx.rect(wsx(a), wsy(y), (x - a) * z + 0.5, z + 0.5); a = null; n++; } } } if (n) { ctx.clip(); ctx.globalAlpha = 0.62; // half sunk in the soil, not painted on it

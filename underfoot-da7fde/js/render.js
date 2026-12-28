@@ -86,6 +86,7 @@ function drawSky() {
     forestLayer(0.48, nk, se);
     drawHill(0.6, mixHex(mixHex('#6fbf73', '#a9b86a', aK), '#c4d6dc', sK), '#1d3a3f', 16, -4, 202, nk, sK, 1);
   };
+  drawClouds(nightA);
   const bk = [cam.x, cam.y, cam.z, CW, CHh, nightStep(), Math.round(aK * 20), Math.round(sK * 20), Math.round(bareK() * 20), se].join('|');
   if (S.rain || (S.lastRainEnd && S.t - S.lastRainEnd < DAY * 0.2) || backBuild || CW !== cv.clientWidth) { backK = ''; layers(); }
   else if (backK !== bk) { backK = bk; backN = 0; layers(); }
@@ -111,6 +112,8 @@ function drawSky() {
     }
     ctx.restore();
   }
+}
+function drawClouds(nightA) { // behind the hills: they are part of the sky
   // clouds
   const kind = S.rain ? 'rain' : nightA > 0.5 ? 'night' : duskK() > 0.45 ? 'dusk' : 'day';
   const cloudA = kind === 'night' ? 0.55 : kind === 'rain' ? 0.95 : 0.92;
@@ -119,7 +122,7 @@ function drawSky() {
     const span = CW + spr.width * sc + 200;
     const cx = ((hash(i, 9, 3) * span + S.t * (3 + i * 0.8) - cam.x * 1.5) % span + span) % span - spr.width * sc - 100;
     const cy = CHh * (0.04 + hash(i, 8, 3) * 0.24) - (cam.y + 10) * 0.4;
-    ctx.globalAlpha = cloudA; ctx.drawImage(spr, cx, cy, spr.width * sc / 2, spr.height * sc / 2);
+    ctx.globalAlpha = cloudA; ctx.drawImage(spr, cx, cy - CLOUDUP * sc / 2, spr.width * sc / 2, spr.height * sc / 2);
   }
   ctx.globalAlpha = 1;
 }
@@ -200,11 +203,11 @@ function forestDraw(f, night, se, sc, layer) {
   const hc = night ? '30,40,70' : sK > 0.5 ? '226,232,238' : '210,232,236';
   hz.addColorStop(0, `rgba(${hc},0)`); hz.addColorStop(1, `rgba(${hc},${layer ? 0.45 : 0.6})`); ctx.fillStyle = hz; ctx.fillRect(0, baseY - 60 * sc, CW, 80 + 60 * sc);
 }
-const cloudCache = {};
+const cloudCache = {}, CLOUDUP = 70;
 function cloudSprite(v, kind) {
   const key = v + kind; if (cloudCache[key]) return cloudCache[key];
-  const c = document.createElement('canvas'); c.width = 420; c.height = 200;
-  const g = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = 420; c.height = 200 + CLOUDUP;
+  const g = c.getContext('2d'); g.translate(0, CLOUDUP); // headroom, so tall billows aren't cut off flat
   const puffs = [], fam = v % 3, n = fam === 1 ? 9 + (v % 4) : 4 + (v % 5);
   for (let i = 0; i < n; i++) { const u = i / (n - 1);
     if (fam === 0) puffs.push([60 + u * 300, 130 - Math.sin(u * Math.PI) * (40 + hash(v, i, 2) * 30), 34 + Math.sin(u * Math.PI) * 30 + hash(v, i, 3) * 14]);      // heaped cumulus
@@ -362,6 +365,7 @@ function drawDecor(tx0, tx1) {
   }
   for (const [k, x, y] of extras) {
     const X = wsx(x), Y = wsy(y);
+    if (typeof drawLitter === 'function' && drawLitter(k, X, Y, z, x)) continue;
     if (k === 'seed') { ctx.fillStyle = '#c9b46a'; ctx.beginPath(); ctx.ellipse(X, Y - z * 0.15, z * 0.07, z * 0.2, 0.2, 0, 7); ctx.fill(); }
     else if (k === 'clover') { ctx.fillStyle = '#4fae46'; for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * 1.1; ctx.beginPath(); ctx.arc(X + Math.cos(a) * z * 0.16, Y - z * 0.35 + Math.sin(a) * z * 0.16, z * 0.14, 0, 7); ctx.fill(); } ctx.strokeStyle = '#3f9e3a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, Y - z * 0.35); ctx.stroke(); }
     else if (k === 'moss') { ctx.fillStyle = '#7fa83e'; ctx.beginPath(); ctx.ellipse(X, Y, z * 0.45, z * 0.16, 0, Math.PI, 0); ctx.fill(); }
