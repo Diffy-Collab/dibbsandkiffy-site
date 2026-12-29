@@ -2,9 +2,9 @@
 // army ants (a nomad colony that moves every few days), a deeper leafcutter fungus farm, and new starting regions.
 'use strict';
 SPECIES.push(
-  { id: 'weaver', name: 'Weaver ant', sci: 'Oecophylla', body: '#c8782a', perk: 'Lives in the trees: climbs 50% faster and builds leaf nests without research. Bold fighters (+10% attack).', m: { climb: 1.5, leafnest: true, atk: 1.1 } },
-  { id: 'honeypot', name: 'Honeypot ant', sci: 'Myrmecocystus', body: '#b8843a', perk: 'Desert ants with living larders: honeypot repletes from the start. Shrugs off heat waves.', m: { honey: true, heat: true } },
-  { id: 'army', name: 'Army ant', sci: 'Eciton', body: '#5a2e18', perk: 'A nomad horde: +50% attack and big raids, but the colony packs up and moves every few days. Hard mode.', m: { atk: 1.5, nomad: true } });
+  { id: 'weaver', name: 'Weaver ant', sci: 'Oecophylla', body: '#c8782a', perk: 'Climbs 50% faster, bites 10% harder and builds leaf nests from day one.', m: { climb: 1.5, leafnest: true, atk: 1.1 } },
+  { id: 'honeypot', name: 'Honeypot ant', sci: 'Myrmecocystus', body: '#b8843a', perk: 'Living sugar jars from day one. Heat waves don\'t bother them.', m: { honey: true, heat: true } },
+  { id: 'army', name: 'Army ant', sci: 'Eciton', body: '#5a2e18', perk: 'Bites 50% harder, but the colony moves every few days. Hard mode.', m: { atk: 1.5, nomad: true } });
 x50fact('weaver', 'Species', 'Weaver ants', 'Weaver ants build nests out of living leaves. Workers form chains to pull leaf edges together, then hold their larvae like tubes of glue, squeezing them so they spin silk that stitches the leaves shut.');
 x50fact('honeypot', 'Species', 'Honeypot ants', 'In the desert, honeypot ants store food inside living ants. Repletes hang from the ceiling with bellies swollen like grapes, full of nectar the colony can drink in dry times.');
 x50fact('armyant', 'Species', 'Nomad colonies', 'Army ant colonies switch between a hunting phase, when they move to a new camp almost every night, and a resting phase, when the queen lays tens of thousands of eggs. Their "nest" is a ball of living ants called a bivouac.');

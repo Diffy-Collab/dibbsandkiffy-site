@@ -12,7 +12,7 @@ const CDEF = {
   tsoldier:   { name: 'Termite soldier', hp: 18, atk: 3, spd: 0.9, zone: 'home', prey: true, meat: 3, fact: 'termite', desc: 'Defends the termite nest with big jaws.' },
   raider:     { name: 'Red raider ant', hp: 20, atk: 3, spd: 2.5, zone: 'raid', hostile: true, sight: 4, meat: 1, fact: 'rival', desc: 'A soldier from a rival colony, here to steal your food.' },
   guard:      { name: 'Red guard ant', hp: 26, atk: 3.5, spd: 1.8, zone: 'home', hostile: true, sight: 5, meat: 1, fact: 'rival', desc: 'Guards the rival queen.' },
-  beetle:     { name: 'Beetle cart', hp: 140, atk: 0, spd: 1.6, zone: 'helper', helper: true, fact: 'myrmecophile', desc: 'A tame beetle that hauls big loads of food home. Storybook magic: real beetles do live in ant nests, but don\'t pull carts.' },
+  beetle:     { name: 'Beetle cart', hp: 140, atk: 0, spd: 1.6, zone: 'helper', helper: true, fact: 'myrmecophile', desc: 'A tame beetle that hauls big loads of food home. Storybook magic: real nest beetles don\'t pull carts.' },
   anteater:   { name: 'Giant anteater', hp: 900, atk: 0, spd: 1.3, zone: 'boss', fly: true, hostile: true, sight: 4, meat: 40, fact: 'anteater', desc: 'Rips nests open and slurps up ants with a long sticky tongue. Fight back hard and it leaves.' },
   rmajor:     { name: 'Raider major', hp: 75, atk: 6, spd: 2.0, zone: 'raid', hostile: true, sight: 4, meat: 3, fact: 'rival', desc: 'A huge-headed soldier from an invading mega-colony.' },
   rqueen:     { name: 'Rival queen', hp: 260, atk: 4, spd: 0, zone: 'home', hostile: true, sight: 1.5, meat: 20, fact: 'rival', desc: 'Defeat her and the rival colony falls.' },

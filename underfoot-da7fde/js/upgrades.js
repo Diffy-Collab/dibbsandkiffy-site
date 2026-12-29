@@ -50,7 +50,7 @@ for (const f of [
 ]) if (!FACT[f.id]) { FACTS.push(f); FACT[f.id] = f; }
 
 // the dragonfly: hunts floating ants
-CDEF.dragonfly = { name: 'Dragonfly', hp: 30, atk: 0, spd: 4.6, zone: 'air', fly: true, hostile: false, meat: 3, fact: 'dragonfly', desc: 'A fast flying hunter. It snatches ants that float on silk parachutes, and sometimes ants high in the trees. It stays away when two soldiers stand on the ground below. Plant a squad\'s flag under the tree to post them there.' };
+CDEF.dragonfly = { name: 'Dragonfly', hp: 30, atk: 0, spd: 4.6, zone: 'air', fly: true, hostile: false, meat: 3, fact: 'dragonfly', desc: 'A fast flying hunter. It snatches ants that float on silk parachutes, and sometimes ants high in the trees. Two soldiers under the tree keep it away.' };
 // your answer to dragonflies: soldiers standing under the landing spot (a rally flag does it) scare them off
 function dflyGuarded(a) { let n = 0; for (const s of S.ants) if (!s.dead && s.caste === 'soldier' && !s.falling && Math.abs(s.px - a.px) <= 12 && s.y <= surf(s.x) + 2 && ++n >= 2) return true; return false; }
 CSIZE.dragonfly = [2.4, 0];

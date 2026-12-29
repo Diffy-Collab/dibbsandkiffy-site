@@ -42,11 +42,11 @@ X50.ticks.push(() => { mEmptyRefresh(); const X = S.x50; if (!X) return;
 // ---------- the midden's info panel ----------
 (() => { const ins = window.inspect; window.inspect = function (o, refresh) { const r = ins.apply(this, arguments);
   if (o && o.room === 'midden' && !refresh) { const k = K(o.x, o.y), L = middenLabelAt(k); if (L) { const on = L.keys.some(q => mEmptyKeys.has(q)), f = roomFill(L), left = mEmptyLeft(L), box = $('inspect');
-    box.insertAdjacentHTML('beforeend', on ? `<div style="margin-top:6px">Emptying: <b>${left}</b> piece${left === 1 ? '' : 's'} of trash left. It takes no new trash until it's empty.</div><button class="btn ghost" style="margin-top:6px;width:100%" onclick="stopEmpty(${k})">Stop emptying</button>`
-      : `<div style="margin-top:6px">Emptying it sends workers to carry the trash out to a refuse pile on the surface. It takes no new trash until it's empty.</div><button class="btn" style="margin-top:6px;width:100%" onclick="startEmpty(${k})" ${left ? '' : 'disabled'}>Empty midden</button>`); } }
+    box.insertAdjacentHTML('beforeend', on ? `<div class="cnote"><b>${left}</b> piece${left === 1 ? '' : 's'} left to carry out. No new trash until it's empty.</div><button class="btn ghost" style="margin-top:6px;width:100%" onclick="stopEmpty(${k})">Stop emptying</button>`
+      : `<div class="cnote">Workers can carry it all outside. No new trash until it's empty.</div><button class="btn" style="margin-top:6px;width:100%" onclick="startEmpty(${k})" ${left ? '' : 'disabled'}>Empty midden</button>`); } }
   return r; }; })();
 (() => { const st = window.smallThingAt; window.smallThingAt = function (tx, ty) { const D = S.x50 && S.x50.dump;
-  if (D && D.n > 0 && Math.abs(tx - D.x - 0.5) < 1.4 && ty < gtop(D.x) + 0.3 && ty > gtop(D.x) - 1.6) return { custom: 'Refuse pile', desc: `Trash carried out of the midden: ${D.n} piece${D.n === 1 ? '' : 's'}. It slowly breaks down into the soil. Real ants keep piles like this outside the nest.`, x: Math.floor(tx), y: Math.floor(ty) };
+  if (D && D.n > 0 && Math.abs(tx - D.x - 0.5) < 1.4 && ty < gtop(D.x) + 0.3 && ty > gtop(D.x) - 1.6) return { custom: 'Refuse pile', desc: `${D.n} piece${D.n === 1 ? '' : 's'} of trash from the midden. It slowly turns into soil. Real ants keep piles outside too.`, x: Math.floor(tx), y: Math.floor(ty) };
   return st.apply(this, arguments); }; })();
 // ---------- drawing: the refuse pile on the surface, and an "Emptying" tag under the midden's name ----------
 X50.draws.push((tx0, tx1) => { const X = S.x50; if (!X) return; const z = cam.z;

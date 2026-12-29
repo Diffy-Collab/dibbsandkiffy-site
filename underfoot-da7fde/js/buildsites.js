@@ -207,7 +207,7 @@ X50.draws.push((tx0, tx1, ty0, ty1) => {
   const x = Math.floor(tx), y = Math.floor(ty), X = S.x50 || {};
   for (const s of X.bsites || []) { const b = s.box; if (!b || s.type === 'raze') continue; const hit = BS_PAINT[s.type] ? Object.values(s.add.sets).some(a => a.includes(K(x, y))) : tx >= b[0] - 0.3 && tx <= b[2] + 0.3 && ty >= b[1] - 1.4 && ty <= b[3] + 0.3;
     if (!hit) continue; const nm = BS_NAME(s.type), crew = S.ants.filter(a => a.bsFor === s.id).length;
-    return { custom: nm.charAt(0).toUpperCase() + nm.slice(1) + ' (being built)', desc: `${bsWord(s)}. ${bsStage(s) === 'mat' ? `Workers carry ${RMATN[s.m]} here from the surface, then build it.` : 'Up to 4 workers build at once.'} ${crew ? crew + (crew === 1 ? ' ant is' : ' ants are') + ' on it now.' : 'No ants on it right now: they come when they are free.'} Use Build > Remove to cancel it.`, x, y }; }
+    return { custom: nm.charAt(0).toUpperCase() + nm.slice(1) + ' (being built)', desc: `${bsWord(s)}. ${bsStage(s) === 'mat' ? `Workers fetch ${RMATN[s.m]} from the surface.` : 'Up to 4 workers can help.'} ${crew ? crew + (crew === 1 ? ' ant is' : ' ants are') + ' on it now.' : 'Waiting for free ants.'} To cancel, use Build and then Remove.`, x, y }; }
   for (const h of X.hotels || []) { const s = gtop(h.x); if (Math.abs(tx - h.x - 0.5) > 1.4 || ty < s - 4.6 || ty > s + 0.4) continue;
     const fl = S.ents.filter(e => e.kind === 'flower' && !e.dead && Math.abs(e.x - h.x) < 30).length, bees = S.ents.filter(e => e.kind === 'bee' && !e.dead && Math.abs(e.x - h.x) < 40).length, days = Math.max(0, Math.floor((S.t - (h.at || 0)) / DAY));
     return { custom: 'Bug hotel', desc: `Solitary bees nest in its hollow stems. ${fl} flower${fl === 1 ? '' : 's'} nearby make nectar faster because of it, and ${bees} bee${bees === 1 ? ' is' : 's are'} buzzing around. ${season() === 3 ? 'Ladybugs are sheltering inside for the winter.' : 'In winter, ladybugs hide inside.'} Built ${days ? days + ' day' + (days === 1 ? '' : 's') + ' ago' : 'today'}. Use Build > Remove to take it down.`, x, y }; }
@@ -215,7 +215,7 @@ X50.draws.push((tx0, tx1, ty0, ty1) => {
     const st2 = t.k === 'pit' && t.ready > S.t ? ' Being dug out again after its last catch.' : t.k === 'resin' ? ` ${t.uses} sticky uses left.` : '';
     return { custom: B[0], desc: B[2].replace(/^(Tap|Paint)[^.]*\.\s*(\([^)]*\)\.?\s*)?/, '') + st2, x, y }; }
   for (const w of S.wheels || []) if (Math.abs(tx - w.x - 0.5) < 1 && Math.abs(ty - w.y - 0.5) < 1) return { custom: 'Water wheel', desc: (w.spin ? 'Spinning now.' : 'Still: it spins when water or rain reaches it.') + ' Use Build > Remove to take it away.', x, y };
-  for (const n of S.leafNests || []) if (Math.abs(tx - n.x - 0.5) < 1.8 && Math.abs(ty - n.y) < 1.6) return { custom: 'Leaf nest', desc: 'Woven from living leaves high in the tree. Foragers up here store food in it instead of walking it all the way home.', x, y };
+  for (const n of S.leafNests || []) if (Math.abs(tx - n.x - 0.5) < 1.8 && Math.abs(ty - n.y) < 1.6) return { custom: 'Leaf nest', desc: 'Woven from living leaves. Foragers up here store food in it instead of walking home.', x, y };
   const k = K(x, y), bt = S.hw && S.hw.has(k) ? 'hw' : S.lift && S.lift.has(k) ? 'lift' : null;
   if (bt && BUILDS[bt]) return { custom: BUILDS[bt][0], desc: BUILDS[bt][2].replace(/^(Tap|Paint)[^.]*\.\s*(\([^)]*\)\.?\s*)?/, ''), x, y };
   return null; }; })();

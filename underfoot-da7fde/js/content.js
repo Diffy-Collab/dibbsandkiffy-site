@@ -4,7 +4,7 @@ const SPECIES = [
   { id: 'garden', name: 'Black garden ant', sci: 'Lasius niger', body: '#2a2320',
     perk: 'Balanced all-rounder. Aphid herds give 50% more honeydew.', m: { aphid: 1.5 } },
   { id: 'leaf', name: 'Leafcutter ant', sci: 'Atta', body: '#8a3b1c',
-    perk: 'Cuts leaves to grow fungus gardens, which never spoil. Tough soldiers, slower brood.', m: { fungus: true, shp: 1.5, brood: 1.2 } },
+    perk: 'Grows fungus food that never spoils. Tough soldiers, slower brood.', m: { fungus: true, shp: 1.5, brood: 1.2 } },
   { id: 'fire', name: 'Fire ant', sci: 'Solenopsis invicta', body: '#b23a18',
     perk: 'Painful stings (+40% attack). Rafts across water. Queen lays faster.', m: { atk: 1.4, raft: true, lay: 1.25 } },
   { id: 'harv', name: 'Harvester ant', sci: 'Pogonomyrmex', body: '#7a2e12',

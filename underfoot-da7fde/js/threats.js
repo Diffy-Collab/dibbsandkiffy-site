@@ -29,7 +29,7 @@ X50.ticks.push(() => {
 
 // ---------- 6. an army ant swarm sweeps across the surface ----------
 x50fact('army', 'Enemies', 'Army ants', 'Army ants never build a nest. Hundreds of thousands march together in a raiding swarm, eating almost every small animal in their path. Other ants flee, block their doors or carry their brood away as the swarm passes.');
-CDEF.armyant = { name: 'Army ant', hp: 6, atk: 1.6, spd: 3.2, zone: 'raid', hostile: true, meat: 1, fact: 'army', desc: 'Part of a marching swarm that eats everything small in its path. It passes over in a few hours. Keeping ants inside is often the smart move.' };
+CDEF.armyant = { name: 'Army ant', hp: 6, atk: 1.6, spd: 3.2, zone: 'raid', hostile: true, meat: 1, fact: 'army', desc: 'Part of a swarm that eats everything small. It passes in a few hours. Keep your ants inside.' };
 CSIZE.armyant = [0.9, 0]; ART2.armyant = antArt('worker', '#3a2214', 0.4);
 AI.armyant = c => {
   const prey = nearestCreature(c.px, c.py, 1.6, o => o !== c && !o.dead && o.def && !o.def.fly && o.kind !== 'armyant' && (o.def.prey || o.kind === 'caterpillar'));
@@ -123,11 +123,11 @@ function drawZombie(zb, z) {
   ctx.restore(); }
 // tap one to learn what it is and what to do about it
 (() => { const st = window.smallThingAt; window.smallThingAt = function (tx, ty) { const Z = (S.x50 && S.x50.zomb) || []; for (const q of Z) if (Math.abs(tx - q.x - 0.5) < 0.9 && ty > q.y - 0.9 && ty < q.y + 1.3) { const left = Math.max(0, DAY * 2 - (S.t - q.t)) / DAY, on = !!x50().quar;
-  return { custom: 'Zombie-ant fungus', desc: `This ant was killed by a fungus that took over her body. ${left > 0 ? `It can still infect ants within 3 ant steps for about ${left < 1 ? 'a few more hours' : Math.ceil(left) + ' more days'}.` : 'It is dried out and can\'t infect anyone now.'} ${on ? 'Quarantine is on: bodies near the nest are cleared away fast.' : 'Turn on Quarantine so sick ants stay out and bodies near the nest get cleared away fast.'}`, act: [on ? 'Turn Quarantine off' : 'Turn on Quarantine', `x50().quar=${on ? 0 : 1};inspect(null);toast('Quarantine is ${on ? 'off' : 'on'}.')`], fact: 'zombie', x: q.x, y: q.y }; } return st.apply(this, arguments); }; })();
+  return { custom: 'Zombie-ant fungus', desc: `A fungus took over this ant. ${left > 0 ? `It infects ants within 3 steps for ${left < 1 ? 'a few more hours' : Math.ceil(left) + ' more days'}.` : 'It has dried out, so it\'s harmless now.'} ${on ? 'Quarantine is on.' : 'Quarantine keeps sick ants out.'}`, act: [on ? 'Turn Quarantine off' : 'Turn on Quarantine', `x50().quar=${on ? 0 : 1};inspect(null);toast('Quarantine is ${on ? 'off' : 'on'}.')`], fact: 'zombie', x: q.x, y: q.y }; } return st.apply(this, arguments); }; })();
 
 // ---------- 15. a woodpecker digs into the mound ----------
 x50fact('flicker', 'Enemies', 'Woodpeckers that eat ants', 'The northern flicker is a woodpecker that hunts on the ground. Ants are its favorite food: it digs into ant hills with its beak and laps up ants and brood with a long, sticky tongue.');
-CDEF.flicker = { name: 'Flicker (woodpecker)', hp: 60, atk: 0, spd: 0, zone: 'surface', hostile: true, meat: 0, fact: 'flicker', desc: 'A ground-feeding woodpecker digging into your ant hill for a meal. Enough bites from your soldiers will scare it away.' };
+CDEF.flicker = { name: 'Flicker (woodpecker)', hp: 60, atk: 0, spd: 0, zone: 'surface', hostile: true, meat: 0, fact: 'flicker', desc: 'A woodpecker digging into your hill for a meal. Enough soldier bites scare it off.' };
 CSIZE.flicker = [3, 0.5];
 AI.flicker = c => {
   c.path = null; if (c.hp < c.maxHp * 0.55 || S.t > c.until) { c.dead = true; c.gone = true; toast(c.hp < c.maxHp * 0.55 ? 'Your soldiers drove the woodpecker off!' : 'The woodpecker flew away, full.', c.hp < c.maxHp * 0.55 ? 'good' : ''); return; }
@@ -189,8 +189,8 @@ X50.ticks.push(() => {
 
 // ---------- 7. guests that move into the nest ----------
 x50fact('guests', 'Neighbors', 'Ant guests', 'Thousands of other creatures live inside ant nests. Tiny ant crickets eat scraps and grease on the ants\' bodies. Some rove beetles smell exactly like ants and beg food or steal larvae, and the ants never notice.');
-CDEF.cricket = { name: 'Ant cricket', hp: 6, atk: 0, spd: 1.8, zone: 'home', hostile: false, meat: 1, fact: 'guests', desc: 'A tiny wingless cricket living in your nest. It eats scraps from the trash heap, so the midden fills up more slowly. Your ants put up with it.' };
-CDEF.rove = { name: 'Rove beetle', hp: 10, atk: 0, spd: 2.2, zone: 'home', hostile: false, meat: 2, fact: 'guests', desc: 'A beetle that smells just like your ants, so they ignore it. It quietly steals food. Tap it to expose it, and your soldiers will chase it out.' };
+CDEF.cricket = { name: 'Ant cricket', hp: 6, atk: 0, spd: 1.8, zone: 'home', hostile: false, meat: 1, fact: 'guests', desc: 'A tiny guest in your nest. It eats scraps, so the midden fills more slowly.' };
+CDEF.rove = { name: 'Rove beetle', hp: 10, atk: 0, spd: 2.2, zone: 'home', hostile: false, meat: 2, fact: 'guests', desc: 'It smells like your ants, so they ignore it. It quietly steals food. Now that you tapped it, soldiers will chase it out.' };
 CDEF.rove2 = { ...CDEF.rove, name: 'Rove beetle (exposed)', prey: true, desc: 'Exposed! Your ants can smell it now and will attack it.' };
 CSIZE.cricket = [1, 0]; CSIZE.rove = [1.3, 0]; CSIZE.rove2 = [1.3, 0]; CLIMBERS.cricket = 1; CLIMBERS.rove = 1; CLIMBERS.rove2 = 1;
 const guestWander = c => { if (!c.path || c.pi >= c.path.length) { if (!cPathTo(c, (x, y, k) => roomOf(k) && dist(x, y, c.x, c.y) > 3 && R() < 0.05, 1500)) cWander(c, 6); } };

@@ -48,14 +48,14 @@ X50.ticks.push(() => { rqUpdate();
 (() => { const bm = window.broodMult; window.broodMult = function (stage, room, x, y) { const v = bm.apply(this, arguments); return room && x !== undefined ? v * rqMul(K(x, y)) : v; }; })();
 // the room's info panel hints at it in words, never numbers
 function rqWords(L) { const s = L && L.rq; if (!s) return ''; const nm = ROOMS[L.r].name.toLowerCase();
-  if (s.inside) return `Built inside ${/^the /i.test(s.inside) ? bigLow(s.inside) : 'the ' + s.inside.toLowerCase()}. The ants love it here, and work better for it.`;
-  if (s.q >= 0.85) return `A well-made ${nm}: roomy, snug and in a good spot. The ants work best here.`;
+  if (s.inside) return `Built inside ${/^the /i.test(s.inside) ? bigLow(s.inside) : 'the ' + s.inside.toLowerCase()}. Ants work better here.`;
+  if (s.q >= 0.85) return 'Well made. Ants work best here.';
   if (s.q >= 0.5) return '';
   const why = s.size < 0.6 ? 'feels cramped' : s.shape < 0.5 ? 'is an awkward shape' : 'is in an odd spot'; const tip = s.size < 0.6 ? 'Ants work best in roomy chambers.' : s.shape < 0.5 ? 'Ants like wide, flat chambers, not narrow passages.' : L.r === 'midden' ? 'A midden belongs well away from the brood.' : /nursery|eggs|pupae|queen/.test(L.r) ? 'Brood does best deep in the nest.' : 'Think about where ants would put this.';
   return `This ${nm} ${why}. ${tip}`; }
 (() => { const ins = window.inspect; window.inspect = function (o, refresh) { const r = ins.apply(this, arguments);
   if (o && o.room && !refresh) { rqUpdate(true); const L = (S.roomLabels || []).find(l => l.r === o.room && l.keys && l.keys.includes(K(o.x, o.y))); const w = rqWords(L);
-    if (w) { const box = $('inspect'), first = box.querySelector('div'); const html = `<div style="margin:4px 0;font-style:italic;color:${L.rq.q >= 0.85 ? '#9be38a' : '#ffcf7a'}">${esc(w)}</div>`; if (first) first.insertAdjacentHTML('afterend', html); else box.insertAdjacentHTML('beforeend', html); } }
+    if (w) { const box = $('inspect'), first = box.querySelector('div'); const html = `<div class="cnote ${L.rq.q >= 0.85 || L.rq.inside ? 'good' : 'warn'}">${esc(w)}</div>`; if (first) first.insertAdjacentHTML('afterend', html); else box.insertAdjacentHTML('beforeend', html); } }
   return r; }; })();
 // ---------- quiet visual clues that grow as a room gets closer to ideal ----------
 // a warm inner glow from about halfway up, floating motes as it gets good, and a small touch of its own once it's great

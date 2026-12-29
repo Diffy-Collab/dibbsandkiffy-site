@@ -32,7 +32,7 @@ function inspPic(o) { let k = ''; try {
   if (o.caste) k = o.enemy ? 'a:soldier:#9c2a1a' : o.caste === 'queen' ? 'p:lay' : ['worker', 'soldier', 'alate'].includes(o.caste) ? antPic(o) : CASTE_PIC[o.caste] || '';
   else if (o.def) k = CDEF[o.kind] ? 's:' + o.kind : ''; else if (o.food) k = ['aphids', 'flower', 'seeds'].includes(o.kind) ? 's:' + o.kind : ''; else if (o.stage) k = { egg: 'r:eggs', larva: 'r:nursery', pupa: 'r:pupae' }[o.stage] || '';
   else if (o.plan) k = 'r:' + o.plan; else if (o.tile !== undefined) k = o.room ? 'r:' + o.room : o.tile === T.TROOT ? 'n:tapper' : o.tile === T.ROCK ? 'n:chewer' : '';
-  const u = k && picSrc(k); return u ? `<img class="inpic" alt="" src="${u}">` : ''; } catch (e) { return ''; } }
+  const u = k && picSrc(k); return u ? `<img class="inpic" alt="" ${k[0] === 'r' ? 'style="object-position:50% 92%"' : ''} src="${u}">` : ''; } catch (e) { return ''; } }
 // ---------- how it all looks ----------
 (() => { const lo = document.createElement('canvas'), im = new Image(); im.onload = () => { lo.width = im.naturalWidth; lo.height = im.naturalHeight; const g = lo.getContext('2d'); g.globalAlpha = 0.28; g.drawImage(im, 0, 0); document.documentElement.style.setProperty('--tex-lo', `url(${lo.toDataURL()})`); }; im.src = GTEX.grain;
   const FR = 'border:2px solid #1c0f06;background:linear-gradient(180deg,#553720,#352010 55%,#231409);box-shadow:inset 0 0 0 1.5px rgba(201,150,74,.75),inset 0 0 0 4px rgba(0,0,0,.28),0 4px 0 #150a04,0 9px 18px rgba(0,0,0,.42)';
