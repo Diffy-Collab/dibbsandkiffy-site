@@ -113,10 +113,16 @@ window.shopScreen = () => optionsScreen('looks'); // old links to the Looks shop
 .hudscene:before{content:'';position:absolute;left:12%;top:12px;width:70px;height:22px;border-radius:20px;background:#fff;box-shadow:120px 8px 0 -2px #fff,260px -2px 0 2px #fff}
 .hudprev{position:relative;display:flex;gap:14px;align-items:center;padding:9px 14px;font-size:14px;color:var(--txt)}.hudprev>b{color:var(--sun);font:700 13px Gluten,Fredoka,sans-serif}.hudprev span b{color:#fff}
 .kbk.chg{color:#9be29b}.kbk.wait{background:#5a3a10;color:#fff;animation:pkp 1s infinite}`;
+  css.textContent += `
+.card.pmenu{width:min(370px,100%)}.pmenu .row2{gap:11px;margin-top:12px}.pmenu .btn{min-height:50px;font-size:18px}.pmenu .btn.sun{min-height:56px;font-size:21px;margin-bottom:4px}.pmenu p{text-align:center}
+@media (max-height:480px){.card.pmenu{width:min(560px,100%)}.pmenu .row2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}.card.pmenu .row2[style*="column"]>.btn{max-width:none!important;min-height:44px;align-self:auto}.pmenu .btn.sun{grid-column:1/-1;min-height:46px}}
+/* a stack of buttons never stretches across a wide card, and each plank shows a different piece of wood */
+.card .row2[style*="column"]>.btn{width:100%;max-width:340px;align-self:center}
+.card .row2[style*="column"]>.btn.ghost:nth-child(3n){background-position:0 0,-140px 60px}.card .row2[style*="column"]>.btn.ghost:nth-child(3n+1){background-position:0 0,90px -110px}.card .row2[style*="column"]>.btn.ghost:nth-child(4n){background-position:0 0,-300px 170px}.card .row2[style*="column"]>.btn.ghost:nth-child(5n){background-position:0 0,210px 20px}`;
   document.head.appendChild(css);
   // the in-game menu: one Options button instead of the long list of settings
   window.menuScreen = function () {
-    modal(`<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Paused</div><h2>Menu</h2>
+    modal(`<div class="card pmenu"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Paused</div><h2>Menu</h2>
     <div class="row2" style="flex-direction:column">
       <button class="btn sun" onclick="closeModal()">Resume</button>
       <button class="btn ghost" onclick="optionsScreen()">Options</button>

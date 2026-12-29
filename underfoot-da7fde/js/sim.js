@@ -300,8 +300,7 @@ const JOBS = {
     if (!S.digs.size && !S.fills.size) return false;
     if (S.digs.size && (!S.digOK || !S.digOK.size)) computeDigReach();
     if (S.digs.size && (!S.digOK || S.digOK.size) && goTo(a, (x, y) => digNeighborOK(x, y) !== null, () => doDig(a), 9000)) { a.goal = 'Going to dig'; return true; }
-    if (S.fills.size && goTo(a, (x, y) => fillNeighbor(x, y) !== null, () => doFill(a), 9000)) { a.goal = 'Going to build a wall'; return true; }
-    return false;
+    return wallJob(a); // walls.js
   },
   nurse(a, q) {
     if (q && q.hunger < 55 && !(q.beingFed > S.t) && S.tot.food > 0) {
@@ -455,10 +454,6 @@ function digNeighbor(x, y) {
 }
 // only marks ants can actually reach (searching for the others wastes a lot of time)
 function digNeighborOK(x, y) { for (const [dx, dy] of N4) { const k = K(x + dx, y + dy); if (S.digs.has(k) && (!S.digOK || S.digOK.has(k)) && !((S.busy.get(k) || 0) > S.t)) return k; } return null; }
-function fillNeighbor(x, y) {
-  for (const [dx, dy] of N4) { const k = K(x + dx, y + dy); if (S.fills.has(k) && !((S.busy.get(k) || 0) > S.t)) return k; }
-  return null;
-}
 function doDig(a) {
   const k = digNeighbor(a.x, a.y); if (k === null) return;
   const x = KX(k), y = KY(k), t = tAt(x, y);
@@ -483,18 +478,6 @@ function doDig(a) {
     a.carry = 'd';
     if (a.caste === 'queen' && !workers().length) { a.carry = null; addMound(x); } // founding queens pack soil behind them
     else deliver(a);
-  } };
-}
-function doFill(a) {
-  const k = fillNeighbor(a.x, a.y); if (k === null) return;
-  const x = KX(k), y = KY(k);
-  if (S.ants.some(o => o.x === x && o.y === y)) { a.act = { t: 0.8 }; return; }
-  S.busy.set(k, S.t + 10); a.goal = 'Packing soil into a wall';
-  a.act = { t: hasTech('bricks') ? 1.5 : 3, f: () => {
-    S.busy.delete(k);
-    if (!S.fills.has(k)) return;
-    const t = tAt(x, y); if (t === T.AIR || t === T.WATER || t === T.LEAF) { removeWater(x, y); setT(x, y, T.WALL); }
-    S.fills.delete(k);
   } };
 }
 // the rally flag can be planted on an enemy (or prey): it rides along on the animal until the animal is beaten

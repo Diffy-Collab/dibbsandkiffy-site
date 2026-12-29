@@ -427,7 +427,7 @@ function drawOverlays(tx0, tx1, ty0, ty1) {
     if (!reach) ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.roundRect(wsx(x) + 1.5, wsy(y) + 1.5, z - 3, z - 3, z * 0.3); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); }
   for (const k of S.fills) { const x = KX(k), y = KY(k); if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue;
-    ctx.strokeStyle = 'rgba(120,220,255,.95)'; ctx.setLineDash([3, 3]); ctx.strokeRect(wsx(x) + 1.5, wsy(y) + 1.5, z - 3, z - 3); ctx.setLineDash([]); }
+    const lost = typeof FP !== 'undefined' && FP && FP.S === S && FP.lost.has(k); ctx.strokeStyle = lost ? 'rgba(255,110,110,.95)' : 'rgba(120,220,255,.95)'; if ((S.busy.get(k) || 0) > S.t) { ctx.fillStyle = 'rgba(120,220,255,.28)'; ctx.fillRect(wsx(x) + 1.5, wsy(y) + 1.5, z - 3, z - 3); } ctx.setLineDash([3, 3]); ctx.strokeRect(wsx(x) + 1.5, wsy(y) + 1.5, z - 3, z - 3); ctx.setLineDash([]); }
   // planned rooms in solid ground
   for (const [k, r] of S.rooms) { const x = KX(k), y = KY(k); if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue;
     if (SOLID[getT(x, y)]) { ctx.fillStyle = ROOMS[r].col + '55'; ctx.beginPath(); ctx.roundRect(wsx(x) + 1, wsy(y) + 1, z - 2, z - 2, z * 0.3); ctx.fill(); } }
