@@ -84,7 +84,7 @@ function drawSky() {
     drawHill(0.6, mixHex(mixHex('#6fbf73', '#a9b86a', aK), '#c4d6dc', sK), '#3a6a80', 16, -4, 202, nk, sK, 1);
   };
   drawClouds(nightA); landTick(layers); // lands.js
-  const bk = [LAND, cam.x, cam.y, cam.z, CW, CHh, nightStep(), Math.round(aK * 20), Math.round(sK * 20), Math.round(bareK() * 20), se].join('|');
+  const bk = [W.seed, cam.x, cam.y, cam.z, CW, CHh, nightStep(), Math.round(aK * 20), Math.round(sK * 20), Math.round(bareK() * 20), se].join('|');
   if (landFade || S.rain || (S.lastRainEnd && S.t - S.lastRainEnd < DAY * 0.2) || backBuild || CW !== cv.clientWidth) { backK = ''; layers(); }
   else if (backK !== bk) { backK = bk; backN = 0; layers(); }
   else if (backN < 4 || layPend >= layFrame - 1) { if (backN < 4) backN++; layers(); } // until every layer has its new picture

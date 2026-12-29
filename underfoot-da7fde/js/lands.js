@@ -1,10 +1,23 @@
-// lands.js — the far view matches the ground you stand on. Walk into the desert and the woods behind you melt into dunes and mesas.
+// lands.js — the far view is rooted in the world. Far land is split into wide regions, each taking its look from the ground it stands over.
+// Scroll, and the next land slides in from the side and melts into its neighbor along a soft border. Nothing already on screen ever changes.
 'use strict';
-let landA = null, landWait = 0, landX = null, landFade = null;
-function landAt(x, fresh) { const n = {}; for (let d = -27; d <= 27; d += 9) { const b = biome(Math.round(x + d)); n[b] = (n[b] || 0) + 1; } const o = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return fresh || o[1] >= 4 || !LAND ? o[0] : n[LAND] ? LAND : o[0]; }
-// called before the far layers are drawn; snap paints the layers as they are now into a spare picture
-function landTick(paint) { const id = S.home ? S.t0 + '|' + W.seed + (S.demo ? 'd' : '') : 'x', jump = landA !== id || landX === null || Math.abs(cam.x - landX) > 70; landX = cam.x; const want = landAt(cam.x, jump);
-  if (jump) { landA = id; LAND = want; landFade = null; return; } if (want === LAND) { landWait = 0; return; } if (landFade || ++landWait < 20) return; landWait = 0;
-  const D = Math.min(DPR, 1), c = document.createElement('canvas'); c.width = Math.ceil(CW * D); c.height = Math.ceil(CHh * D); const g = c.getContext('2d'), main = ctx, d0 = DPR; g.setTransform(D, 0, 0, D, 0, 0); ctx = g; DPR = D; backBuild = true; try { paint(); } finally { ctx = main; DPR = d0; backBuild = false; }
-  landFade = { c, x: cam.x, y: cam.y, z: cam.z, k: 1, n: 0 }; LAND = want; backK = ''; }
-function landOver() { const F = landFade; if (!F) return; F.n++; if (F.n > 3 && layPend < layFrame - 1 || F.n > 40) { const now = performance.now(); if (F.t) F.k -= Math.min(0.12, (now - F.t) / 1500); F.t = now; } if (F.k <= 0) { F.c.width = F.c.height = 1; landFade = null; return; } const k = clamp(cam.z, 4, 11) / clamp(F.z, 4, 11), w = CW * k, h = CHh * k; ctx.save(); ctx.globalAlpha = sstep(0, 1, F.k); ctx.imageSmoothingQuality = 'low'; ctx.drawImage(F.c, CW / 2 - w / 2 - (cam.x - F.x) * cam.z * 0.13, CHh / 2 - h / 2 - (cam.y - F.y) * cam.z * 0.4, w, h); ctx.restore(); }
+let landFade = null; const LREG = new Map(); let lregK = '';
+const landHome = () => W.gHome ? W.gHome.x : S.home ? S.home.x : 0;
+// which land region n is, for regions `size` ground steps wide. Region 0 is centered on the first nest, so home always looks like home.
+function landReg(n, size) { const k0 = W.seed + '|' + landHome(); if (k0 !== lregK) { lregK = k0; LREG.clear(); } const k = size + ',' + n; let v = LREG.get(k); if (v) return v; const c = {}, m = landHome() + n * size, st = size / 40; for (let i = -20; i <= 20; i++) { const b = biome(Math.round(m + i * st)); c[b] = (c[b] || 0) + (Math.abs(i) < 5 ? 2 : 1); } v = Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; LREG.set(k, v); return v; }
+const landEdge = (n, size) => landHome() + (n - 0.5 + (hash(n, 5, W.seed + 7711) - 0.5) * 0.3) * size; // where region n begins
+const LSIZE = 240, LSIZE_FAR = 640; // hills and trees; mountains are farther away, so theirs are wider
+let lpC = null;
+// paint one layer. flow: how many pixels it moves for each step you scroll. Each land in view is painted on its own and laid in with soft edges.
+function landPaint(paint, flow, size) { return () => { const keep = LAND, at = x => cam.x + (x - CW / 2) / flow, px = X => (X - cam.x) * flow + CW / 2, blend = Math.min(size > 400 ? 300 : 190, size * flow * 0.4), a = at(-blend), b = at(CW + blend), n0 = Math.floor((a - landHome()) / size) - 1, seg = [];
+  for (let n = n0; landEdge(n, size) < b; n++) { if (landEdge(n + 1, size) < a) continue; const l = landReg(n, size), p = seg[seg.length - 1]; if (p && p.l === l) p.x1 = px(landEdge(n + 1, size)); else seg.push({ l, x0: px(landEdge(n, size)), x1: px(landEdge(n + 1, size)) }); }
+  try { if (seg.length < 2) { LAND = seg.length ? seg[0].l : keep; return paint(); }
+    const main = ctx, cw = CW, cx = cam.x, D = main.getTransform().a, h = Math.round(CHh * D), pad = 110; seg.forEach((q, i) => { const lo = i ? Math.max(0, q.x0 - blend / 2) : 0, hi = i < seg.length - 1 ? Math.min(cw, q.x1 + blend / 2) : cw; if (hi - lo < 0.5) return; const v0 = Math.floor((lo - pad) * D) / D, vw = Math.ceil((hi + pad - v0) * D) / D, w = Math.round(vw * D);
+      lpC ||= document.createElement('canvas'); if (lpC.width < w || lpC.height < h) { lpC.width = Math.max(lpC.width, w); lpC.height = Math.max(lpC.height, h); } const g = lpC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, lpC.width, lpC.height); g.setTransform(D, 0, 0, D, 0, 0);
+      ctx = g; CW = vw; cam.x = cx + (v0 + vw / 2 - cw / 2) / flow; LAND = q.l; g.save(); try { paint(); } finally { g.restore(); ctx = main; CW = cw; cam.x = cx; }
+      // soft edges: what one land gives up, the next one takes, so the two always add up to a whole picture
+      g.globalCompositeOperation = 'destination-in'; const fade = (x, up) => { const m = g.createLinearGradient(x - blend / 2 - v0, 0, x + blend / 2 - v0, 0); for (let k = 0; k <= 8; k++) { const t = k / 8, s = t * t * (3 - 2 * t); m.addColorStop(t, `rgba(0,0,0,${(up ? s : 1 - s).toFixed(4)})`); } g.fillStyle = m; g.fillRect(0, 0, vw, CHh); }; if (i) fade(q.x0, true); if (i < seg.length - 1) fade(q.x1, false); g.globalCompositeOperation = 'source-over';
+      main.save(); main.globalCompositeOperation = 'lighter'; const s0 = Math.round((lo - v0) * D), s1 = Math.round((hi - v0) * D); main.drawImage(lpC, s0, 0, s1 - s0, h, v0 + s0 / D, 0, (s1 - s0) / D, h / D); main.restore(); });
+  } finally { LAND = keep; } }; }
+function landTick() { LAND = landReg(Math.round((cam.x - landHome()) / LSIZE), LSIZE); }
+function landOver() { }
