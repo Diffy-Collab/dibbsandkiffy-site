@@ -1,9 +1,13 @@
 // skylight.js — one light for the whole world. The sky runs from deep blue overhead to a bright horizon, glows around a low sun, and
 // everything on the ground (soil, plants, ants) takes on the same light: golden at sunrise and sunset, blue by moonlight.
 'use strict';
+// morning light comes a little ahead of the clock's sunrise, so the new day starts with color instead of darkness
+const dawnT = () => { const t = tod(); return t > 0.9 ? t - 1 : t; };
+window.skyNight = () => { const t = dawnT(); return t < 0.16 ? 1 - sstep(-0.085, 0.1, t) : nightK(); };
+window.skyWarm = () => { const t = dawnT(); return t < 0.16 ? Math.max(0, 1 - ((t - 0.03) / 0.1) ** 2) : duskK(); };
 { const D3 = { day: ['#3f97e6', '#7cc4f8', '#c4e8fb', '#eaf8fb'], dusk: ['#3f4f94', '#a8688e', '#f0937a', '#ffd596'], night: ['#2c3a72', '#465c9a', '#7c92c2', '#b9c8e2'], rain: ['#5f7893', '#8199b0', '#a9bccb', '#c9d6de'] };
   const mixH = (a, b, k) => { const A = hex(a), B = hex(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
-  window.skyStops = function () { const nk = nightK(), dk = duskK() * (1 - nk * 0.45), wet = S.rain && !S.rain.snow ? 0.75 : S.rain ? 0.35 : 0; return D3.day.map((c, i) => { let v = mixH(c, D3.night[i], sstep(0, 1, nk)); v = mixH(v, D3.dusk[i], dk * (0.5 + i * 0.14)); return wet ? mixH(v, mixH(D3.rain[i], D3.night[i], nk), wet) : v; }); };
+  window.skyStops = function () { const nk = skyNight(), dk = skyWarm() * (1 - nk * 0.4), wet = S.rain && !S.rain.snow ? 0.75 : S.rain ? 0.35 : 0; return D3.day.map((c, i) => { let v = mixH(c, D3.night[i], sstep(0, 1, nk)); v = mixH(v, D3.dusk[i], dk * (0.5 + i * 0.14)); return wet ? mixH(v, mixH(D3.rain[i], D3.night[i], nk), wet) : v; }); };
   window.skyFill = function () { const C = skyStops(), g = ctx.createLinearGradient(0, 0, 0, Math.min(CHh, wsy(surf(Math.round(cam.x))) + 40)); [0, 0.38, 0.74, 1].forEach((p, i) => g.addColorStop(p, C[i])); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CHh); };
   // the horizon burns around a low sun
   window.skyGlow = function (sx, sy, dk) { if (dk < 0.03) return; const r = Math.max(CW, CHh) * 0.62, g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r); g.addColorStop(0, `rgba(255,226,150,${(0.62 * dk).toFixed(3)})`); g.addColorStop(0.18, `rgba(255,178,104,${(0.4 * dk).toFixed(3)})`); g.addColorStop(0.5, `rgba(240,112,92,${(0.16 * dk).toFixed(3)})`); g.addColorStop(1, 'rgba(220,90,110,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CHh); };

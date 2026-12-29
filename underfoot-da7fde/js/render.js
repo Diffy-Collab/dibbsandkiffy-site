@@ -50,7 +50,7 @@ function drawSky() {
   skyFill(); // skylight.js
   const t = tod();
   // sun, moon and stars
-  const nightA = clamp((nightK() - 0.35) / 0.65, 0, 1); // stars come out as the sky darkens
+  const nightA = clamp((skyNight() - 0.35) / 0.65, 0, 1); // stars come out as the sky darkens
   if (nightA > 0) { skyMilky(nightA * 0.9);
     for (let i = 0; i < 90; i++) {
       const tw = 0.55 + 0.45 * Math.sin(S.t * (1.5 + hash(i, 3, 5) * 2) + i);
@@ -60,11 +60,11 @@ function drawSky() {
     }
     ctx.globalAlpha = 1;
   }
-  const nkS = nightK();
+  const nkS = skyNight();
   if (t < 0.7 && nkS < 0.98 && !S.rain) {
     ctx.save(); ctx.globalAlpha = clamp(1 - nkS * 1.15, 0, 1);
     const sx = CW * (0.1 + 0.8 * t / 0.66), sy = CHh * 0.42 - Math.sin(t / 0.66 * Math.PI) * CHh * 0.34;
-    skyGlow(sx, sy, duskK());
+    skyGlow(sx, sy, skyWarm());
     drawSun(sx, sy); ctx.restore(); // weather.js
   }
   if (t >= 0.62) { ctx.save(); ctx.globalAlpha = clamp((nkS - 0.3) / 0.6, 0, 1);
@@ -72,7 +72,7 @@ function drawSky() {
     drawMoon(mx, my, 22); ctx.restore();
   }
   // hills parallax: shaded, textured layers with grassy crests (and a far mountain ridge behind them)
-  const night = t > 0.7, nk = nightK(), dk = duskK();
+  const night = t > 0.7, nk = skyNight(), dk = skyWarm();
   const se = season();
   const aK = autK(), sK = snowK();
   // when the camera holds still, the whole far landscape is flattened into one picture instead of being stacked up again every frame

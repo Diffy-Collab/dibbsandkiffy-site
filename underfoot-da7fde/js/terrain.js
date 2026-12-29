@@ -222,7 +222,7 @@ function soilPixels(F, P, px0, py0, px1, py1, d, dB) {
         }
         if (P >= 12 && (m === T.ROCK || m === T.BED)) { // rock: broad lit facets, dark cracks with a pale lip, and the odd glinting crystal
           const f1 = vn2(X * 1.1, Y * 1.1, Sd + 331), f2 = vn2(X * 1.1 + 0.12, Y * 1.1 + 0.08, Sd + 331); let lit = 1 + (f1 - f2) * 3.4;
-          const cr = Math.abs(vn2(X * 0.9, Y * 0.9, Sd + 333) - 0.5), cr2 = Math.abs(vn2(X * 2.2, Y * 2.2, Sd + 335) - 0.5);
+          const wq = (vn2(X * 0.7, Y * 0.7, Sd + 336) - 0.5) * 2.2, cr = Math.abs(vn2(X * 0.42 + wq, Y * 0.75 - wq * 0.6, Sd + 333) - 0.5) + (vn2(X * 0.33, Y * 0.33, Sd + 337) < 0.5 ? 1 : 0), cr2 = Math.abs(vn2(X * 1.5 - wq, Y * 2.6, Sd + 335) - 0.5) + (vn2(X * 0.6, Y * 0.6, Sd + 338) < 0.62 ? 1 : 0); lit *= 1 + (vn2(X * 0.3, Y * 0.95 + wq, Sd + 339) - vn2(X * 0.3 + 0.1, Y * 0.95 + wq + 0.16, Sd + 339)) * 2.2; // cracks wander and stop, over long uneven ledges
           if (cr < 0.016 || cr2 < 0.01) lit *= 0.5; else if (cr < 0.03) lit *= 1.14;
           if (P >= 24 && hash(Math.floor(X * 20), Math.floor(Y * 20), 334) > 0.988) lit *= 1.55;
           r *= lit; gg *= lit; b *= lit;

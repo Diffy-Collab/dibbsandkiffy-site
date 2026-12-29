@@ -50,7 +50,7 @@ function buildLight(tx0, ty0, tw, th, W, L) {
   if (typeof lairLights === 'function') lairLights(stamp, tx0, tx1, ty0, ty1); // lairart.js
   for (const e of S.ents) if (e.kind === 'aphid' || e.kind === 'raphid') { if (e.x >= tx0 && e.x <= tx1 && e.y >= ty0 && e.y <= ty1 && e.y > surf(e.x)) stamp(e.x + 0.5, e.y + 0.5, 1.4, 0.25); }
   // darkness per tile
-  const d = LImg.data, deep = 0.66, nd = nightK(), dk = duskK() * (1 - nd * 0.5) * (S.rain ? 0.3 : 1), wet = (S._ov || 0) * (S.rain && S.rain.snow ? 0.05 : 0.2);
+  const d = LImg.data, deep = 0.66, nd = skyNight(), dk = skyWarm() * (1 - nd * 0.5) * (S.rain ? 0.3 : 1), wet = (S._ov || 0) * (S.rain && S.rain.snow ? 0.05 : 0.2);
   const sc = new Float32Array(tw); for (let i = 0; i < tw; i++) sc[i] = surf(tx0 + i);
   for (let j = 0; j < th; j++) { const y = ty0 + j;
     for (let i = 0; i < tw; i++) { const dd = y - sc[i]; const q = j * W + i, p = q * 4;

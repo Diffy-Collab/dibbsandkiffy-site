@@ -1,7 +1,7 @@
 // underwater.js — what you see through the side of a pond: deep green-blue water with far weed beds and sunken stones, swaying
 // eelgrass, little fish passing by, and sunlight falling in shafts from the surface.
 'use strict';
-{ const UW = new Map(), P = 9;
+{ const UW = new Map(), P = 9; let PG = null;
   let SH = null; function shaft() { if (SH) return SH; SH = document.createElement('canvas'); SH.width = 48; SH.height = 96; const g = SH.getContext('2d'), im = g.createImageData(48, 96); for (let y = 0; y < 96; y++) for (let x = 0; x < 48; x++) { const u = (x - 23.5) / 24, sp = 0.45 + y / 96 * 0.5, k = Math.exp(-u * u / (sp * sp) * 3.2) * (1 - y / 96) * (1 - Math.abs(u) ** 4), o = (y * 48 + x) * 4; im.data[o] = 176; im.data[o + 1] = 246; im.data[o + 2] = 232; im.data[o + 3] = 120 * Math.max(0, k); } g.putImageData(im, 0, 0); return SH; }
   function floorOf(a, b) { let f = -1e9; for (let x = a; x <= b; x++) f = Math.max(f, surf(x)); return f; }
   // the still part, painted once per pond: water getting darker with depth, and three beds of weeds fading into the distance
@@ -22,5 +22,8 @@
         ctx.fillStyle = 'rgba(214,250,240,.5)'; for (let i = Math.floor(vis0 / 2); i <= vis1 / 2; i++) { const h = hash(i, 5, 1243), px = wsx(i * 2 + h * 2 + Math.sin(t * 0.3 + i) * 0.5), py = wsy(y + 0.6 + ((h * 97 + t * 0.12 * (0.5 + h)) % 1) * (bot - y)); ctx.fillRect(px, py, Math.max(1, z * 0.06), Math.max(1, z * 0.06)); }
         // near eelgrass, rooted on the pond floor and swaying
         ctx.lineCap = 'round'; for (let x = vis0; x <= vis1; x++) { const h = hash(x, 7, 1250); if (h > 0.34) continue; const f = surf(x), dp = f - y; if (dp < 3) continue; for (let j = 0; j < 5; j++) { const l = Math.min(dp - 0.6, 1.4 + hash(x, j + 8, 1250) * dp * 0.62), sw = Math.sin(t * 0.9 + x * 0.5 + j) * 0.22 * l * 0.4, X0 = wsx(x + 0.1 + j * 0.2), Y0 = wsy(f + 0.2); ctx.strokeStyle = ['#1e6a4c', '#2f8a58', '#4faa62', '#25785a', '#7cc474'][j]; ctx.lineWidth = Math.max(1, z * 0.13); ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.bezierCurveTo(X0 + sw * z * 0.2, Y0 - l * z * 0.4, X0 + sw * z * 1.4, Y0 - l * z * 0.7, X0 + sw * z * 1.1, Y0 - l * z); ctx.stroke(); } } ctx.lineCap = 'butt'; } }
-    if (clip) ctx.restore(); };
+    if (clip) ctx.restore();
+    // pools underground: clear and pale near the top, dark at the bottom, with a glimmer under the surface
+    PG ||= (() => { const c = document.createElement('canvas'); c.width = 2; c.height = 64; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 64); [['rgba(150,226,236,.5)', 0], ['rgba(74,170,214,.16)', 0.16], ['rgba(10,48,92,.3)', 0.5], ['rgba(4,20,48,.72)', 1]].forEach(([v, p]) => q.addColorStop(p, v)); g.fillStyle = q; g.fillRect(0, 0, 2, 64); return c; })();
+    let on = 0; const done = new Set(); for (const [x, top, m, y] of tops) { if (y < surf(x) || m < 0.12 || done.has(K(x, y))) continue; let a = x, b = x; while (b - x < 60 && mAt(b + 1, y) > 0.12) b++; while (x - a < 60 && mAt(a - 1, y) > 0.12) a--; let dm = 1; for (let q = a; q <= b; q++) { done.add(K(q, y)); let d = 1; while (d < 14 && mAt(q, y + d) > 0.3) d++; if (d > dm) dm = d; } if (!on) { ctx.save(); ctx.clip(WP); on = 1; } ctx.drawImage(PG, wsx(a - 0.6), wsy(top), (b - a + 2.2) * cam.z, Math.max(2.4, dm + 0.6) * cam.z); } if (on) ctx.restore(); };
 }
