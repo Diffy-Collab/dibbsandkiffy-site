@@ -99,14 +99,13 @@ function yearReview() {
   const score = (n.born - b.born) + (n.stored - b.stored) / 4 + (n.kills - b.kills) * 2 + (n.cur - b.cur) * 3, stars = score > 160 ? 3 : score > 60 ? 2 : 1;
   const d = { born: n.born - b.born, lost: n.deaths - b.deaths, food: n.stored - b.stored, dug: n.dug - b.dug, kills: n.kills - b.kills, cur: n.cur - b.cur };
   const stamp = (ic, v, l) => `<div class="stamp"><img src="${gIcon(ic)}" alt=""><b>${typeof v === 'number' ? v.toLocaleString('en-US') : esc(v)}</b><i>${l}</i></div>`;
-  const story = yearStory(d, best, stars);
   modal(`<div class="card journal"><button class="close" onclick="closeModal()" aria-label="Close">×</button>
     <div class="j-ribbon"><span>Year ${y} in review</span></div>
     <h2>${esc(S.cfg.name || 'Your colony')}</h2>
     <div class="j-stars">${[0, 1, 2].map(i => `<img src="${gIcon(i < stars ? 'star' : 'star0')}" alt="${i < stars ? '★' : '☆'}" style="animation-delay:${0.15 + i * 0.22}s">`).join('')}</div>
     <div class="j-stamps">${stamp('egg', d.born, 'ants raised')}${stamp('lost', d.lost, 'ants lost')}${stamp('food', d.food, 'food brought home')}${stamp('dig', d.dug, 'mouthfuls dug')}${stamp('fight', d.kills, 'creatures beaten')}${stamp('curio', d.cur, 'treasures found')}${stamp('crowd', S.maxW || workers().length, 'most workers at once')}${stamp('flag', TIERS[tierOf()].n, 'colony tier')}</div>
     ${best ? `<div class="j-hero"><div class="j-medal"><img src="${hudIcon(best.caste === 'soldier' ? 'Soldiers' : 'Workers')}" alt=""></div><div><div class="j-hl">Ant of the year</div><div class="j-name">${esc(antName(best))}</div><div class="j-feat">${(best.loads || 0).toLocaleString('en-US')} loads carried${best.kills ? ' · ' + best.kills + ' creatures beaten' : ''}${best.dug ? ' · ' + best.dug + ' mouthfuls dug' : ''}</div></div></div>` : ''}
-    <div class="j-story">${story.map(s => `<p>${esc(s)}</p>`).join('')}</div>
+    <div class="j-story">${yearSnaps(d, best, stars)}</div>
     <div class="row2"><button class="btn plank" onclick="closeModal()">On to Year ${y + 1} <span class="arr">➜</span></button></div></div>`);
   S.yearBase = snap(); S.maxW = workers().length; sfx.good();
 }

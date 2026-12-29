@@ -108,17 +108,4 @@ function gIcon(k) {
 }
 function gEllOn2(g, x, y, rx, ry, c0, c1) { const gr = g.createRadialGradient(x - rx * 0.3, y - ry * 0.4, 1, x, y, Math.max(rx, ry)); gr.addColorStop(0, c0); gr.addColorStop(1, c1); g.fillStyle = gr; g.strokeStyle = '#3b220f'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); g.stroke(); }
 
-// ---------- the year's story: a few lines written from what actually happened ----------
-function yearStory(d, best, stars) {
-  const P = a => a[Math.floor(Math.random() * a.length)], out = [];
-  out.push(stars === 3 ? P(['What a year. Word of your colony has spread to every beetle in the meadow.', 'A golden year. The larders creaked, the tunnels hummed, and the queen barely had time to rest.', 'They\'ll be telling stories about this year under every rock for seasons to come.'])
-    : stars === 2 ? P(['A steady, honest year of hauling and digging. The colony is growing into itself.', 'Not every day went to plan, but the colony ends the year stronger than it began.', 'Solid work. The nest is deeper, the brood is fed, and spring will find you ready.'])
-    : P(['A hard year. The colony bent but it didn\'t break, and that counts for a lot.', 'Lean times. Even the oldest colonies have years like this one. Spring is coming.', 'A tough season underground. Rest up; the next year can only be kinder.']));
-  if (d.food > 600) out.push(P([`Foragers hauled in ${d.food} loads of food. The larders have never smelled so sweet.`, `${d.food} loads of food came home. Somewhere a flower patch is wondering where its nectar went.`]));
-  else if (d.food < 60) out.push('Food was scarce. More foragers or a bigger larder would help next year.');
-  if (d.dug > 400) out.push(P([`Diggers carried out ${d.dug} mouthfuls of soil. The nest is a city now.`, `${d.dug} mouthfuls of soil dug. The tunnels go deeper than the oldest roots.`]));
-  if (d.kills > 10) out.push(P([`Soldiers saw off ${d.kills} intruders. Spiders now give your mound a wide berth.`, `${d.kills} creatures beaten back. The colony knows how to look after itself.`]));
-  if (d.lost > d.born * 0.7 && d.lost > 10) out.push(`It cost ${d.lost} ants along the way. The midden keeps a quiet count.`);
-  if (d.cur > 0) out.push(d.cur === 1 ? 'And one strange treasure was dug up and carried home.' : `And ${d.cur} strange treasures were dug up and carried home.`);
-  return out.slice(0, 3);
-}
+// (the year's story is told in photos: scrapbook.js)
