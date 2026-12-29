@@ -246,6 +246,11 @@ let inspLast = '', inspHold = false;
 addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#inspect')) inspHold = true; }, true);
 addEventListener('pointerup', () => { setTimeout(() => { inspHold = false; }, 60); }, true);
 function huntIt(id) { const c = S.ents.find(e => e.id === id); if (c && !c.dead) plantFlag(c.x, c.y, c); inspect(null); }
+// the picture on the card is painted once onto a canvas. A canvas keeps its pixels, so the browser never has to unpack the picture again
+// while the card is updating (that left it blank or see-through for a moment)
+const PICIDS = new Map(), PICIMG = [];
+function picId(u) { let i = PICIDS.get(u); if (i === undefined) { i = PICIMG.length; PICIDS.set(u, i); const im = new Image(); im.src = u; PICIMG.push(im); } return i; }
+function picPaint(box) { const c = box.querySelector('canvas.inpic'); if (!c || c._ok) return; const im = PICIMG[+c.dataset.pic]; if (!im) return; const go = () => { if (c._ok || !im.naturalWidth) return; c._ok = 1; c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); }; if (im.complete) go(); else im.addEventListener('load', go, { once: true }); }
 function inspect(o, refresh) {
   const box = $('inspect');
   if (!o || o.dead) { box.classList.add('hidden'); S.sel = null; return; }
@@ -254,7 +259,7 @@ function inspect(o, refresh) {
   const bar = (v, c, n, m) => (barNumsOn() && n !== undefined ? `<span class="barv">${Math.max(0, Math.ceil(n))} / ${Math.round(m)}</span>` : '') + `<div class="bar"><i style="width:${clamp(v, 0, 100)}%;background:${c}"></i></div>`;
   if (o.caste) {
     const nm = o.caste === 'queen' ? 'The queen' : o.caste === 'alate' ? 'Young queen (winged)' : (o.nanitic ? 'Nanitic worker' : o.caste === 'soldier' ? 'Soldier' : CASTES[o.caste] ? CASTES[o.caste].name : 'Worker') + ' #' + o.id;
-    h += `<h4>${o.caste === 'queen' || o.enemy ? nm : esc(antName(o)) + ' <small style="font-weight:500;opacity:.75">' + nm.replace(/ #\d+$/, '') + '</small>'}</h4><div>${esc(o.goal)}</div>`;
+    h += `<h4>${o.caste === 'queen' || o.enemy ? nm : esc(antName(o)) + ' <small style="font-weight:500;opacity:.75">' + nm.replace(/ #\d+$/, '') + '</small>'}</h4>${o.caste === 'queen' && !o.enemy && S.mode !== 'challenge' && typeof memWait === 'function' ? `<button class="btn sun oq" style="margin:6px 0;width:100%" onclick="oracleScreen()">${memWait().length ? 'Listen to her' : 'What should we do next?'}</button>` : ''}<div>${esc(o.goal)}</div>`;
     if (o.zomb && !o.enemy && typeof sickCard === 'function') h += sickCard(o);
     { const b = bestSkill(o); if (b) h += `<div class="row"><span>Best skill</span><b>${b.replace(/ (\d)$/, (m, n) => ' ' + '★'.repeat(+n))}</b></div>`; }
     if (o.caste === 'worker') {
@@ -266,8 +271,8 @@ function inspect(o, refresh) {
     h += `<div class="row"><span>Age</span><b>${ageDays(o).toFixed(1)} days${o.life < 1e8 ? ' of about ' + Math.round(o.life * BIO / DAY) : ''}</b></div>`;
     h += `Hunger${bar(o.hunger, o.hunger > 35 ? '#ffc53d' : '#ff5b5b', o.hunger, 100)}Health${bar(o.hp / o.maxHp * 100, '#5cc94a', o.hp, o.maxHp)}`;
     if (o.caste === 'queen' && S.colony.reserve > 0 && !workers().length) h += `Body reserves${bar(S.colony.reserve, '#c99bff', S.colony.reserve, 100)}`;
-    if (o.carry) h += `<div>Carrying: ${ITEM[o.carry]}</div>`;
-    h += `<button class="link" onclick="profileScreen(${o.id})">Profile</button><button class="link" onclick="followSel()">Follow</button><button class="link" onclick="openPedia('${o.caste === 'queen' ? 'queen' : o.caste === 'soldier' ? 'caste' : o.nanitic ? 'nanitic' : o.job === 'forage' ? 'trail' : o.job === 'nurse' ? 'nurse' : 'dig'}')">Learn more</button>`;
+    if (o.caste !== 'queen' && o.caste !== 'alate') h += `<div class="row"><span>Carrying</span><b>${o.carry ? ITEM[o.carry] : 'Nothing'}</b></div>`; // always there, so the card doesn't jump up and down
+    h += `<button class="link" onclick="profileScreen(${o.id})">Profile</button><button class="link" onclick="followSel()">Follow</button><button class="link" onclick="openPedia('${o.caste === 'queen' ? 'queen' : o.caste === 'soldier' ? 'caste' : o.nanitic ? 'nanitic' : o.job === 'forage' ? 'trail' : o.job === 'nurse' ? 'nurse' : 'dig'}')">Learn more</button>${o.enemy ? '' : `<button class="link microbtn" onclick="microscope(${o.id})">Microscope</button>`}`;
   } else if (o.def) {
     h += `<h4>${o.def.name}</h4>${cardText(o.def.desc)}<div style="height:7px"></div>Health${bar(o.hp / o.maxHp * 100, '#ff5b5b', o.hp, o.maxHp)}`;
     if (o.def.fact) h += `<button class="link" onclick="openPedia('${o.def.fact}')">Learn more</button>`;
@@ -303,7 +308,7 @@ function inspect(o, refresh) {
   // a live refresh must not rebuild the panel under the player's finger or mouse (that swallowed clicks on its buttons)
   if (refresh && (inspHold || box.matches(':hover'))) { if (inspLast !== h) { const bars = box.querySelectorAll('.bar i'), nb = h.match(/width:[\d.]+%/g) || []; bars.forEach((b, i) => { if (nb[i]) b.style.width = nb[i].slice(6); }); } return; }
   if (refresh && inspLast === h) return;
-  inspLast = h; if (refresh) patchHTML(box, h); else box.innerHTML = h; box.classList.remove('hidden');
+  inspLast = h; const h2 = h.replace(/<img class="inpic"([^>]*?) src="([^"]+)">/, (m, a, u) => `<canvas class="inpic"${a.replace(' alt=""', '')} data-pic="${picId(u)}"></canvas>`); if (refresh) patchHTML(box, h2); else box.innerHTML = h2; picPaint(box); if (box.classList.contains('hidden')) box.classList.remove('hidden');
 }
 // how far (in squares) a point is from a creature as it's drawn on screen: big or lifted animals don't sit on their map square
 function drawnDist(e, tx, ty) { if (e._sx === undefined || !e.def) return null; const sx = wsx(tx), sy = wsy(ty), d = Math.hypot(sx - e._sx, sy - e._sy) / cam.z, r = (e._sr || cam.z * 0.9) / cam.z; return Math.max(0, d - r * 0.85); }

@@ -5,10 +5,11 @@ const X50 = { ticks: [], draws: [], orders: [], fx: [] };
 function x50() { S.x50 ||= {}; return S.x50; }
 function x50fact(id, cat, t, x) { let f = FACTS.find(f => f.id === id); if (!f) { f = { id, cat, t, x }; FACTS.push(f); } FACT[id] ||= f; } // FACT is the lookup unlock() checks; without it these pages could never be unlocked
 // saved with the game; older saves simply start empty
+let TOLD = null; { const ns = window.newState; window.newState = function () { const r = ns.apply(this, arguments); if (TOLD && S) for (const k in TOLD) if (ONCE.test(k)) S[k] = TOLD[k]; return r; }; } // put back before anything in the save runs: loading already does one round of checks
 const ONCE = /(Tip|Warn|Warned|Warn80|Told)$/; // tips and warnings that show once in a colony's life: kept in the save, so loading it doesn't repeat them
 (() => {
   const ser = window.serialize; window.serialize = function () { const d = ser.apply(this, arguments); if (d) { d.x50 = S.x50 || {}; const T1 = {}; for (const k in S) if (ONCE.test(k) && S[k]) T1[k] = S[k]; d.x50.told = T1; } return d; };
-  const res = window.restore; window.restore = function (d) { window._x50Hold = 1; try { var r = res.apply(this, arguments); } finally { window._x50Hold = 0; } S.x50 = (d && d.x50) || {}; const T1 = S.x50.told; if (T1) { for (const k in T1) if (ONCE.test(k)) S[k] = T1[k]; } else if (S.ants.some(a => a.caste === 'major')) S.majorTip = 1; return r; };
+  const res = window.restore; window.restore = function (d) { window._x50Hold = 1; TOLD = (d && d.x50 && d.x50.told) || (d && (d.ants || []).some(a => a.caste === 'major') ? { majorTip: 1 } : null); try { var r = res.apply(this, arguments); } finally { window._x50Hold = 0; TOLD = null; } S.x50 = (d && d.x50) || {}; const T1 = S.x50.told; if (T1) { for (const k in T1) if (ONCE.test(k)) S[k] = T1[k]; } else if (S.ants.some(a => a.caste === 'major')) S.majorTip = 1; return r; };
   const ct = window.colonyTick; window.colonyTick = function (...a) { const r = ct.apply(this, a); try { if (S && !S.demo && !window._x50Hold && S.t - (S.x50T || 0) >= 1) { S.x50T = S.t; for (const f of X50.ticks) { try { f(); } catch (e) { console.error(e); } } } } catch (e) { console.error(e); } return r; };
   const du = window.drawUpgrades; window.drawUpgrades = function (tx0, tx1, ty0, ty1) { const r = du ? du.apply(this, arguments) : undefined; for (const f of X50.draws) { try { f(tx0, tx1, ty0, ty1); } catch (e) { console.error(e); } } return r; };
 })();
