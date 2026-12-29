@@ -127,6 +127,7 @@ function bushFood(x0, x1, y0, y1) {
 
 // ---------- drawing ----------
 const bushSpr = new Map(), bushLast = new Map();
+let bushBusy = -1;
 function drawBushes(tx0, tx1) {
   const z = cam.z; if (z < 3) return;
   const sea = season(), P = z > 40 ? 32 : z > 22 ? 20 : Math.min(12, Math.max(4, Math.round(z))); // a few fixed sharpness levels, so zooming doesn't redraw every bush
@@ -134,8 +135,9 @@ function drawBushes(tx0, tx1) {
     const b = bushInfo(j); if (!b) continue; const st = bushSt(j); if (st && st.stage === 'gone') continue;
     const stage = st ? st.stage : 'alive', key = j + '|' + sea + Math.round(autK() * 5) + Math.round(bareK() * 4) + Math.round(snowK() * 3) + '|' + P + '|' + stage + '|' + b.grow + '|' + lightCode();
     let sp = bushSpr.get(key); if (!sp && bushLast.has(j) && bushLast.get(j).P !== P && performance.now() - (window.zoomT || 0) < 400) sp = bushLast.get(j); // mid-zoom: reuse
-    if (!sp) { sp = bushSprite(b, sea, P, stage); nightTint(sp.cv.getContext('2d'), sp.cv.width, sp.cv.height, lightCode()); bushSpr.set(key, sp); sp.P = P; bushLast.set(j, sp); if (bushLast.size > 300) bushLast.clear(); { let px = 0; for (const v of bushSpr.values()) px += v.cv.width * v.cv.height; const cap = TOUCH ? 3e6 : 8e6; for (const [k, v] of bushSpr) { if (px <= cap || bushSpr.size < 3) break; if (v === sp || performance.now() - (v.used || 0) < 600) continue; px -= v.cv.width * v.cv.height; bushSpr.delete(k); if (bushLast.get(v.slot) === v) bushLast.delete(v.slot); } } }
-    sp.used = performance.now(); sp.slot = j;
+    if (!sp && bushBusy === layFrame && bushLast.has(j) && bushLast.get(j).st === stage) sp = bushLast.get(j); // one new bush picture a frame
+    if (!sp) { bushBusy = layFrame; sp = bushSprite(b, sea, P, stage); sp.st = stage; nightTint(sp.cv.getContext('2d'), sp.cv.width, sp.cv.height, lightCode()); bushSpr.set(key, sp); sp.P = P; bushLast.set(j, sp); if (bushLast.size > 300) bushLast.clear(); { let px = 0; for (const v of bushSpr.values()) px += v.cv.width * v.cv.height; const cap = TOUCH ? 3e6 : 8e6; for (const [k, v] of bushSpr) { if (px <= cap || bushSpr.size < 3) break; if (v === sp || (v.fr ?? -9) >= layFrame - 1) continue; px -= v.cv.width * v.cv.height; bushSpr.delete(k); if (bushLast.get(v.slot) === v) bushLast.delete(v.slot); } } }
+    sp.used = performance.now(); sp.fr = layFrame; sp.slot = j;
     ctx.drawImage(sp.cv, wsx(sp.x0), wsy(sp.y0), (sp.x1 - sp.x0) * z, (sp.y1 - sp.y0) * z);
   }
 }

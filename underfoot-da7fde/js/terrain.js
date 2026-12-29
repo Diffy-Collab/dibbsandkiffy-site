@@ -429,6 +429,7 @@ function leafTree(x, y) { const dk = W.seed + '|' + S.day; if (dk !== leafTreeD)
 // leaf colors for something resting in a tree: turns with that tree, then dries to brown as the tree drops its leaves
 function leafPalAt(x, y) { const t = leafTree(x, y); if (!t) return null; const sea = season(), f = leafF(t), dry = (sea >= 2 ? 1 - f : sea === 0 ? 1 - Math.min(1, f * 1.6) : 0); return { dry, bare: f <= 0.08, c: treeLeafPal(t).map((c, i) => mixHex(c, ['#4a3220', '#6e4e30', '#8e6a42', '#b08a5a'][i], dry * 0.85)) }; }
 const treeSpr = new Map();
+let treeBusy = -1, treeCapP = 99; const treeCap = () => TOUCH ? 7e6 : 18e6;
 function treePX() { const t = cam.z * DPR * 0.8; return t <= 5 ? 4 : t <= 7 ? 6 : t <= 10 ? 8 : t <= 22 || TOUCH ? 12 : 16; } // sharper trees when you zoom right in
 const treeLast = new Map();
 let TREELIE = null; // set while painting a tree that lies on the ground (fallen.js): how many branches are gone and how gray it is
@@ -436,7 +437,9 @@ function treeSprite(t, sea, P) {
   const st = t.isNext ? null : treeSt(t.g), stg = TREELIE ? 'snag' : st ? st.stage : 'alive', shed = TREELIE ? TREELIE.k : stg === 'snag' || stg === 'falling' ? Math.min(1, Math.floor((S.day - st.t0) / 5)) : 0; // a standing dead tree keeps most of its branches: the rest break off once it's down
   const ak = Math.round(autK() * 6), sk = Math.round(snowK() * 4), young = (t.grow ?? 1) < 0.999, f = Math.round(leafF(t) * 8) / 8, LC = lightCode(), key = t.g + '|' + sea + ak + sk + '|' + P + '|' + f + '|' + stg + shed + '|' + (t.gen || 0) + '.' + t.tx + '.' + (t.grow ?? 1) + '|' + LC + (TREELIE ? 'L' + TREELIE.gr : '');
   let sp = treeSpr.get(key);
-  if (sp) { sp.used = performance.now(); treeLast.set(t.g, sp); return sp; }
+  if (sp) { sp.used = performance.now(); sp.fr = layFrame; treeLast.set(t.g, sp); return sp; }
+  // one new tree picture a frame: the rest keep their last one a moment longer, or get a quick rough one
+  const who = (t.gen || 0) + '.' + t.tx; if (!TREELIE) { const lp = treeLast.get(t.g), ok = lp && lp.who === who; if (treeBusy === layFrame) { if (ok) { lp.fr = layFrame; return lp; } if (P > 6) return treeSprite(t, sea, 6); } treeBusy = layFrame; }
   { const lp = treeLast.get(t.g); if (lp && !TREELIE && lp.P !== P && performance.now() - (window.zoomT || 0) < 400) return lp; } // mid-zoom: reuse the last picture, redraw when the zoom settles
   let x0 = Math.floor(t.cx - t.rx * 1.5 - 7), x1 = Math.ceil(t.cx + t.rx * 1.5 + 7), y0 = Math.floor(t.cy - t.ry * 1.7), y1 = t.s + 7;
   for (const s of t.skel) { x0 = Math.min(x0, Math.floor(Math.min(s.x0, s.x1) - 3)); x1 = Math.max(x1, Math.ceil(Math.max(s.x0, s.x1) + 3)); y0 = Math.min(y0, Math.floor(Math.min(s.y0, s.y1) - 3)); } // branches can reach past a young crown
@@ -593,13 +596,13 @@ function treeSprite(t, sea, P) {
     for (const [lx, ly] of leaves) if (!isNightCode(LC) && hash(Math.floor(lx * 5), Math.floor(ly * 5), 6) > 0.86) { g.beginPath(); g.ellipse(X(lx + sunX), Y(ly - 0.5), P * 0.35, P * 0.16, hash(lx, ly, 3) * 3, 0, 7); g.fill(); }
   }
   nightTint(g, cv.width, cv.height, LC);
-  sp = { cv, x0, y0, x1, y1, P, used: performance.now() };
+  sp = { cv, x0, y0, x1, y1, P, who, fr: layFrame, used: performance.now() };
   treeSpr.set(key, sp); treeLast.set(t.g, sp); if (treeLast.size > 400) treeLast.clear();
   // tree pictures share one memory limit (they can be huge); ones on screen right now are never thrown away
-  { let px = 0; for (const v of treeSpr.values()) px += v.cv.width * v.cv.height; const cap = TOUCH ? 7e6 : 18e6, now = performance.now();
-    while (px > cap && treeSpr.size > 2) { let old = null; for (const [k, v] of treeSpr) if (v !== sp && now - (v.used || 0) > 600 && (!old || (v.used || 0) < (treeSpr.get(old).used || 0))) old = k; if (!old) break;
-      const o = treeSpr.get(old); px -= o.cv.width * o.cv.height; treeSpr.delete(old); for (const [g, v] of treeLast) if (v === o) treeLast.delete(g); } }
-  if (treeSpr.size > 60) { let old = null; for (const [k, v] of treeSpr) if (!old || v.used < treeSpr.get(old).used) old = k; treeSpr.delete(old); }
+  { let px = 0; for (const v of treeSpr.values()) px += v.cv.width * v.cv.height; const cap = treeCap();
+    while (px > cap && treeSpr.size > 2) { let old = null; for (const [k, v] of treeSpr) if (v !== sp && (v.fr ?? -9) < layFrame - 1 && (!old || (v.used || 0) < (treeSpr.get(old).used || 0))) old = k; if (!old) break;
+      const o = treeSpr.get(old); px -= o.cv.width * o.cv.height; treeSpr.delete(old); for (const [g, v] of treeLast) if (v === o) treeLast.delete(g); o.cv.width = o.cv.height = 1; } }
+  if (treeSpr.size > 60) { let old = null; for (const [k, v] of treeSpr) if ((v.fr ?? -9) < layFrame - 1 && (!old || v.used < treeSpr.get(old).used)) old = k; if (old) treeSpr.delete(old); }
   return sp;
 }
 // a pine or fir: rows of real boughs from the skirt to the spire. Each bough droops from the trunk and lifts at its tip, with
@@ -689,8 +692,7 @@ function drawSkel(g, t, X, Y, P, sea, bare, maxD = 9) {
   g.save(); if (t.forkY !== undefined && t.sp !== 'pine') { const hw = trunkHalf(t, Math.max(0.01, t.s - t.forkY - 0.5)) * 0.98, yy = Y(t.forkY + 0.5); g.beginPath(); g.rect(0, 0, g.canvas.width, g.canvas.height); g.rect(X(t.cx - hw), yy, hw * 2 * P, g.canvas.height - yy); g.clip('evenodd'); } // the limbs start where the trunk ends: nothing of theirs paints over the trunk below
   for (const b of segs) { const w0 = Math.max(b.w0, 0.45 / P), w1 = Math.max(b.w1, 0.45 / P); quad(body, b, w0, w1); joints.moveTo(X(b.x1) + w1 * P, Y(b.y1)); joints.arc(X(b.x1), Y(b.y1), w1 * P, 0, TAU); if (b.d > 0 || t.sp === 'pine') { joints.moveTo(X(b.x0) + w0 * P, Y(b.y0)); joints.arc(X(b.x0), Y(b.y0), w0 * P, 0, TAU); } } /* no round knob where a main limb leaves the trunk top: it poked out past the trunk's sides */
   g.fillStyle = t.vr === 'beech' ? '#7d7464' : t.vr === 'aspen' ? '#c9cebb' : t.sp === 'birch' ? '#e6e0d4' : (t.barkG && t.sp !== 'pine' ? t.barkG : t.limbC || (t.sp === 'pine' ? '#6b3a20' : '#6e4627')); g.fill(body); g.fill(joints); /* filled apart: as one path, opposite windings cut holes where limbs overlap */ // limbs take the trunk's own bark color (t.limbC), so the fork doesn't change texture
-  if (t.sp !== 'birch' && t.vr !== 'beech') { g.save(); g.globalAlpha = 0.12; g.fillStyle = barkPattern(g); g.fill(body); g.restore(); }
-  else if (t.vr === 'beech') { g.save(); g.globalAlpha = 0.18; g.fillStyle = barkPattern(g); g.fill(body); g.restore(); }
+  limbBark(g, t, segs, X, Y, P); // bark.js
   // shading: sunlit on the upper-left side, shadow underneath, like the trunk's gradient
   const lit = new Path2D(), shade = new Path2D();
   for (const b of segs) {
@@ -731,11 +733,13 @@ function drawSkel(g, t, X, Y, P, sea, bare, maxD = 9) {
   ridge(snowA, 0, '#f6f9ff');           // the snow itself
 }
 function drawTrees(tx0, tx1) {
-  const z = cam.z, sea = season(), P = treePX();
+  const z = cam.z, sea = season(); let P = treePX();
   // the smaller in-between trees are drawn first, so the big ones stand in front
   const slots = treeSlots(tx0 + 10, tx1 - 10).sort((a, b) => (b % 1) - (a % 1));
+  // a dense wood close up needs more picture memory than there is: paint it a step softer instead of throwing pictures away and starting over
+  const offX = t => wsx(t.cx + t.rx * 1.5 + 9) < 0 || wsx(t.cx - t.rx * 1.5 - 9) > CW; { let a = 0; for (const g of slots) { const t = treeInfo(g); if (t && !offX(t)) a += (t.rx * 3 + 14) * (t.ry * 1.7 + (t.s - t.cy) + 7); } const L = [16, 12, 8, 6, 4]; let i = L.indexOf(P); if (i < 0) i = 0; while (i < 4 && a * L[i] * L[i] > treeCap() * (L[i] > treeCapP ? 0.6 : 0.92)) i++; treeCapP = L[i] < P ? L[i] : 99; P = L[i]; }
   for (const g of slots) {
-    const t = treeInfo(g); if (!t) continue;
+    const t = treeInfo(g); if (!t || (offX(t) && (!S.fall || S.fall.g !== g) && treeStage(t) !== 'log')) continue;
     const stg = treeStage(t);
     if (stg === 'log' || stg === 'gone') { const nt = nextTree(g, treeSt(g)); if (nt) { const sp = treeSprite(nt, sea, P); ctx.drawImage(sp.cv, wsx(sp.x0), wsy(sp.y0), (sp.x1 - sp.x0) * z, (sp.y1 - sp.y0) * z); } continue; }
     const sp = treeSprite(t, sea, P);

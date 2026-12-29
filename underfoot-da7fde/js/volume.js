@@ -17,13 +17,13 @@ function crownVolume(g, blobs, L, strength = 1) {
   // the whole crown: darker underneath and on the side away from the light
   const w = x1 - x0, h = y1 - y0, gx0 = (x0 + x1) / 2 - lx * w * 0.5, gy0 = y0, gx1 = (x0 + x1) / 2 + lx * w * 0.5, gy1 = y1;
   const gr = g.createLinearGradient(gx0, gy0, gx1, gy1);
-  gr.addColorStop(0, night ? 'rgba(160,180,255,0.05)' : `rgba(255,246,200,${0.16 * strength})`); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(8,24,12,${(night ? 0.2 : 0.3) * strength})`);
-  g.fillStyle = gr; g.fillRect(x0, y0, w, h);
+  gr.addColorStop(0, night ? 'rgba(160,180,255,0.05)' : `rgba(255,246,200,${0.24 * strength})`); gr.addColorStop(0.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(8,24,12,${(night ? 0.2 : 0.46) * strength})`);
+  g.fillStyle = gr; g.beginPath(); for (const [x, y, rx, ry] of blobs) { g.moveTo(x + rx * 1.3 + 3, y); g.ellipse(x, y, rx * 1.3 + 3, ry * 1.3 + 3, 0, 0, TAU); } g.fill(); // follows the leaves, so it never ends in a straight line
   // each clump: round, lit on its sunny shoulder
   if (!night) for (const [x, y, rx, ry] of blobs) {
     const r = Math.max(rx, ry) * 1.15, hx = x + lx * rx * 0.4 - (lx === 0 ? rx * 0.15 : 0), hy = y - ry * 0.45;
     const rg = g.createRadialGradient(hx, hy, r * 0.05, x, y, r);
-    rg.addColorStop(0, `rgba(255,250,215,${0.13 * strength})`); rg.addColorStop(0.55, 'rgba(255,255,255,0)'); rg.addColorStop(1, `rgba(6,22,10,${0.16 * strength})`);
+    rg.addColorStop(0, `rgba(255,250,205,${0.24 * strength})`); rg.addColorStop(0.55, 'rgba(255,255,255,0)'); rg.addColorStop(1, `rgba(6,24,14,${0.3 * strength})`);
     g.fillStyle = rg; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
   }
   g.restore();

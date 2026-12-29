@@ -5,7 +5,7 @@ const enQueen = r => S.ents.find(e => e.kind === 'rqueen' && !e.dead && e.nest =
 // you know where it is once they have raided you, once the story sends you there, or once one of your ants has been close
 const enKnown = r => !!(S.x50 && S.x50.nk && S.x50.nk[r.fx]);
 function enFind(r, quiet) { const X = x50(); (X.nk ||= {})[r.fx] = 1; for (let y = surf(r.fx); y < r.qy; y += 4) reveal(r.fx, y, 5); reveal(r.qx, r.qy, 9); if (!quiet) toast(`Your ants followed the raiders home. The red ants' nest is ${enWhere(r)}. Tap "Show me" under Coming up to see it.`, 'fact', undefined, { x: r.fx, y: surf(r.fx) - 2 }); }
-const enWhere = r => { const d = Math.round(r.fx - S.home.x); return `${Math.abs(d)} tiles to the ${d < 0 ? 'left' : 'right'}`; };
+const enWhere = r => { const d = Math.round(r.fx - S.home.x); return `${Math.abs(d)} ant steps to the ${d < 0 ? 'left' : 'right'}`; };
 // the queen and her guards rest on the floor of the chamber. (She used to hang in the middle of it, where no soldier could reach.)
 function enFloor(x, y) { let n = 0; while (n++ < 12 && !SOLID[getT(x, y + 1)]) y++; return y; }
 X50.ticks.push(() => { if (!S || S.demo || !S.home || (typeof shGuest === 'function' && shGuest())) return;
