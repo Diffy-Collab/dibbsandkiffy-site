@@ -805,7 +805,9 @@ function moundClusters() {
   }
   return out;
 }
+const HILLS = []; // where each ant hill's surface is this frame, so a thatch dome can sit on it (thatch.js)
 function drawMounds(tx0, tx1) {
+  HILLS.length = 0; HILLS.m = S.mounds;
   const z = cam.z, pat = soilPattern();
   pat.setTransform(new DOMMatrix([z / 16, 0, 0, z / 16, wsx(0), wsy(0)]));
   for (const m of moundClusters()) {
@@ -845,6 +847,7 @@ function drawMounds(tx0, tx1) {
       ctx.fillStyle = ['#7d4f2a', '#c08a58', '#a87b52'][i % 3]; ctx.beginPath(); ctx.arc(wsx(X), wsy(Y), z * (0.05 + hash(m.x0, i, 7) * 0.05), 0, 7); ctx.fill();
     }
     snowOnHill(top, ex);
+    HILLS.push({ x0: m.cx - w, x1: m.cx + w, cx: m.cx, w, ex, top, step });
     // the entrance hole at the bottom of the crater
     if (ex !== null) {
       const Y = surfAt(ex) - heap(ex);

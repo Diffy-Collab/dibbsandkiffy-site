@@ -17,7 +17,7 @@ function builtAt(tx, ty) { const x = Math.floor(tx), y = Math.floor(ty), k = K(x
   for (const c of S.chimneys || []) if (up(c)) { const s = gtop(c.x); return { nm: rzName('chimney'), type: 'chimney', ref: ['chimneys', c.x], box: [c.x - 0.5, s - 2.6, c.x + 1.5, s] }; }
   for (const c of S.dews || []) if (up(c)) { const s = gtop(c.x); return { nm: rzName('dew'), type: 'dew', ref: ['dews', c.x], box: [c.x - 0.6, s - 2.5, c.x + 1.6, s] }; }
   if (S.beacon && Math.abs(S.beacon.x - x) <= 1 && Math.abs(S.beacon.y - y) <= 2) return { nm: rzName('beacon'), type: 'beacon', ref: ['beacon', S.beacon.x], box: [S.beacon.x, S.beacon.y - 2.2, S.beacon.x + 1, S.beacon.y + 1] };
-  for (const t of S.thatch || []) if (Math.abs(t - x) <= 3 && Math.abs(gtop(t) - y) <= 4) { const s = gtop(t); return { nm: rzName('thatch'), type: 'thatch', ref: ['thatch', t], box: [t - 3.7, s - 2.8, t + 4.7, s] }; }
+  for (const t of S.thatch || []) if (thatchHit(t, x, y)) return { nm: rzName('thatch'), type: 'thatch', ref: ['thatch', t], box: thatchBox(t) };
   return null; }
 // all the squares of one painted piece: a whole roof, a whole lift, a whole barricade
 function rzWhole(b) { if (!b.set || b.set === 'gates') return b; const s = S[b.set], seen0 = new Set(b.keys), q = [...b.keys]; const reach = b.set === 'awnings' ? 2 : 1; while (q.length && seen0.size < 400) { const k = q.shift(), x = KX(k), y = KY(k); for (let dx = -1; dx <= 1; dx++) for (let dy = -reach; dy <= reach; dy++) { if (b.set === 'lift' && dx) continue; const nk = K(x + dx, y + dy); if (!seen0.has(nk) && s.has(nk)) { seen0.add(nk); q.push(nk); } } } return { ...b, keys: [...seen0] }; }

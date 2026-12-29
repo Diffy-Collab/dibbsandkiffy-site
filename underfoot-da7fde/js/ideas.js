@@ -424,7 +424,7 @@ function smallThingAt(tx, ty) {
   if (S.silk && S.silk.has(K(x, y - 1)) && ty - y < 0.45 && !SOLID[getT(x, y)]) return { custom: 'Weaver silk', desc: 'Weaver ants spun silk across this ceiling to hold it up. A braced ceiling won\'t cave in, even when the soil is soaked.', x, y };
   const k = K(x, y), bt = S.gates && S.gates.has(k) ? 'gate' : S.pebbles && S.pebbles.has(k) ? 'pebble' : S.cartons && S.cartons.has(k) ? 'carton' : S.bridges && S.bridges.has(k) ? 'bridge' : S.awnings && S.awnings.has(k) ? 'awning'
     : S.chimneys && S.chimneys.some(c => Math.abs(c.x - x) <= 1 && Math.abs(gtop(c.x) - 1 - y) <= 2) ? 'chimney' : S.dews && S.dews.some(d => Math.abs(d.x - x) <= 1 && Math.abs(gtop(d.x) - 1 - y) <= 2) ? 'dew'
-    : S.thatch && S.thatch.some(t => Math.abs(t - x) <= 3 && Math.abs(gtop(t) - y) <= 4) ? 'thatch' : S.beacon && Math.abs(S.beacon.x - x) <= 1 && Math.abs(S.beacon.y - y) <= 2 ? 'beacon' : null;
+    : S.thatch && S.thatch.some(t => thatchHit(t, x, y)) ? 'thatch' : S.beacon && Math.abs(S.beacon.x - x) <= 1 && Math.abs(S.beacon.y - y) <= 2 ? 'beacon' : null;
   if (bt && BUILDS[bt]) return { custom: BUILDS[bt][0], desc: BUILDS[bt][2].replace(/^(Tap|Paint)[^.]*\.\s*(\([^)]*\)\.?\s*)?/, ''), x, y };
   return null;
 }

@@ -181,17 +181,7 @@ function drawNest(tx0, tx1, ty0, ty1) {
     for (let i = 0; i < 6; i++) { const p = (S.t * 0.3 + i / 6) % 1; ctx.fillStyle = `rgba(255,120,190,${(0.6 * (1 - p)).toFixed(2)})`; ctx.beginPath(); ctx.arc(bx + Math.sin(S.t + i * 2) * z * 0.4 * p, by - z * 1.4 - p * z * 2, z * (0.15 + p * 0.3), 0, TAU); ctx.fill(); } }
 }
 // thatch domes are drawn with the ant hills, over the mound
-function drawThatch(tx0, tx1) {
-  const z = cam.z;
-  for (const tx of S.thatch || []) { if (tx < tx0 - 8 || tx > tx1 + 8) continue;
-    const s = gtop(tx), bx = wsx(tx + 0.5), by = wsy(s + 0.2), w = z * 4.2, h = z * 2.6;
-    ctx.fillStyle = '#8d6e3f'; ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.quadraticCurveTo(bx - w * 0.85, by - h * 1.2, bx, by - h); ctx.quadraticCurveTo(bx + w * 0.85, by - h * 1.2, bx + w, by); ctx.closePath(); ctx.fill();
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 70; i++) { const u = hash(tx, i, 31) * 2 - 1, v = hash(tx, i, 32), px = bx + u * w * (1 - v * 0.55), py = by - v * h * (1 - u * u * 0.6) - z * 0.1, a = hash(tx, i, 33) * Math.PI;
-      ctx.strokeStyle = ['#a5814c', '#6d4c2a', '#c49a5a', '#7a5a2e'][i % 4]; ctx.lineWidth = Math.max(1, z * 0.07); ctx.beginPath(); ctx.moveTo(px - Math.cos(a) * z * 0.4, py - Math.sin(a) * z * 0.15); ctx.lineTo(px + Math.cos(a) * z * 0.4, py + Math.sin(a) * z * 0.15); ctx.stroke(); }
-    ctx.fillStyle = '#2b1a0c'; ctx.beginPath(); ctx.ellipse(bx, by - h * 0.95, z * 0.35, z * 0.18, 0, 0, TAU); ctx.fill();
-    if (winter()) { ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.moveTo(bx - w * 0.7, by - h * 0.7); ctx.quadraticCurveTo(bx, by - h * 1.25, bx + w * 0.7, by - h * 0.7); ctx.quadraticCurveTo(bx, by - h * 0.95, bx - w * 0.7, by - h * 0.7); ctx.fill(); } }
-}
+// (the drawing is in thatch.js)
 // honeypot vault: swollen amber storage ants hanging from the ceiling
 function drawRepletes(x, y, n, z) {
   const k = Math.min(4, Math.ceil(n / 4));

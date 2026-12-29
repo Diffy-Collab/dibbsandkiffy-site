@@ -68,7 +68,7 @@ function bsBox(type, A) {
   for (const n in A.sets) for (const k of A.sets[n]) push(KX(k), KY(k));
   for (const o of A.arrs.chimneys || []) { const s = gtop(o.x); push(o.x - 0.5, s - 2.6, 2, 2.6); }
   for (const o of A.arrs.dews || []) { const s = gtop(o.x); push(o.x - 0.6, s - 2.5, 2.2, 2.5); }
-  for (const x of A.arrs.thatch || []) { const s = gtop(x); push(x - 3.7, s - 2.8, 8.4, 3); }
+  for (const x of A.arrs.thatch || []) { const b = thatchBox(x); push(b[0], b[1], b[2] - b[0], b[3] - b[1]); }
   for (const o of A.arrs.wheels || []) push(o.x - 0.4, o.y - 0.4, 1.8, 1.8);
   for (const o of A.arrs.decor || []) push(o.x, o.y - 0.4, 1, 1.4);
   for (const o of A.arrs.leafNests || []) push(o.x - 1.7, o.y - 1.4, 4.4, 3.2);
