@@ -961,6 +961,7 @@ function drawDeadCreature(e, x, y, z) {
   ctx.drawImage(sp.cv, sp.x0, sp.y0, sp.x1 - sp.x0, sp.y1 - sp.y0, -w / 2, -h / 2, w, h); ctx.restore();
   if (f < 0.95) { ctx.fillStyle = 'rgba(70,52,40,.7)'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(x + (hash(e.id, i, 61) - 0.5) * w * 1.1, foot - z * 0.05, z * 0.05, 0, TAU); ctx.fill(); } }
 }
+const LINEZ = 18, LINE_OWN = new Set(['raider', 'guard', 'rqueen', 'rmajor', 'anteater']); // red ants are drawn like your own ants, at their real size, and the anteater's fur looks best as it is
 function drawCreature(c, x, y, z) {
   if (c.kind === 'worm') { drawWorm(c, z); return; }
   if (c.kind === 'centipede') { artCentipede(c, z); if (c.hp < c.maxHp && z > 8) { const hy = wsy(c.py) - z * 0.4; ctx.fillStyle = '#300'; ctx.fillRect(x - z, hy, z * 2, 3); ctx.fillStyle = '#ff5b5b'; ctx.fillRect(x - z, hy, z * 2 * Math.max(0, c.hp) / c.maxHp, 3); barNum(x, hy, c.hp, c.maxHp); } return; }
@@ -977,6 +978,9 @@ function drawCreature(c, x, y, z) {
   ctx.save(); ctx.translate(x, y);
   const sr = SEL_RING[k] || [0.6, 0]; c._sx = x; c._sy = y; c._sr = cs ? Math.max(0.9, cs[0] * sr[0]) * z : z * 0.9; c._st = S.t;
   if (cs && k !== 'anteater' && k !== 'centipede') { const onGround = cs[1] && !(k === 'spider' || k === 'caterpillar' || k === 'beetle' || k === 'frog') ? 0 : cs[1]; if (onGround) c._sy = y + z * 0.5 - onGround * cs[0] * z + sr[1] * cs[0] * z; if (onGround) ctx.translate(0, z * 0.5 - onGround * cs[0] * z); ctx.scale(cs[0], cs[0]); if (k === 'caterpillar' && c.t0 !== undefined) { const g = clamp(0.45 + 0.55 * (S.t - c.t0) / (DAY * 2.4), 0.45, 1); ctx.translate(0, z * 0.36 * (1 - g)); ctx.scale(g, g); } }
+  // Outlines have a thinnest width, in pixels. Big animals are drawn small and stretched up, which stretched those lines too, so from far away
+  // they turned into thick black bands. Zoomed out, paint them larger and shrink them instead: the lines shrink along with the animal.
+  const z1 = z; { const want = LINEZ * (cs ? Math.max(1, cs[0]) / 1.6 : 1); if (z < want && !LINE_OWN.has(k)) { const m = want / z; ctx.scale(1 / m, 1 / m); z *= m; } }
   const walk = Math.sin(S.t * 14 + c.id);
   if (k === 'spider') { ctx.scale(flip, 1); artSpider(c, z);
   } else if (k === 'antlion') { artAntlion(c, z);
@@ -999,7 +1003,7 @@ function drawCreature(c, x, y, z) {
     drawAnt(o); c.ox = o.ox; c.oy = o.oy;
     return;
   }
-  ctx.restore();
+  ctx.restore(); z = z1;
   const hb = csz(c) * (c.kind === 'anteater' ? 1.6 : 1), hy = y - z * (0.4 + 0.55 * hb);
   if (c.hp < c.maxHp && z > 8 && !(c.sky && c.maxHp > 100)) { ctx.fillStyle = '#300'; ctx.fillRect(x - z * 0.5 * hb, hy, z * hb, 3); ctx.fillStyle = '#ff5b5b'; ctx.fillRect(x - z * 0.5 * hb, hy, z * hb * Math.max(0, c.hp) / c.maxHp, 3); barNum(x, hy, c.hp, c.maxHp); }
 }
