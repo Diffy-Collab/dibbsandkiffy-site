@@ -91,13 +91,24 @@ function pickCurio(list, h, depth) {
 }
 // buried: at most one per 22x22 block of soil; above ground: at most one per 26 tiles of surface
 const curCache = new Map();
+// Treasures are meant to be special: about one block in five underground hides something, and the same thing never turns up twice near by.
+// Anything a colony has already found stays where it is (older worlds were more crowded), except a second copy close to the first.
+const CUR_KEY = (u, a, b) => u === 'u' ? 'u' + a + ',' + b : 'o' + a;
+function curRaw(u, a, b) { // what a block of the old, crowded world would hold: [id, how strong its claim is]
+  if (u === 'o') return hash(a, 7, W.seed + 505) < 0.4 ? [pickCurio(CUR_O, hash(a, 9, W.seed + 507), 0).id, hash(a, 7, W.seed + 505) < 0.3 ? 1 : 0, hash(a, 11, W.seed + 508)] : null;
+  if (b < 0 || !(hash(a, b, W.seed + 501) < 0.42)) return null; const x = a * 22 + 2 + Math.floor(hash(a, b, W.seed + 502) * 18), d = b * 22 + 2 + Math.floor(hash(a, b, W.seed + 503) * 18) - surf(x); if (d < 1) return null;
+  return [pickCurio(CUR_U, hash(a, b, W.seed + 504), d).id, hash(a, b, W.seed + 501) < 0.21 ? 1 : 0, hash(a, b, W.seed + 509)]; }
+let curGotM = null; function curGotAt(k) { const G = (S && S.curioGot) || []; if (!curGotM || curGotM.S !== S || curGotM.n !== G.length) curGotM = { S, n: G.length, m: new Map(G.map((q, i) => [q, i])) }; return curGotM.m.get(k); }
+function curHere(u, a, b) { const me = curRaw(u, a, b); if (!me) return false; const g = curGotAt(CUR_KEY(u, a, b)); if (g === undefined && !me[1]) return false;
+  const ra = u === 'u' ? 6 : 7, rb = u === 'u' ? 5 : 0; for (let i = a - ra; i <= a + ra; i++) for (let j = b - rb; j <= b + rb; j++) { if (i === a && j === b) continue; const o = curRaw(u, i, j); if (!o || o[0] !== me[0]) continue; const h = curGotAt(CUR_KEY(u, i, j));
+    if (h !== undefined ? g === undefined || h < g : g === undefined && o[1] && o[2] > me[2]) return false; } return true; }
 function curiosIn(tx0, tx1, ty0, ty1) {
   const out = [];
   for (let bx = Math.floor(tx0 / 22); bx <= Math.floor(tx1 / 22); bx++) for (let by = Math.max(0, Math.floor(ty0 / 22)); by <= Math.floor(ty1 / 22); by++) {
     const key = 'u' + bx + ',' + by; let c = curCache.get(key);
     if (c === undefined) {
       c = null;
-      if (hash(bx, by, W.seed + 501) < 0.42) {
+      if (curHere('u', bx, by)) {
         const x = bx * 22 + 2 + Math.floor(hash(bx, by, W.seed + 502) * 18), y = by * 22 + 2 + Math.floor(hash(bx, by, W.seed + 503) * 18), d = y - surf(x);
         if (d >= 1 && y < BEDY - 2) { c = { k: key, x, y, c: pickCurio(CUR_U, hash(bx, by, W.seed + 504), d), u: true }; bigFitU(c, bx, by); } // bigfinds.js gives it a footprint
       }
@@ -109,7 +120,7 @@ function curiosIn(tx0, tx1, ty0, ty1) {
     const key = 'o' + sx; let c = curCache.get(key);
     if (c === undefined) {
       c = null;
-      if (hash(sx, 7, W.seed + 505) < 0.4) { const x = sx * 26 + 2 + Math.floor(hash(sx, 8, W.seed + 506) * 22), s = surf(x); if (s < WL - 1) { c = { k: key, x, y: s - 1, c: pickCurio(CUR_O, hash(sx, 9, W.seed + 507), 0), u: false }; bigFitO(c, sx); } }
+      if (curHere('o', sx, 0)) { const x = sx * 26 + 2 + Math.floor(hash(sx, 8, W.seed + 506) * 22), s = surf(x); if (s < WL - 1) { c = { k: key, x, y: s - 1, c: pickCurio(CUR_O, hash(sx, 9, W.seed + 507), 0), u: false }; bigFitO(c, sx); } }
       curCache.set(key, c);
     }
     if (c) bigFitOY(c); // sits on the ground as it is now

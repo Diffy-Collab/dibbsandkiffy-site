@@ -1351,13 +1351,13 @@ const hillCache = [{}, {}, {}, {}]; let softTmp = null, blendTmp = null;
 const nightStep = () => Math.round(nightK() * 16) / 16; // background pictures re-blend in 16 steps through dusk and dawn
 function drawHill(f, col, ncol, amp, base, s, nk, sK, near) {
   const q = nightStep();
-  cachedLayer(near, [f, col, cam.z.toFixed(2), q, Math.round(sK * 20)].join('|'), [() => drawHillRaw(f, col, amp, base, s, false, sK, near), () => drawHillRaw(f, ncol, amp, base, s, true, sK, near), q], cam.z * f * 0.6, cam.z * f);
+  cachedLayer(near, [f, col, cam.z.toFixed(2), q, Math.round(sK * 20), season(), Math.round(bareK() * 4), Math.round(autK() * 4)].join('|'), [() => drawHillRaw(f, col, amp, base, s, false, sK, near), () => drawHillRaw(f, ncol, amp, base, s, true, sK, near), q], cam.z * f * 0.6, cam.z * f);
 }
 // draw a background layer once into a picture with a margin all round; while scrolling, slide the picture with the view
 // (sx, sy: how far the layer moves on screen per tile of camera movement) and redraw only after moving a long way
 // Far scenery is soft, so its pictures are kept small (LQ of screen sharpness) and stretched when drawn: on a phone that
 // is the difference between about 140 MB and 15 MB of picture memory.
-const layerQ = i => { const r = Math.min(2, window.devicePixelRatio || 1); return i === 3 ? Math.min(r, 1) : i === 2 || i >= 20 ? 0.5 * Math.min(r, 1.5) : 0.75 * Math.min(r, 1.35); };
+const layerQ = i => { const r = Math.min(2, window.devicePixelRatio || 1); return i === 3 ? Math.min(r, 1) : typeof TOUCH !== 'undefined' && TOUCH ? 0.7 * Math.min(r, 1.5) : 0.85 * Math.min(r, 1.25); };
 let scratchT = 0;
 function cachedLayer(i, key, paint, sx = cam.z, sy = cam.z, soft = 0) {
   const D = layerQ(i), M = Math.round(CW * 0.25), MY = Math.round(CHh * 0.2), W2 = Math.ceil((CW + 2 * M) * D), H2 = Math.ceil((CHh + 2 * MY) * D);
@@ -1435,7 +1435,7 @@ function drawHillRaw(f, col, amp, base, s, night, sK, near) {
 // a faint mountain ridge on the horizon, snow-capped in winter
 function drawMountains(nk, sK) {
   const q = nightStep();
-  cachedLayer(2, [cam.z.toFixed(2), q, Math.round(sK * 20)].join('|'), [() => drawMountainsRaw(false, sK), () => drawMountainsRaw(true, sK), q], cam.z * 0.18 * 0.6, cam.z * 0.3);
+  cachedLayer(2, [cam.z.toFixed(2), q, Math.round(sK * 20), Math.round(autK() * 4)].join('|'), [() => drawMountainsRaw(false, sK), () => drawMountainsRaw(true, sK), q], cam.z * 0.18 * 0.6, cam.z * 0.3);
 }
 function drawMountainsRaw(night, sK) {
   const kx = 0.18 * 0.6; // how fast this layer slides sideways compared with the ground: far layers slower
