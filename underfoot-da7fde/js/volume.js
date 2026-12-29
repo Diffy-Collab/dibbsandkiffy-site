@@ -3,7 +3,7 @@
 'use strict';
 // -1 = sun on the left (morning), 0 = high (midday), 1 = on the right (afternoon), 'n' = night
 // 'n1'..'n4' = deepening dusk/night (pictures dim in four steps instead of all at once)
-function lightCode() { const t = tod(), nk = nightK(); if (nk >= 0.12) return 'n' + Math.min(4, Math.ceil(nk * 4)); return t < 0.22 ? -1 : t < 0.46 ? 0 : 1; }
+function lightCode() { const t = tod(), nk = nightK(); if (lightOn()) return t < 0.22 || t > 0.97 ? -1 : t < 0.46 ? 0 : 1; /* night falls on everything through light.js */ if (nk >= 0.12) return 'n' + Math.min(4, Math.ceil(nk * 4)); return t < 0.22 ? -1 : t < 0.46 ? 0 : 1; }
 const isNightCode = L => typeof L === 'string';
 
 // shade a leafy mass already painted on g: highlight on the sunny upper side, shadow on the far lower side.
@@ -73,7 +73,7 @@ function nightTint(g, w, h, L) { if (!isNightCode(L)) return; const lv = +L.slic
 function drawForeground() {
   if (!S || S.demo || cam.z < 6 || cam.z > 40 || !S.cfg || S.cfgNoFg || (typeof skyVisible === 'function' && !skyVisible())) return;
   const q = nightStep();
-  cachedLayer(3, ['fg', cam.z.toFixed(2), q, Math.round(autK() * 10), Math.round(snowK() * 5)].join('|'), [() => drawForegroundRaw(false), () => drawForegroundRaw(true), q], cam.z, cam.z);
+  cachedLayer(3, ['fg', cam.z.toFixed(2), Math.round(autK() * 10), Math.round(snowK() * 5)].join('|'), [() => drawForegroundRaw(false), () => drawForegroundRaw(true), q], cam.z, cam.z);
 }
 function drawForegroundRaw(night) {
   // tufts stand on the ground they grow from and move with it: a faster 'parallax' speed made them slide over the
@@ -87,9 +87,9 @@ function drawForegroundRaw(night) {
     const wx = i * spacing + hash(i, 2, 977) * spacing, sx = (wx - cam.x) * z * f + CW / 2, gy = typeof bigGround === "function" ? bigGround(Math.round(wx)) : landTop(wx);
     const sy = wsy(gy) + z * 0.2; if (sy < -20 || sy > CHh + 40) continue;
     const h = z * (1.4 + hash(i, 3, 977) * 1.6), n = 6 + Math.floor(hash(i, 4, 977) * 6);
-    ctx.strokeStyle = col; ctx.lineCap = 'round';
-    for (let k = 0; k < n; k++) { const bx = sx + (k - n / 2) * z * 0.18 + (hash(i, k + 10, 977) - 0.5) * z * 0.3, bh = h * (0.5 + hash(i, k + 30, 977) * 0.6), lean = (hash(i, k + 50, 977) - 0.5) * z * 0.8;
-      for (const [wd, al] of [[0.34, 0.35], [0.16, 1]]) { ctx.globalAlpha = al; ctx.lineWidth = Math.max(1.5, z * wd); ctx.beginPath(); ctx.moveTo(bx, sy + z * 0.1); ctx.quadraticCurveTo(bx + lean * 0.3, sy - bh * 0.5, bx + lean, sy - bh); ctx.stroke(); } ctx.globalAlpha = 1; }
+    // crisp blades close to the eye: dark at the foot, a lit edge along one side
+    for (let k = 0; k < n; k++) { const bx = sx + (k - n / 2) * z * 0.2 + (hash(i, k + 10, 977) - 0.5) * z * 0.3, bh = h * (0.5 + hash(i, k + 30, 977) * 0.6), lean = (hash(i, k + 50, 977) - 0.5) * z * 1.1, w = z * (0.1 + hash(i, k + 70, 977) * 0.07), y0 = sy + z * 0.12, g = ctx.createLinearGradient(0, y0, 0, sy - bh); g.addColorStop(0, mixHex('#16351c', '#4a3a1c', aK)); g.addColorStop(0.55, mixHex('#2c6a30', '#8a7434', aK)); g.addColorStop(1, mixHex('#5a9c48', '#b89c50', aK)); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx - w, y0); ctx.quadraticCurveTo(bx + lean * 0.15 - w, sy - bh * 0.55, bx + lean, sy - bh); ctx.quadraticCurveTo(bx + lean * 0.15 + w, sy - bh * 0.5, bx + w, y0); ctx.fill();
+      ctx.strokeStyle = 'rgba(206,240,150,.4)'; ctx.lineWidth = Math.max(0.7, z * 0.035); ctx.beginPath(); ctx.moveTo(bx - w * 0.8, y0 - bh * 0.15); ctx.quadraticCurveTo(bx + lean * 0.15 - w * 0.9, sy - bh * 0.55, bx + lean, sy - bh); ctx.stroke(); }
     if (sK > 0.4) { ctx.fillStyle = `rgba(240,245,255,${(sK * 0.45).toFixed(2)})`; ctx.beginPath(); ctx.ellipse(sx, sy + z * 0.05, n * z * 0.11, z * 0.18, 0, 0, TAU); ctx.fill(); }
   }
   ctx.restore();

@@ -6,7 +6,7 @@
 const LEVELS = [6, 8, 12, 16, 24, 32, 48, 64];
 let rendered = [], pxBudget = 0;
 const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-function wantPX() { const t = cam.z * DPR * 0.9, cap = TOUCH ? (cam.z > 40 ? 32 : 16) : 48; for (const l of LEVELS) if (l >= t) return Math.min(l, cap); return cap; }
+function wantPX() { const t = cam.z * DPR * 0.9, cap = TOUCH ? (typeof SOILW !== 'undefined' && SOILW.on ? (cam.z > 34 ? 32 : 24) : cam.z > 40 ? 32 : 16) : 48; for (const l of LEVELS) if (l >= t) return Math.min(l, cap); return cap; }
 
 const C_ = {
   dirt: hex('#8b5a34'), clay: hex('#bb6b3e'), sand: hex('#e6c47c'), rock: hex('#9093a0'), bed: hex('#3d3746'),
@@ -166,26 +166,17 @@ function chunkUpgrade(c, P, budgetMs) {
   if (j.left <= 0) { c.job = null; c.used = performance.now(); return true; }
   return false;
 }
-function renderChunk(c, P, rect, tgt) {
-  P = P || wantPX();
-  const sz = CH * P;
-  if (!tgt && rect && (!c.cv || c.cv.width !== sz)) rect = null;
-  if (!tgt) {
-  if (!c.cv || c.cv.width !== sz) { if (!c.cv) rendered.push(c); else pxBudget -= 2 * c.cv.width * c.cv.width; c.cv = document.createElement('canvas'); c.cv.width = c.cv.height = sz; c.cvB = document.createElement('canvas'); c.cvB.width = c.cvB.height = sz; pxBudget += 2 * sz * sz; }
-  c.P = P;
-  }
-  const g = (tgt ? tgt.cv : c.cv).getContext('2d');
-  const px0 = rect ? rect[0] * P : 0, py0 = rect ? rect[1] * P : 0, px1 = rect ? (rect[2] + 1) * P : sz, py1 = rect ? (rect[3] + 1) * P : sz, rw = px1 - px0;
-  const img = g.createImageData(rw, py1 - py0), d = new Uint32Array(img.data.buffer);
-  const gB = (tgt ? tgt.cvB : c.cvB).getContext('2d'), imgB = gB.createImageData(rw, py1 - py0), dB = new Uint32Array(imgB.data.buffer);
+// everything the soil painter needs to know about a chunk, in plain arrays: the painting itself (soilPixels) touches nothing else,
+// so it can also run on the device's other processor cores (soilworker.js)
+function soilFields(c) {
   const x0 = c.cx * CH, y0 = c.cy * CH, N = CH + 2, Sd = W.seed;
   // tile data with a 1-tile border
-  const sol = new Float32Array(N * N), wat = new Float32Array(N * N), vis = new Float32Array(N * N), mat = new Uint8Array(N * N), rm = new Array(N * N), rmv = new Float32Array(N * N), wt = new Float32Array(N * N); let anyWet = false, anyDye = false; const DY = S && S.x50 && S.x50.dye, dy = DY ? new Uint16Array(N * N) : null;
+  const sol = new Float32Array(N * N), vis = new Float32Array(N * N), mat = new Uint8Array(N * N), rm = new Array(N * N), rmv = new Float32Array(N * N), wt = new Float32Array(N * N); let anyWet = false, anyDye = false; const DY = S && S.x50 && S.x50.dye, dy = DY ? new Uint16Array(N * N) : null;
   const f = W.fog.get(ckey(c.cx, c.cy));
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = x0 + i - 1, y = y0 + j - 1, inside = i > 0 && j > 0 && i <= CH && j <= CH;
     const t = inside ? c.t[(j - 1) * CH + (i - 1)] : getT(x, y), q = j * N + i;
-    sol[q] = (t === T.MOUND && y < surf(x)) ? 0 : FIELD_SOLID[t]; wat[q] = t === T.WATER ? 1 : 0; mat[q] = t;
+    sol[q] = (t === T.MOUND && y < surf(x)) ? 0 : FIELD_SOLID[t]; mat[q] = t;
     vis[q] = (y < Math.max(surf(x - 1), surf(x), surf(x + 1)) + 2 || (inside ? (f && f[(j - 1) * CH + i - 1]) : seen(x, y))) ? 1 : 0;
     rm[q] = S ? S.rooms.get(K(x, y)) : undefined; rmv[q] = rm[q] ? 1 : 0; if (dy) { const v = DY[K(x, y)]; if (v) { dy[q] = v; anyDye = true; } }
     if (S && S.wet) { const w = S.wet.get(K(x, y)); if (w) { wt[q] = Math.round(w * WETQ) / WETQ; anyWet = true; } }
@@ -193,6 +184,10 @@ function renderChunk(c, P, rect, tgt) {
   const RS = rootShapesIn(x0 - 1, y0 - 1, x0 + CH + 1, y0 + CH + 1), anyRoot = RS.c.length + RS.l.length > 0;
   const sIx = new Float32Array(CH + 2); for (let i = 0; i < CH + 2; i++) sIx[i] = groundLine(x0 + i - 1); // the ground as it is now, so no stripe is left where it used to be, and hollows under it look like tunnels
   const hIx = new Float32Array(CH + 2); for (let i = 0; i < CH + 2; i++) { const x = x0 + i - 1; hIx[i] = 1e9; for (let y = sIx[i] + 1; y < surf(x); y++) if (!SOLID[getT(x, y)]) { hIx[i] = y; break; } } // where a covered hollow starts: no grass on its floor
+  return { x0, y0, N, Sd, sol, vis, mat, rm, rmv, wt, dy, anyWet, anyDye, RS: { c: RS.c.map(o => ({ x: o.x, y: o.y, r: o.r, sd: o.sd })), l: RS.l.map(o => ({ x0: o.x0, y0: o.y0, x1: o.x1, y1: o.y1, th: o.th })) }, anyRoot, sIx, hIx };
+}
+function soilPixels(F, P, px0, py0, px1, py1, d, dB) {
+  const { x0, y0, N, Sd, sol, vis, mat, rm, rmv, wt, dy, anyWet, anyDye, RS, anyRoot, sIx, hIx } = F, rw = px1 - px0;
   const col = [0, 0, 0], col2 = [0, 0, 0];
   const bil = (a, i0, j0, tx, ty) => { const q = j0 * N + i0; return (a[q] * (1 - tx) + a[q + 1] * tx) * (1 - ty) + (a[q + N] * (1 - tx) + a[q + N + 1] * tx) * ty; };
   for (let py = py0; py < py1; py++) {
@@ -206,12 +201,12 @@ function renderChunk(c, P, rect, tgt) {
       // smooth surface line for the back wall
       const sx = X - x0 + 0.5, si = Math.floor(sx), st = sx - si, sl = sIx[si] * (1 - st) + sIx[si + 1] * st;
       const own = sIx[Math.floor(X - x0) + 1], under = Y >= Math.max(sl, own) + 0.2, depth = Math.max(0, Y - sl), shade = 1 - Math.min(0.4, depth / 260);
-      let r, gg, b, a = 255;
-      if (field > 0.5) {
+      let r = 0, gg = 0, b = 0, a = 255; const vv = bil(vis, i0, j0, tx, ty), dark = vv <= 0.1 && (under || field > 0.5); // unexplored: only the dark soil below will show, so nothing else is worked out
+      if (dark) { /* nothing */ } else if (field > 0.5) {
         // pick a material among the solid corners, dithered so borders blend like loose grains
         const w0 = (1 - tx) * (1 - ty) * sol[j0 * N + i0], w1 = tx * (1 - ty) * sol[j0 * N + i0 + 1], w2 = (1 - tx) * ty * sol[(j0 + 1) * N + i0], w3 = tx * ty * sol[(j0 + 1) * N + i0 + 1];
-        let rr = (P >= 32 ? hash(Math.floor(X * 48), Math.floor(Y * 48), 77) : hash(wx, wy, 77)) * (w0 + w1 + w2 + w3), q; // finer mixing at the border when zoomed in
-        if ((rr -= w0) < 0) q = j0 * N + i0; else if ((rr -= w1) < 0) q = j0 * N + i0 + 1; else if ((rr -= w2) < 0) q = (j0 + 1) * N + i0; else q = (j0 + 1) * N + i0 + 1;
+        let q = -1; if (P >= 12) { const jx = X - x0 + 1 + (vn2(X * 1.7, Y * 1.7, Sd + 77) - 0.5) * 1.5 + (vn2(X * 5.3, Y * 5.3, Sd + 78) - 0.5) * 0.5 + (hash(wx, wy, 77) - 0.5) * 0.12, jy = Y - y0 + 1 + (vn2(X * 1.7, Y * 1.7, Sd + 79) - 0.5) * 1.5 + (vn2(X * 5.3, Y * 5.3, Sd + 80) - 0.5) * 0.5 + (hash(wy, wx, 77) - 0.5) * 0.12, qi = Math.floor(jx), qj = Math.floor(jy); if (qi >= 0 && qj >= 0 && qi < N && qj < N && sol[qj * N + qi]) q = qj * N + qi; } // look the soil type up at a wandering spot, so borders run in lumps and tongues instead of squares
+        if (q < 0) { let rr = hash(wx, wy, 77) * (w0 + w1 + w2 + w3); if ((rr -= w0) < 0) q = j0 * N + i0; else if ((rr -= w1) < 0) q = j0 * N + i0 + 1; else if ((rr -= w2) < 0) q = (j0 + 1) * N + i0; else q = (j0 + 1) * N + i0 + 1; }
         let m = mat[q]; if (m === T.GRASS) m = T.DIRT;
         if (m === T.TROOT) m = T.DIRT;
         const grainy = P >= 32 && (m === T.DIRT || m === T.CLAY || m === T.SAND || m === T.MOUND || m === T.ROOT || m === T.ROCK || m === T.BED), gc = m === T.SAND ? 22 : m === T.CLAY ? 12 : m === T.ROCK || m === T.BED ? 9 : 16;
@@ -296,22 +291,38 @@ function renderChunk(c, P, rect, tgt) {
             const pm0 = roomPat(ro, X, Y, Sd), pm = [1 + (pm0[0] - 1) * 0.8, pm0[1] * 0.8, pm0[2] * 0.8, pm0[3] * 0.8], ke = sstep(0.2, 0.75, rv); r = r * (1 + (pm[0] - 1) * ke) + pm[1] * ke; gg = gg * (1 + (pm[0] - 1) * ke) + pm[2] * ke; b = b * (1 + (pm[0] - 1) * ke) + pm[3] * ke; } // each kind of room has its own lining
         }
       } else a = 0;
-      if (anyDye && a && under) { const ex = X + (vn2(X * 3, Y * 3, Sd + 401) - 0.5) * 0.34, ey = Y + (vn2(X * 3, Y * 3, Sd + 402) - 0.5) * 0.34, v = dy[clamp(Math.floor(ey) - y0 + 1, 0, N - 1) * N + clamp(Math.floor(ex) - x0 + 1, 0, N - 1)]; if (v) { col2[0] = r; col2[1] = gg; col2[2] = b; dyePix(v, X, Y, col2, field > 0.5, hash(wx, wy, 403)); r = col2[0]; gg = col2[1]; b = col2[2]; } } // dyes.js
+      if (anyDye && a && under && !dark) { const ex = X + (vn2(X * 3, Y * 3, Sd + 401) - 0.5) * 0.34, ey = Y + (vn2(X * 3, Y * 3, Sd + 402) - 0.5) * 0.34, v = dy[clamp(Math.floor(ey) - y0 + 1, 0, N - 1) * N + clamp(Math.floor(ex) - x0 + 1, 0, N - 1)]; if (v) { col2[0] = r; col2[1] = gg; col2[2] = b; dyePix(v, X, Y, col2, field > 0.5, hash(wx, wy, 403)); r = col2[0]; gg = col2[1]; b = col2[2]; } } // dyes.js
       let front = field > 0.5;
       // fog of war: soft, dark soil
-      const vv = bil(vis, i0, j0, tx, ty);
       if (vv < 1 && (a || field > 0.5) && (under || field > 0.5)) {
-        const k = sstep(0.2, 0.8, vv + (hash(wx, wy, 13) - 0.5) * 0.2);
+        const k = vv <= 0 ? 0 : sstep(0.12, 0.88, vv + (hash(wx, wy, 13) - 0.5) * 0.16 + (vn2(X * 1.3, Y * 1.3, Sd + 351) + vn2(X * 0.5, Y * 0.5, Sd + 352) - 1) * 2.6 * vv * (1 - vv)); // the edge of what's known wanders, it doesn't follow the squares
         if (P >= 32) grainK(X, Y, 14, Sd + 7);
-        const n = P >= 32 ? hash(GR.cx, GR.cy, 14) : hash(wx, wy, 14), dk = (P >= 32 ? 0.62 + GR.k * 0.4 : 1) * (0.28 + n * 0.08) * (1 + 0.06 * Math.sin(depth * 0.7 + vn1(X * 0.05, Sd + 46) * 4)) * (hash(Math.floor(wx / 5), Math.floor(wy / 5), 16) > 0.93 ? 1.35 : 1)
+        const n = P >= 32 ? hash(GR.cx, GR.cy, 14) : hash(wx, wy, 14), dk = (P >= 32 ? 0.62 + GR.k * 0.4 : 1) * (0.28 + n * 0.08) * (1 + 0.06 * Math.sin(depth * 0.7 + vn1(X * 0.05, Sd + 46) * 4))
           * (1 + (vn2(X * 2.4, Y * 2.4, Sd + 301) - vn2(X * 2.4 + 0.1, Y * 2.4 + 0.1, Sd + 301)) * 2.6) * (P >= 24 ? 1 + (vn2(X * 6, Y * 6, Sd + 304) - 0.5) * 0.16 : 1); // the tunnel's back wall is lumpy too
-        r = C_.dirt[0] * dk * (1 - k) + (a ? r : 0) * k; gg = C_.dirt[1] * dk * (1 - k) + (a ? gg : 0) * k; b = C_.dirt[2] * dk * (1 - k) + (a ? b : 0) * k; a = 255;
+        // what lies in the dark: faint layers of soil, buried stones catching a little light, and cooler earth further down
+        let q = dk * (0.86 + 0.42 * vn2(X * 0.045, Y * 0.42 + vn1(X * 0.06, Sd + 353) * 3, Sd + 354)); { const cw = 5.5, ch = 4.2, ci = Math.floor(X / cw + (Math.floor(Y / ch) & 1) * 0.5), cj = Math.floor(Y / ch), hs = hash(ci, cj, Sd + 355); if (hs > 0.42) { const rr = 0.35 + (hs - 0.42) * 2, ox = (ci + 0.5 - (cj & 1) * 0.5) * cw + (hash(ci, cj, Sd + 356) - 0.5) * (cw - 2 * rr - 0.6), oy = (cj + 0.5) * ch + (hash(ci, cj, Sd + 357) - 0.5) * (ch - 2 * rr - 0.4), dx = (X - ox) / rr, dy2 = (Y - oy) / (rr * 0.72), dd = dx * dx + dy2 * dy2 + (vn2(X * 1.7, Y * 1.7, Sd + 358) - 0.5) * 0.7; if (dd < 1.25) q *= dd < 1 ? 1.08 + (-dx * 0.32 - dy2 * 0.5) * dd : 0.72; } }
+        const cool = sstep(30, 120, depth) * 0.5;
+        r = C_.dirt[0] * q * (1 - cool * 0.35) * (1 - k) + (a ? r : 0) * k; gg = C_.dirt[1] * q * (1 - k) + (a ? gg : 0) * k; b = C_.dirt[2] * q * (1 + cool) * (1 - k) + (a ? b : 0) * k; a = 255;
         if (k < 0.98) front = true;
       }
       const pv = (a << 24) | (clamp(b | 0, 0, 255) << 16) | (clamp(gg | 0, 0, 255) << 8) | clamp(r | 0, 0, 255), pi = (py - py0) * rw + (px - px0);
       if (front) { d[pi] = pv; dB[pi] = 0; } else { dB[pi] = pv; d[pi] = 0; }
     }
   }
+}
+function renderChunk(c, P, rect, tgt) {
+  P = P || wantPX();
+  const sz = CH * P;
+  if (!tgt && rect && (!c.cv || c.cv.width !== sz)) rect = null;
+  if (!tgt) {
+  if (!c.cv || c.cv.width !== sz) { if (!c.cv) rendered.push(c); else pxBudget -= 2 * c.cv.width * c.cv.width; c.cv = document.createElement('canvas'); c.cv.width = c.cv.height = sz; c.cvB = document.createElement('canvas'); c.cvB.width = c.cvB.height = sz; pxBudget += 2 * sz * sz; }
+  c.P = P;
+  }
+  const g = (tgt ? tgt.cv : c.cv).getContext('2d');
+  const px0 = rect ? rect[0] * P : 0, py0 = rect ? rect[1] * P : 0, px1 = rect ? (rect[2] + 1) * P : sz, py1 = rect ? (rect[3] + 1) * P : sz, rw = px1 - px0;
+  const img = g.createImageData(rw, py1 - py0), d = new Uint32Array(img.data.buffer);
+  const gB = (tgt ? tgt.cvB : c.cvB).getContext('2d'), imgB = gB.createImageData(rw, py1 - py0), dB = new Uint32Array(imgB.data.buffer);
+  soilPixels(soilFields(c), P, px0, py0, px1, py1, d, dB);
   g.putImageData(img, px0, py0); gB.putImageData(imgB, px0, py0);
   if (tgt) return;
   c.dirty = false; c.full = false; c.dt = null; c.used = performance.now();
@@ -480,16 +491,7 @@ function treeSprite(t, sea, P) {
     g.fillStyle = sh; g.fillRect(X(cx - t.w * 2), Y(top - 2), t.w * 4 * P, (H + 10) * P);
     g.restore();
   }
-  // bark furrows
-  g.strokeStyle = t.sp === 'birch' ? 'rgba(0,0,0,0)' : t.vr === 'beech' ? 'rgba(40,36,30,.14)' : 'rgba(30,15,5,.45)'; g.lineWidth = Math.max(1, P * 0.18);
-  const nf = Math.round(t.w * 1.6);
-  for (let f = 0; f < nf; f++) {
-    const u = (f + 0.5) / nf * 2 - 1; g.beginPath();
-    for (let i = -6; i <= 30; i++) { const up = (t.s - top) * i / 30, hw = trunkHalf(t, Math.max(0.01, up)) * 0.92; g.lineTo(X(cx + u * hw + Math.sin(i * 0.9 + f * 2.1) * 0.25), Y(t.s - up)); }
-    g.stroke();
-  }
-  g.strokeStyle = 'rgba(255,220,170,.12)';
-  for (let f = 0; f < nf; f += 2) { const u = (f + 1) / nf * 2 - 1; g.beginPath(); for (let i = 0; i <= 30; i++) { const up = (t.s - top) * i / 30, hw = trunkHalf(t, Math.max(0.01, up)) * 0.92; g.lineTo(X(cx + u * hw + 0.3 + Math.sin(i * 0.9 + f * 2.1) * 0.25), Y(t.s - up)); } g.stroke(); }
+  barkWrap(g, t, X, Y, P, top, below); // plates and cracks (bark.js)
   if (t.vr === 'beech') {
     for (let k = 0; k < Math.round(t.H * 2.2); k++) { const up = rnd(800 + k) * (t.s - top), hw = trunkHalf(t, Math.max(0.01, up)), xx = cx + (rnd(820 + k) - 0.5) * hw * 1.7, r0 = 0.4 + rnd(840 + k) * 1.4, c = rnd(860 + k);
       { const q = Math.min(r0, trunkHalf(t, up) * 0.42), rgb = c < 0.4 ? '60,52,40' : c < 0.75 ? '205,198,176' : '120,150,90', n = 4; g.save(); g.globalCompositeOperation = 'source-atop'; // soft lichen, only ever on the bark
@@ -507,9 +509,7 @@ function treeSprite(t, sea, P) {
   // a knot hole
   { const up = t.H * (0.3 + rnd(6) * 0.3), hw = trunkHalf(t, up); // sized to the trunk where it sits, so a thin tree gets a small hole or none
     if (hw > 0.45) { const rx = Math.min(0.9, hw * 0.4), ry = rx * 1.5, hx = cx + (rnd(5) - 0.5) * 2 * Math.max(0, hw - rx) * 0.55, hy = t.s - up;
-      g.fillStyle = 'rgba(120,80,45,.55)'; g.beginPath(); g.ellipse(X(hx), Y(hy), (rx + 0.14) * P, (ry + 0.16) * P, 0, 0, 7); g.fill(); // a lip of healed bark
-      g.fillStyle = '#24130a'; g.beginPath(); g.ellipse(X(hx), Y(hy), rx * P, ry * P, 0, 0, 7); g.fill();
-      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(X(hx), Y(hy - ry * 0.25), rx * 0.8 * P, ry * 0.6 * P, 0, 0, 7); g.fill(); } }
+      barkHole(g, X(hx), Y(hy), rx * P, ry * P, P, t.g); } }
   const dead = stg === 'snag' || stg === 'falling';
   trunkVolume(g, X(cx), trunkHalf(t, 0.01) * P, Y(top), Y(t.s + below), LC, !dead && f > 0.3 && t.sp !== 'pine');
   drawSkel(g, t, X, Y, P, sea, f < 0.9 || dead || (t.grow ?? 1) < 0.85 || t.sp === 'pine', dead ? 5 - shed : 9);

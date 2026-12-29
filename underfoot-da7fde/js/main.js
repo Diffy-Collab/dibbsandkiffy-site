@@ -16,7 +16,7 @@ function frame(now) {
     const pan = 28 / Math.sqrt(cam.z / 10) * dt * (keys.has('shift') ? 3.5 : 1); // hold Shift to scroll fast
     if (keys.has('a') || keys.has('arrowleft')) cam.x -= pan; if (keys.has('d') || keys.has('arrowright')) cam.x += pan;
     if (keys.has('w') || keys.has('arrowup')) cam.y -= pan; if (keys.has('s') || keys.has('arrowdown')) cam.y += pan;
-    if (S.demo) { cam.x += dt * 1.2; }
+    if (S.demo) titleCam(dt); // titlescene.js
     try { draw(); } catch (e) { console.error(e); }
     updateHud();
     musicUpdate();
@@ -24,17 +24,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-// ---------- demo behind the title ----------
-function startDemo() {
-  if (S && S.demo) return;
-  startGame({ name: 'Demo', species: 'garden', tint: 'natural', diff: 'relaxed', seed: 4242, start: 'colony', mode: 'sandbox', peaceful: true, workers: 18, food: 3 }, { demo: true });
-  S.demo = true; S.speed = 3;
-  const h = S.home, s = surf(h.x);
-  for (let x = h.x - 14; x <= h.x + 14; x++) S.digs.add(K(x, s + 12));
-  for (let y = s + 9; y <= s + 12; y++) S.digs.add(K(h.x, y));
-  S.t = DAY * 0.15; reveal(h.x, s + 6, 30);
-  cam.z = 15; cam.x = h.x; cam.y = s + 2;
-}
+// ---------- the nest behind the title: titlescene.js ----------
 function stopDemo() { if (S && S.demo) S.demo = false; }
 
 // ---------- tools ----------

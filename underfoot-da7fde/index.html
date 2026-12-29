@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <script>/* always the newest version: phones like to keep old copies */
-(function(){var V="20261228205033",N=null;function go(){try{sessionStorage.setItem("uf_tried_"+N,"1")}catch(e){}location.replace(location.pathname+"?v="+N)}function bar(){if(document.getElementById("newver"))return;var b=document.createElement("button");b.id="newver";b.textContent="A new version is ready. Tap to update";b.style.cssText="position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;min-height:46px;padding:8px 18px;border-radius:12px;border:2px solid #7a5836;background:linear-gradient(#5a3d26,#2e1e12);color:#ffe9c4;font:700 15px Nunito,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer";b.onclick=function(){b.textContent="Saving...";try{if(typeof S!=="undefined"&&S&&!S.demo)saveGame()}catch(e){}var n=0,t=setInterval(function(){n++;var w=false;try{w=autosaving}catch(e){}if((n>3&&!w)||n>40){clearInterval(t);go()}},150)};document.body.appendChild(b)}function look(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():V}).then(function(n){n=n.trim();if(!n||n===V)return;N=n;var idle=true;try{idle=!S||S.demo}catch(e){}if(!idle)return bar();try{if(sessionStorage.getItem("uf_tried_"+n))return}catch(e){return}go()}).catch(function(){})}look();document.addEventListener("visibilitychange",function(){if(!document.hidden)look()});setInterval(look,300000)})();</script>
+(function(){var V="20261228223908",N=null;function go(){try{sessionStorage.setItem("uf_tried_"+N,"1")}catch(e){}location.replace(location.pathname+"?v="+N)}function bar(){if(document.getElementById("newver"))return;var b=document.createElement("button");b.id="newver";b.textContent="A new version is ready. Tap to update";b.style.cssText="position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;min-height:46px;padding:8px 18px;border-radius:12px;border:2px solid #7a5836;background:linear-gradient(#5a3d26,#2e1e12);color:#ffe9c4;font:700 15px Nunito,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer";b.onclick=function(){b.textContent="Saving...";try{if(typeof S!=="undefined"&&S&&!S.demo)saveGame()}catch(e){}var n=0,t=setInterval(function(){n++;var w=false;try{w=autosaving}catch(e){}if((n>3&&!w)||n>40){clearInterval(t);go()}},150)};document.body.appendChild(b)}function look(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():V}).then(function(n){n=n.trim();if(!n||n===V)return;N=n;var idle=true;try{idle=!S||S.demo}catch(e){}if(!idle)return bar();try{if(sessionStorage.getItem("uf_tried_"+n))return}catch(e){return}go()}).catch(function(){})}look();document.addEventListener("visibilitychange",function(){if(!document.hidden)look()});setInterval(look,300000)})();</script>
 <meta name="theme-color" content="#15100c">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Underfoot">
 <title>Underfoot: ant colony</title>
@@ -268,6 +268,7 @@ button,.btn,.tool,.sbtn,h1,h2,h3,h4,#clock b,.toast{font-family:Fredoka,Nunito,s
 #sitepanel button.ghost{background:var(--tile2);color:var(--txt)}
 /* screens */
 #modal{background:rgba(8,5,3,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#modal:has(>#title){background:radial-gradient(120% 90% at 50% 45%,rgba(8,5,3,0) 45%,rgba(8,5,3,.42) 100%);-webkit-backdrop-filter:none;backdrop-filter:none}
 .card{background:var(--glass2);color:var(--txt);border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .card h2{color:var(--txt);font-weight:600}.card h3{color:var(--amber);font-weight:500}.card .sub{color:#e9b56a;font-family:Fredoka,sans-serif;font-weight:500;letter-spacing:.3px}
 .card p,.card li{color:var(--txt)}
@@ -459,13 +460,14 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
 #title .t-logo{position:relative;display:inline-block;margin-top:4px}
 #title h1{font-family:Gluten,Fredoka,sans-serif!important;font-weight:800!important;font-size:clamp(58px,12vw,118px)!important;letter-spacing:1px!important;line-height:1!important;padding:.06em .12em .02em!important;margin:0!important;
   background:linear-gradient(180deg,#fff3b8 0%,#ffd060 30%,#f09a1c 62%,#a8540c 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;
-  -webkit-text-stroke:7px #2a1406;paint-order:stroke fill;text-shadow:none!important;filter:drop-shadow(0 6px 0 #5a2e0c) drop-shadow(0 14px 18px rgba(0,0,0,.55));transform:rotate(-2deg)}
+  -webkit-text-stroke:.058em #2a1406;paint-order:stroke fill;text-shadow:none!important;filter:drop-shadow(0 6px 0 #5a2e0c) drop-shadow(0 14px 18px rgba(0,0,0,.55));transform:rotate(-2deg)}
 #title .t-ant{position:absolute;width:34px;height:34px;top:-6px;left:0;animation:tant 14s linear infinite;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6));pointer-events:none}
 @keyframes tant{0%{left:6%}46%{left:84%}50%{left:84%}96%{left:6%}100%{left:6%}}
 #title .t-ribbon{position:relative;display:inline-block;margin:10px auto 22px;padding:8px 28px;background:linear-gradient(180deg,#b23a24,#7e2414);color:#ffeedd;font:600 16px Fredoka,Nunito,sans-serif;letter-spacing:.2px;text-shadow:0 1px 0 #3a0a04;box-shadow:0 4px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,200,180,.35),inset 0 -2px 0 rgba(0,0,0,.25)}
 #title .t-ribbon::before,#title .t-ribbon::after{content:'';position:absolute;top:8px;width:26px;height:100%;background:#6a1c0e;z-index:-1;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,30% 50%)}
 #title .t-ribbon::before{left:-20px}#title .t-ribbon::after{right:-20px;transform:scaleX(-1)}
 #title p{display:none}
+@media (max-width:520px){#title .t-ribbon{font-size:13.5px;padding:8px 14px;white-space:nowrap}}
 #title .big{display:flex!important;flex-direction:column;gap:9px!important;max-width:440px!important;margin:0 auto;grid-template-columns:none!important}
 #title .big button{position:relative;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:14px;min-height:62px!important;padding:6px 22px 6px 14px!important;text-align:left;border-radius:8px!important;
   background:radial-gradient(circle at 12px 50%,#d8b47a 0 2.4px,#3a220e 3.2px,transparent 4px),radial-gradient(circle at calc(100% - 12px) 50%,#d8b47a 0 2.4px,#3a220e 3.2px,transparent 4px),linear-gradient(180deg,rgba(255,240,210,.14),rgba(0,0,0,0) 40%,rgba(0,0,0,.25)),var(--tex-wood) 0 0/512px!important;
@@ -636,133 +638,142 @@ canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12p
 
 
 
-<script src="js/util.js?v=20261228205033"></script>
-<script src="js/content.js?v=20261228205033"></script>
-<script src="js/world.js?v=20261228205033"></script>
-<script src="js/water.js?v=20261228205033"></script>
-<script src="js/soil.js?v=20261228205033"></script>
-<script src="js/sim.js?v=20261228205033"></script>
-<script src="js/creatures.js?v=20261228205033"></script>
-<script src="js/tech.js?v=20261228205033"></script>
-<script src="js/deadwood.js?v=20261228205033"></script>
-<script src="js/fallen.js?v=20261228205033"></script>
-<script src="js/curios.js?v=20261228205033"></script>
-<script src="js/worms.js?v=20261228205033"></script>
-<script src="js/bushes.js?v=20261228205033"></script>
-<script src="js/nest.js?v=20261228205033"></script>
-<script src="js/progress.js?v=20261228205033"></script>
-<script src="js/canopy.js?v=20261228205033"></script>
-<script src="js/butterflies.js?v=20261228205033"></script>
-<script src="js/floatleaves.js?v=20261228205033"></script>
-<script src="js/plants.js?v=20261228205033"></script>
-<script src="js/dock.js?v=20261228205033"></script>
-<script src="js/volume.js?v=20261228205033"></script>
-<script src="js/growth.js?v=20261228205033"></script>
-<script src="js/site.js?v=20261228205033"></script>
-<script src="js/render.js?v=20261228205033"></script>
-<script src="js/light.js?v=20261228205033"></script>
-<script src="js/critters.js?v=20261228205033"></script>
-<script src="js/terrain.js?v=20261228205033"></script>
-<script src="js/modes.js?v=20261228205033"></script>
-<script src="js/saves.js?v=20261228205033"></script>
-<script src="js/ui.js?v=20261228205033"></script>
-<script src="js/music.js?v=20261228205033"></script>
-<script src="js/qmenu.js?v=20261228205033"></script>
-<script src="js/ideas.js?v=20261228205033"></script>
-<script src="js/menuart.js?v=20261228205033"></script>
-<script src="js/gamestyle.js?v=20261228205033"></script>
-<script src="js/upgrades.js?v=20261228205033"></script>
-<script src="js/life.js?v=20261228205033"></script>
-<script src="js/threats.js?v=20261228205033"></script>
-<script src="js/events.js?v=20261228205033"></script>
-<script src="js/squads.js?v=20261228205033"></script>
-<script src="js/manage.js?v=20261228205033"></script>
-<script src="js/story.js?v=20261228205033"></script>
-<script src="js/learn.js?v=20261228205033"></script>
-<script src="js/species2.js?v=20261228205033"></script>
-<script src="js/polish.js?v=20261228205033"></script>
-<script src="js/biz.js?v=20261228205033"></script>
-<script src="js/options.js?v=20261228205033"></script>
-<script src="js/progression.js?v=20261228205033"></script>
-<script src="js/combat.js?v=20261228205033"></script>
-<script src="js/artrooms.js?v=20261228205033"></script>
-<script src="js/artcreatures.js?v=20261228205033"></script>
-<script src="js/artbuilds.js?v=20261228205033"></script>
-<script src="js/artdecor.js?v=20261228205033"></script>
-<script src="js/artitems.js?v=20261228205033"></script>
-<script src="js/artcurios.js?v=20261228205033"></script>
-<script src="js/artevents.js?v=20261228205033"></script>
-<script src="js/artgear.js?v=20261228205033"></script>
-<script src="js/roomsetup.js?v=20261228205033"></script>
-<script src="js/chronicle.js?v=20261228205033"></script>
-<script src="js/variety.js?v=20261228205033"></script>
-<script src="js/buildsites.js?v=20261228205033"></script>
-<script src="js/hotel.js?v=20261228205033"></script>
-<script src="js/trophies.js?v=20261228205033"></script>
-<script src="js/midden.js?v=20261228205033"></script>
-<script src="js/caves.js?v=20261228205033"></script>
-<script src="js/lairart.js?v=20261228205033"></script>
-<script src="js/forecast.js?v=20261228205033"></script>
-<script src="js/roomquality.js?v=20261228205033"></script>
-<script src="js/mazes.js?v=20261228205033"></script>
-<script src="js/lairs.js?v=20261228205033"></script>
-<script src="js/snow.js?v=20261228205033"></script>
-<script src="js/flowerlife.js?v=20261228205033"></script>
+<script src="js/util.js?v=20261228223908"></script>
+<script src="js/content.js?v=20261228223908"></script>
+<script src="js/world.js?v=20261228223908"></script>
+<script src="js/water.js?v=20261228223908"></script>
+<script src="js/soil.js?v=20261228223908"></script>
+<script src="js/sim.js?v=20261228223908"></script>
+<script src="js/creatures.js?v=20261228223908"></script>
+<script src="js/tech.js?v=20261228223908"></script>
+<script src="js/deadwood.js?v=20261228223908"></script>
+<script src="js/fallen.js?v=20261228223908"></script>
+<script src="js/curios.js?v=20261228223908"></script>
+<script src="js/worms.js?v=20261228223908"></script>
+<script src="js/bushes.js?v=20261228223908"></script>
+<script src="js/nest.js?v=20261228223908"></script>
+<script src="js/progress.js?v=20261228223908"></script>
+<script src="js/canopy.js?v=20261228223908"></script>
+<script src="js/butterflies.js?v=20261228223908"></script>
+<script src="js/floatleaves.js?v=20261228223908"></script>
+<script src="js/plants.js?v=20261228223908"></script>
+<script src="js/dock.js?v=20261228223908"></script>
+<script src="js/volume.js?v=20261228223908"></script>
+<script src="js/growth.js?v=20261228223908"></script>
+<script src="js/site.js?v=20261228223908"></script>
+<script src="js/render.js?v=20261228223908"></script>
+<script src="js/light.js?v=20261228223908"></script>
+<script src="js/critters.js?v=20261228223908"></script>
+<script src="js/terrain.js?v=20261228223908"></script>
+<script src="js/modes.js?v=20261228223908"></script>
+<script src="js/saves.js?v=20261228223908"></script>
+<script src="js/ui.js?v=20261228223908"></script>
+<script src="js/music.js?v=20261228223908"></script>
+<script src="js/qmenu.js?v=20261228223908"></script>
+<script src="js/ideas.js?v=20261228223908"></script>
+<script src="js/menuart.js?v=20261228223908"></script>
+<script src="js/gamestyle.js?v=20261228223908"></script>
+<script src="js/upgrades.js?v=20261228223908"></script>
+<script src="js/life.js?v=20261228223908"></script>
+<script src="js/threats.js?v=20261228223908"></script>
+<script src="js/events.js?v=20261228223908"></script>
+<script src="js/squads.js?v=20261228223908"></script>
+<script src="js/manage.js?v=20261228223908"></script>
+<script src="js/story.js?v=20261228223908"></script>
+<script src="js/learn.js?v=20261228223908"></script>
+<script src="js/species2.js?v=20261228223908"></script>
+<script src="js/polish.js?v=20261228223908"></script>
+<script src="js/biz.js?v=20261228223908"></script>
+<script src="js/options.js?v=20261228223908"></script>
+<script src="js/progression.js?v=20261228223908"></script>
+<script src="js/combat.js?v=20261228223908"></script>
+<script src="js/artrooms.js?v=20261228223908"></script>
+<script src="js/artcreatures.js?v=20261228223908"></script>
+<script src="js/artbuilds.js?v=20261228223908"></script>
+<script src="js/artdecor.js?v=20261228223908"></script>
+<script src="js/artitems.js?v=20261228223908"></script>
+<script src="js/artcurios.js?v=20261228223908"></script>
+<script src="js/artevents.js?v=20261228223908"></script>
+<script src="js/artgear.js?v=20261228223908"></script>
+<script src="js/roomsetup.js?v=20261228223908"></script>
+<script src="js/chronicle.js?v=20261228223908"></script>
+<script src="js/variety.js?v=20261228223908"></script>
+<script src="js/buildsites.js?v=20261228223908"></script>
+<script src="js/hotel.js?v=20261228223908"></script>
+<script src="js/trophies.js?v=20261228223908"></script>
+<script src="js/midden.js?v=20261228223908"></script>
+<script src="js/caves.js?v=20261228223908"></script>
+<script src="js/lairart.js?v=20261228223908"></script>
+<script src="js/forecast.js?v=20261228223908"></script>
+<script src="js/roomquality.js?v=20261228223908"></script>
+<script src="js/mazes.js?v=20261228223908"></script>
+<script src="js/lairs.js?v=20261228223908"></script>
+<script src="js/snow.js?v=20261228223908"></script>
+<script src="js/flowerlife.js?v=20261228223908"></script>
 
-<script src="js/queen.js?v=20261228205033"></script>
-<script src="js/broodpanel.js?v=20261228205033"></script>
-<script src="js/alarm.js?v=20261228205033"></script>
-<script src="js/seasons.js?v=20261228205033"></script>
-<script src="js/faraway.js?v=20261228205033"></script>
-<script src="js/ropes.js?v=20261228205033"></script>
-<script src="js/bail.js?v=20261228205033"></script>
-<script src="js/rising.js?v=20261228205033"></script>
-<script src="js/haul.js?v=20261228205033"></script>
-<script src="js/gates.js?v=20261228205033"></script>
-<script src="js/yearsong.js?v=20261228205033"></script>
-<script src="js/flip.js?v=20261228205033"></script>
-<script src="js/nav.js?v=20261228205033"></script>
-<script src="js/crowd.js?v=20261228205033"></script>
-<script src="js/kitchen.js?v=20261228205033"></script>
-<script src="js/ranch.js?v=20261228205033"></script>
-<script src="js/farmui.js?v=20261228205033"></script>
-<script src="js/wargear.js?v=20261228205033"></script>
-<script src="js/phone.js?v=20261228205033"></script>
-<script src="js/leafroof.js?v=20261228205033"></script>
-<script src="js/demolish.js?v=20261228205033"></script>
-<script src="js/denbadge.js?v=20261228205033"></script>
-<script src="js/boom.js?v=20261228205033"></script>
-<script src="js/oracle.js?v=20261228205033"></script>
-<script src="js/sky.js?v=20261228205033"></script>
-<script src="js/skyart.js?v=20261228205033"></script>
-<script src="js/lootart.js?v=20261228205033"></script>
-<script src="js/loot.js?v=20261228205033"></script>
-<script src="js/dyes.js?v=20261228205033"></script>
-<script src="js/pace.js?v=20261228205033"></script>
-<script src="js/upgart.js?v=20261228205033"></script>
-<script src="js/bigart.js?v=20261228205033"></script>
-<script src="js/bigfinds.js?v=20261228205033"></script>
-<script src="js/bigart2.js?v=20261228205033"></script>
-<script src="js/fairy.js?v=20261228205033"></script>
-<script src="js/artpass3.js?v=20261228205033"></script>
-<script src="js/enemynest.js?v=20261228205033"></script>
-<script src="js/walls.js?v=20261228205033"></script>
-<script src="js/openrooms.js?v=20261228205033"></script>
-<script src="js/parachute.js?v=20261228205033"></script>
-<script src="js/wander.js?v=20261228205033"></script>
-<script src="js/formation.js?v=20261228205033"></script>
-<script src="js/anteater.js?v=20261228205033"></script>
-<script src="js/backdrop.js?v=20261228205033"></script>
-<script src="js/bigbuild.js?v=20261228205033"></script>
-<script src="js/afloat.js?v=20261228205033"></script>
-<script src="js/artshots.js?v=20261228205033"></script>
-<script src="js/online.js?v=20261228205033"></script>
-<script src="js/passon.js?v=20261228205033"></script>
-<script src="js/neighbors.js?v=20261228205033"></script>
-<script src="js/shared.js?v=20261228205033"></script>
-<script src="js/match.js?v=20261228205033"></script>
-<script src="js/honeytitle.js?v=20261228205033"></script>
-<script src="js/menuicons.js?v=20261228205033"></script>
-<script src="js/main.js?v=20261228205033"></script>
+<script src="js/queen.js?v=20261228223908"></script>
+<script src="js/broodpanel.js?v=20261228223908"></script>
+<script src="js/alarm.js?v=20261228223908"></script>
+<script src="js/seasons.js?v=20261228223908"></script>
+<script src="js/faraway.js?v=20261228223908"></script>
+<script src="js/ropes.js?v=20261228223908"></script>
+<script src="js/bail.js?v=20261228223908"></script>
+<script src="js/rising.js?v=20261228223908"></script>
+<script src="js/haul.js?v=20261228223908"></script>
+<script src="js/gates.js?v=20261228223908"></script>
+<script src="js/yearsong.js?v=20261228223908"></script>
+<script src="js/flip.js?v=20261228223908"></script>
+<script src="js/nav.js?v=20261228223908"></script>
+<script src="js/crowd.js?v=20261228223908"></script>
+<script src="js/kitchen.js?v=20261228223908"></script>
+<script src="js/ranch.js?v=20261228223908"></script>
+<script src="js/farmui.js?v=20261228223908"></script>
+<script src="js/wargear.js?v=20261228223908"></script>
+<script src="js/phone.js?v=20261228223908"></script>
+<script src="js/leafroof.js?v=20261228223908"></script>
+<script src="js/demolish.js?v=20261228223908"></script>
+<script src="js/denbadge.js?v=20261228223908"></script>
+<script src="js/boom.js?v=20261228223908"></script>
+<script src="js/oracle.js?v=20261228223908"></script>
+<script src="js/sky.js?v=20261228223908"></script>
+<script src="js/skyart.js?v=20261228223908"></script>
+<script src="js/lootart.js?v=20261228223908"></script>
+<script src="js/loot.js?v=20261228223908"></script>
+<script src="js/dyes.js?v=20261228223908"></script>
+<script src="js/pace.js?v=20261228223908"></script>
+<script src="js/upgart.js?v=20261228223908"></script>
+<script src="js/bigart.js?v=20261228223908"></script>
+<script src="js/bigfinds.js?v=20261228223908"></script>
+<script src="js/bigart2.js?v=20261228223908"></script>
+<script src="js/fairy.js?v=20261228223908"></script>
+<script src="js/artpass3.js?v=20261228223908"></script>
+<script src="js/enemynest.js?v=20261228223908"></script>
+<script src="js/walls.js?v=20261228223908"></script>
+<script src="js/openrooms.js?v=20261228223908"></script>
+<script src="js/parachute.js?v=20261228223908"></script>
+<script src="js/wander.js?v=20261228223908"></script>
+<script src="js/formation.js?v=20261228223908"></script>
+<script src="js/anteater.js?v=20261228223908"></script>
+<script src="js/backdrop.js?v=20261228223908"></script>
+<script src="js/ranges.js?v=20261228223908"></script>
+<script src="js/lands.js?v=20261228223908"></script>
+<script src="js/layers.js?v=20261228223908"></script>
+<script src="js/soilworker.js?v=20261228223908"></script>
+<script src="js/skylight.js?v=20261228223908"></script>
+<script src="js/underwater.js?v=20261228223908"></script>
+<script src="js/weather.js?v=20261228223908"></script>
+<script src="js/bark.js?v=20261228223908"></script>
+<script src="js/titlescene.js?v=20261228223908"></script>
+<script src="js/bigbuild.js?v=20261228223908"></script>
+<script src="js/afloat.js?v=20261228223908"></script>
+<script src="js/artshots.js?v=20261228223908"></script>
+<script src="js/online.js?v=20261228223908"></script>
+<script src="js/passon.js?v=20261228223908"></script>
+<script src="js/neighbors.js?v=20261228223908"></script>
+<script src="js/shared.js?v=20261228223908"></script>
+<script src="js/match.js?v=20261228223908"></script>
+<script src="js/honeytitle.js?v=20261228223908"></script>
+<script src="js/menuicons.js?v=20261228223908"></script>
+<script src="js/main.js?v=20261228223908"></script>
 </body>
 </html>

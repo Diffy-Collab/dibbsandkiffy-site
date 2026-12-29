@@ -123,7 +123,7 @@ function waterTex() { if (WTEX) return WTEX; const N = 192, C = 7, mk = f => { c
 function waterPat(p, tiles, dx, dy) { const s = cam.z * tiles / WTEX.N; p.setTransform(new DOMMatrix([s, 0, 0, s, wsx(0) + dx * cam.z, wsy(0) + dy * cam.z])); return p; }
 function drawWater(tx0, tx1, ty0, ty1) {
   const z = cam.z, t = S.t;
-  ctx.beginPath();
+  const WP = new Path2D();
   const tops = [], deepW = [];
   for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
     const tt = tAt(x, y);
@@ -135,7 +135,7 @@ function drawWater(tx0, tx1, ty0, ty1) {
     if (roof) top = y - 0.5; // full to the ceiling: no surface to see
     else if (ma > 0.02) { top = y; if (m > 0.6) deepW.push([x, y]); }                       // water above: full column
     else { top = y + 1 - Math.min(1, m) + Math.sin(t * 2 + x * 0.9) * 0.025; tops.push([x, top, m, y, 0, 0, xl, xr, yb]); continue; }
-    ctx.rect(wsx(x - xl) - 0.5, wsy(top), z * (1 + xl + xr) + 1, wsy(y + 1 + yb) - wsy(top) + 0.5);
+    WP.rect(wsx(x - xl) - 0.5, wsy(top), z * (1 + xl + xr) + 1, wsy(y + 1 + yb) - wsy(top) + 0.5);
   }
   // the surface: each top tile becomes a slanted quad whose edges meet its neighbors halfway, so a shallow edge
   // over a slope reads as one smooth sheet instead of a staircase of different-height blocks
@@ -144,9 +144,10 @@ function drawWater(tx0, tx1, ty0, ty1) {
     if (best === null && tAt(x, y) !== T.AIR && SOLID[tAt(x, y)]) return null; return best; };
   for (const s of tops) { const [x, top, , y, , , xl, xr, yb] = s, l = nb(x - 1, y, top), r = nb(x + 1, y, top);
     s[4] = l === null ? top : (top + l) / 2; s[5] = r === null ? top : (top + r) / 2;
-    const X0 = wsx(x - xl) - 0.5, X1 = wsx(x + 1 + xr) + 0.5, YB = wsy(y + 1 + yb) + 0.5; ctx.moveTo(X0, wsy(s[4])); if (xl) ctx.lineTo(wsx(x), wsy(s[4])); if (xr) ctx.lineTo(wsx(x + 1), wsy(s[5])); ctx.lineTo(X1, wsy(s[5])); ctx.lineTo(X1, YB); ctx.lineTo(X0, YB); ctx.closePath(); }
-  ctx.fillStyle = 'rgba(46,142,218,.74)'; ctx.fill();
-  if (z >= 4 && (tops.length || deepW.length)) { const X = waterTex(); ctx.fillStyle = waterPat(X.fog, 26, Math.sin(t * 0.05) * 3, Math.cos(t * 0.04) * 1.5); ctx.fill(); if (z >= 7) { ctx.fillStyle = waterPat(X.net, 11, t * 0.22 % 11, Math.sin(t * 0.21) * 0.6); ctx.fill(); ctx.fillStyle = waterPat(X.net, 17, -t * 0.16 % 17, Math.cos(t * 0.17) * 0.8); ctx.fill(); } }
+    const X0 = wsx(x - xl) - 0.5, X1 = wsx(x + 1 + xr) + 0.5, YB = wsy(y + 1 + yb) + 0.5; WP.moveTo(X0, wsy(s[4])); if (xl) WP.lineTo(wsx(x), wsy(s[4])); if (xr) WP.lineTo(wsx(x + 1), wsy(s[5])); WP.lineTo(X1, wsy(s[5])); WP.lineTo(X1, YB); WP.lineTo(X0, YB); WP.closePath(); }
+  ctx.fillStyle = 'rgba(46,142,218,.74)'; ctx.fill(WP);
+  if (z >= 4 && typeof pondBack === 'function') pondBack(tops, tx0, tx1, WP); // underwater.js
+  if (z >= 4 && (tops.length || deepW.length)) { const X = waterTex(); ctx.fillStyle = waterPat(X.fog, 26, Math.sin(t * 0.05) * 3, Math.cos(t * 0.04) * 1.5); ctx.fill(WP); if (z >= 7) { ctx.fillStyle = waterPat(X.net, 11, t * 0.22 % 11, Math.sin(t * 0.21) * 0.6); ctx.fill(WP); ctx.fillStyle = waterPat(X.net, 17, -t * 0.16 % 17, Math.cos(t * 0.17) * 0.8); ctx.fill(WP); } }
   // bright surface line and a soft shine below it, following the same slants
   ctx.strokeStyle = 'rgba(190,235,255,.85)'; ctx.lineWidth = Math.max(1.5, z * 0.07); ctx.lineCap = 'round'; ctx.beginPath();
   for (const [x, , , , hl, hr, xl, xr] of tops) { ctx.moveTo(wsx(x - xl) - 0.3, wsy(hl) + ctx.lineWidth / 2); if (xl) ctx.lineTo(wsx(x), wsy(hl) + ctx.lineWidth / 2); if (xr) ctx.lineTo(wsx(x + 1), wsy(hr) + ctx.lineWidth / 2); ctx.lineTo(wsx(x + 1 + xr) + 0.3, wsy(hr) + ctx.lineWidth / 2); }

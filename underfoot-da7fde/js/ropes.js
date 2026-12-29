@@ -33,7 +33,7 @@ X50.ticks.push(() => { if (!S.home || S.demo) return; const X = x50(); if (!S.ro
   const main = new Set(); // spots already known to be connected, so rooms next to each other are only checked once
   for (const g of ropeGroups()) { const isl = ropeIsland(g, main); if (!isl) continue; const t = ropeRoute(isl); if (!t || t.length < 2) continue; (X.ropes ||= []).push({ id: S.t, t, p: 0, air: ropeHold(t[t.length - 1]) ? 0 : 1 });
     toast('Your ants can\'t walk to that spot, so a worker is stringing a silk line across the gap.', 'fact', 'silkline', { x: KX(t[0]), y: KY(t[0]) }); unlock('silkline'); return; } });
-(() => { const w = window.walk; window.walk = function (x, y, raft) { if (S && S.ropeK && S.ropeK.size && !bfsCreature && S.ropeK.has(K(x, y)) && passT(tAt(x, y), raft)) return true; return w.apply(this, arguments); }; })();
+(() => { const w = window.walk; window.walk = function (x, y, raft) { return w(x, y, raft) || !!(S && S.ropeK && S.ropeK.size && !bfsCreature && S.ropeK.has(K(x, y)) && passT(tAt(x, y), raft)); }; })();
 (() => { const br = window.brain; window.brain = function (a) { if (a.ropeJob === undefined || a.ropeJob === null) return br.apply(this, arguments); const X = x50(), r = (X.ropes || []).find(o => o.id === a.ropeJob);
   if (!r || r.p >= 1 || a.carry || a.hunger < 25) { a.ropeJob = null; if (r) r.until = 0; return br.apply(this, arguments); }
   const ex = KX(r.t[0]), ey = KY(r.t[0]); if (a.x === ex && a.y === ey) { r.until = S.t + 20; r.p = Math.min(1, r.p + 0.5 / Math.max(2, r.t.length * 0.45)); a.goal = 'Stringing a silk line'; a.act = { t: 0.5 }; if (r.p >= 1) { ropeSync(); a.ropeJob = null; S.digOK = null; for (const o of S.ants) if (!o.path) o.think = 0; } return; }

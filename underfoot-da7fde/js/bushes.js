@@ -191,13 +191,15 @@ function bushLeafy(g, b, X, Y, P, pal, thin, sea, sick, sK, r) {
       const gr = g.createLinearGradient(0, Y(ly - lr), 0, Y(ly + lr)); gr.addColorStop(0, pal[1]); gr.addColorStop(0.55, pal[0]); gr.addColorStop(1, dark);
       g.fillStyle = gr; lobePath(L, 0.8); g.fill();
       g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(X(lx), Y(ly + lr * 0.62), lr * 0.95 * gk * P, lr * 0.34 * gk * P, 0, 0, TAU); g.fill(); } // shade under each dome
+    // each dome is made of tufts: round clumps lit from above, the lowest ones deepest in shade
+    for (let q = 0; q < lobes.length; q++) { const [lx, ly, lr] = lobes[q], n = 9 + Math.round(lr * 3); for (let i = 0; i < n; i++) { const a = i * 2.4 + q, d = Math.sqrt((i + 0.5) / n) * 0.86, px = lx + Math.cos(a) * d * lr * 1.1 * gk, py = ly + Math.sin(a) * d * lr * 0.92 * gk, tr = lr * (0.3 + R(700 + q * 20 + i) * 0.16) * gk, up = clamp((ly - py) / lr * 0.6 + 0.5, 0, 1); if (py > base) continue; const rg = g.createRadialGradient(X(px - tr * 0.35), Y(py - tr * 0.5), 0, X(px), Y(py), tr * P * 1.05); rg.addColorStop(0, mixHex(toHexCol(pal[1]), toHexCol(lite), up)); rg.addColorStop(0.55, mixHex(toHexCol(pal[0]), toHexCol(pal[1]), up)); rg.addColorStop(1, mixHex(toHexCol(deep), toHexCol(pal[0]), up * 0.7)); g.fillStyle = rg; g.beginPath(); g.ellipse(X(px), Y(py), tr * P * 1.08, tr * P * 0.94, 0, 0, TAU); g.fill(); } }
     // dark hollows with twigs showing through
     g.strokeStyle = shadeCol(pal[0], 0.3); g.lineWidth = Math.max(1, P * 0.05);
     if (gk > 0.7) for (let i = 0; i < 3 + hw; i++) { const L = lobes[Math.floor(R(80 + i) * lobes.length)], hx = L[0] + (R(90 + i) - 0.5) * L[2], hy = L[1] + R(100 + i) * L[2] * 0.4, hr = (0.07 + R(110 + i) * 0.08) * P;
       g.fillStyle = deep; g.beginPath(); g.ellipse(X(hx), Y(hy), hr * 1.3, hr, 0, 0, TAU); g.fill(); g.beginPath(); g.moveTo(X(hx) - hr, Y(hy) + hr * 0.6); g.lineTo(X(hx) + hr * 0.8, Y(hy) - hr * 0.5); g.stroke(); }
   }
   // single leaves, dome by dome; light comes from above, so upper leaves are paler
-  const det = Math.min(1, P / 14), leaf = (x, y, s, a, col) => { const ca = Math.cos(a), sa = Math.sin(a), l = s * P, w = l * lk.w * 0.5, bx = X(x), by = Y(y), tx = bx + ca * l, ty = by + sa * l;
+  const big = P < 26 ? 1.75 : P < 40 ? 1.4 : 1.15, det = Math.min(1, P / 14) / (big * 1.05), leaf = (x, y, s, a, col) => { const ca = Math.cos(a), sa = Math.sin(a), l = s * P, w = l * lk.w * 0.5, bx = X(x), by = Y(y), tx = bx + ca * l, ty = by + sa * l;
     g.fillStyle = col; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + ca * l * 0.5 - sa * w, by + sa * l * 0.5 + ca * w, tx, ty); g.quadraticCurveTo(bx + ca * l * 0.5 + sa * w, by + sa * l * 0.5 - ca * w, bx, by); g.fill();
     if (P >= 20 && l > 5) { g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + ca * l * 0.85, by + sa * l * 0.85); g.stroke(); } };
   let k = 0;
@@ -205,8 +207,8 @@ function bushLeafy(g, b, X, Y, P, pal, thin, sea, sick, sK, r) {
     for (let i = 0; i < n; i++, k++) { if (R(3000 + k) < thin) continue;
       const a = R(4000 + k) * TAU, rd = Math.pow(R(5000 + k), 0.42) * 1.1, px = lx + Math.cos(a) * rd * lr * 1.15, py = ly + Math.sin(a) * rd * lr, hv = (ly - py) / lr; // -1 bottom … 1 top
       if (py > base - 0.05) continue;
-      const tone = hv + (R(6000 + k) - 0.5) * 0.9, col = sick ? pal[tone > 0.2 ? 2 : tone > -0.4 ? 1 : 0] : tone > 0.55 ? lite : tone > 0.05 ? pal[2] : tone > -0.45 ? pal[1] : pal[0];
-      const out = Math.atan2(py - ly, (px - lx) / 1.15), ang = out + (R(7000 + k) - 0.5) * 1.6 - (rd < 0.6 ? Math.PI * 0.5 : 0), s = lk.s * (0.75 + R(8000 + k) * 0.5);
+      const tone = hv + (R(6000 + k) - 0.5) * 0.9, col = sick ? pal[tone > 0.2 ? 2 : tone > -0.4 ? 1 : 0] : tone > 0.62 ? mixHex(toHexCol(lite), '#f6f7b8', 0.3) : tone > 0.2 ? lite : tone > -0.2 ? pal[2] : tone > -0.6 ? pal[1] : deep;
+      const out = Math.atan2(py - ly, (px - lx) / 1.15), ang = out + (R(7000 + k) - 0.5) * 1.6 - (rd < 0.6 ? Math.PI * 0.5 : 0), s = lk.s * big * (0.75 + R(8000 + k) * 0.5);
       leaf(px - Math.cos(ang) * s * 0.4, py - Math.sin(ang) * s * 0.4, s, ang, col); } }
   if (gk > 0) crownVolume(g, lobes.map(L => [X(L[0]), Y(L[1]), L[2] * 1.15 * gk * P, L[2] * gk * P]), lightCode(), 0.7 * gk);
   // snow resting on the top of each dome

@@ -10,7 +10,7 @@ let LIGHT_ON = true; try { LIGHT_ON = localStorage.getItem('uf_light') !== '0'; 
 function lightOn() { return LIGHT_ON; }
 function setLight(v) { LIGHT_ON = !!v; try { localStorage.setItem('uf_light', v ? '1' : '0'); } catch (e) {} }
 function nightDark() {
-  return 0.4 * nightK(); // eases in through dusk and out through dawn
+  return 0.4 * nightK(); // eases in through dusk and out through dawn (fireflies and the older overlay go by this)
 }
 
 function drawLighting(tx0, tx1, ty0, ty1) {
@@ -23,13 +23,13 @@ function drawLighting(tx0, tx1, ty0, ty1) {
   const W = LC.width, L = LBuf, vkey = tx0 + ',' + ty0 + ',' + tw + ',' + th;
   // the light map is rebuilt every third frame, or at once when the view moves
   let fresh = false; if (vkey !== LKey || ++LFrame % 3 === 0) { LKey = vkey; fresh = true; buildLight(tx0, ty0, tw, th, W, L); }
-  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low';
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'low'; ctx.globalCompositeOperation = 'multiply';
   if (z > 24) { // close up, step the tiny light map up through a finer canvas first so it stays a smooth gradient
     const K2 = 4; if (!LC2 || LC2.width < tw * K2 || LC2.height < th * K2) { LC2 = document.createElement('canvas'); LC2.width = (tw + 4) * K2; LC2.height = (th + 4) * K2; LC2g = LC2.getContext('2d'); fresh = true; }
     if (fresh || LC2z !== vkey) { LC2z = vkey; LC2g.clearRect(0, 0, tw * K2, th * K2); LC2g.imageSmoothingEnabled = true; LC2g.imageSmoothingQuality = 'high'; LC2g.drawImage(LC, 0, 0, tw, th, 0, 0, tw * K2, th * K2); }
     ctx.drawImage(LC2, 0, 0, tw * K2, th * K2, wsx(tx0), wsy(ty0), tw * z, th * z);
   } else ctx.drawImage(LC, 0, 0, tw, th, wsx(tx0), wsy(ty0), tw * z, th * z);
-  drawLightExtras(tx0, tx1, ty0, ty1, W);
+  ctx.globalCompositeOperation = 'source-over'; drawLightExtras(tx0, tx1, ty0, ty1, W);
   ctx.restore();
 }
 let LKey = '', LFrame = 0, LNightDone = false, LC2 = null, LC2g = null, LC2z = '';
@@ -50,14 +50,13 @@ function buildLight(tx0, ty0, tw, th, W, L) {
   if (typeof lairLights === 'function') lairLights(stamp, tx0, tx1, ty0, ty1); // lairart.js
   for (const e of S.ents) if (e.kind === 'aphid' || e.kind === 'raphid') { if (e.x >= tx0 && e.x <= tx1 && e.y >= ty0 && e.y <= ty1 && e.y > surf(e.x)) stamp(e.x + 0.5, e.y + 0.5, 1.4, 0.25); }
   // darkness per tile
-  const d = LImg.data, deep = 0.66, nd = nightDark();
+  const d = LImg.data, deep = 0.66, nd = nightK(), dk = duskK() * (1 - nd * 0.5) * (S.rain ? 0.3 : 1), wet = (S._ov || 0) * (S.rain && S.rain.snow ? 0.05 : 0.2);
   const sc = new Float32Array(tw); for (let i = 0; i < tw; i++) sc[i] = surf(tx0 + i);
   for (let j = 0; j < th; j++) { const y = ty0 + j;
     for (let i = 0; i < tw; i++) { const dd = y - sc[i]; const q = j * W + i, p = q * 4;
       // night above ground fades smoothly into the underground dark, so nothing standing at a ledge is half-shaded
-      const un = dd > 0.5 ? sstep(1, 13, dd) * deep + sstep(35, 100, dd) * 0.14 : 0, ni = nd * (1 - sstep(1, 4, dd)), tw2 = un + ni > 0 ? un / (un + ni) : 1;
-      let a = Math.max(un, ni); a *= 1 - L[q] * (0.92 - 0.35 * (1 - tw2));
-      d[p] = 10 - 3 * tw2; d[p + 1] = 15 - 10 * tw2; d[p + 2] = 50 - 34 * tw2; d[p + 3] = a * 255 | 0;
+      const un = dd > 0.5 ? (sstep(1, 13, dd) * deep + sstep(35, 100, dd) * 0.14) * (1 - L[q] * 0.92) : 0, top = 1 - sstep(0, 11, dd), ni = nd * top * (1 - L[q] * 0.5), du = dk * top;
+      for (let c = 0; c < 3; c++) d[p + c] = 255 * (1 - un * SOILC[c]) * (1 - ni * NIGHTC[c]) * (1 - du * DUSKC[c]) * (1 - wet * top * (1.1 - c * 0.16)); d[p + 3] = 255; // this picture is multiplied over the scene
     } }
   LCg.putImageData(LImg, 0, 0, 0, 0, tw, th);
 }

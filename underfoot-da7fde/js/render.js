@@ -47,15 +47,11 @@ function skyVisible() { // is any open sky on screen? (deep underground, the gro
 let backCv = null, backK = '', backN = 0, backBuild = false;
 function drawSky() {
   if (!skyVisible()) { ctx.fillStyle = '#1a120c'; ctx.fillRect(0, 0, CW, CHh); return; }
-  let [top, bot] = skyColors();
-  const gr = ctx.createLinearGradient(0, 0, 0, CHh);
-  gr.addColorStop(0, top); gr.addColorStop(1, bot);
-  ctx.fillStyle = gr; ctx.fillRect(0, 0, CW, CHh);
-  if (S.rain && !S.rain.snow) { ctx.fillStyle = 'rgba(90,100,120,.45)'; ctx.fillRect(0, 0, CW, CHh); }
+  skyFill(); // skylight.js
   const t = tod();
   // sun, moon and stars
   const nightA = clamp((nightK() - 0.35) / 0.65, 0, 1); // stars come out as the sky darkens
-  if (nightA > 0) {
+  if (nightA > 0) { skyMilky(nightA * 0.9);
     for (let i = 0; i < 90; i++) {
       const tw = 0.55 + 0.45 * Math.sin(S.t * (1.5 + hash(i, 3, 5) * 2) + i);
       ctx.globalAlpha = nightA * tw * (0.4 + hash(i, 4, 5) * 0.6);
@@ -65,15 +61,11 @@ function drawSky() {
     ctx.globalAlpha = 1;
   }
   const nkS = nightK();
-  if (t < 0.7 && nkS < 0.98) {
+  if (t < 0.7 && nkS < 0.98 && !S.rain) {
     ctx.save(); ctx.globalAlpha = clamp(1 - nkS * 1.15, 0, 1);
     const sx = CW * (0.1 + 0.8 * t / 0.66), sy = CHh * 0.42 - Math.sin(t / 0.66 * Math.PI) * CHh * 0.34;
-    const gl = ctx.createRadialGradient(sx, sy, 10, sx, sy, 90);
-    gl.addColorStop(0, 'rgba(255,245,190,.75)'); gl.addColorStop(0.35, 'rgba(255,230,150,.25)'); gl.addColorStop(1, 'rgba(255,230,150,0)');
-    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(sx, sy, 90, 0, 7); ctx.fill();
-    const sg = ctx.createRadialGradient(sx - 6, sy - 6, 4, sx, sy, 26);
-    sg.addColorStop(0, '#fffbe6'); sg.addColorStop(1, '#ffd65a');
-    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 26, 0, 7); ctx.fill(); ctx.restore();
+    skyGlow(sx, sy, duskK());
+    drawSun(sx, sy); ctx.restore(); // weather.js
   }
   if (t >= 0.62) { ctx.save(); ctx.globalAlpha = clamp((nkS - 0.3) / 0.6, 0, 1);
     const mt = (t - 0.66) / 0.34, mx = CW * (0.1 + 0.8 * mt), my = CHh * 0.4 - Math.sin(mt * Math.PI) * CHh * 0.3;
@@ -87,36 +79,25 @@ function drawSky() {
   const layers = () => {
     drawMountains(nk, sK);
     drawRainbow();
-    drawHill(0.35, mixHex(mixHex('#9bd3a8', '#c9cf96', aK), '#d6e2e8', sK), '#232a5a', 26, -8, 101, nk, sK, 0);
+    drawHill(0.35, mixHex(mixHex('#9bd3a8', '#c9cf96', aK), '#d6e2e8', sK), '#46609c', 26, -8, 101, nk, sK, 0);
     forestLayer(0.48, nk, se);
-    drawHill(0.6, mixHex(mixHex('#6fbf73', '#a9b86a', aK), '#c4d6dc', sK), '#1d3a3f', 16, -4, 202, nk, sK, 1);
+    drawHill(0.6, mixHex(mixHex('#6fbf73', '#a9b86a', aK), '#c4d6dc', sK), '#3a6a80', 16, -4, 202, nk, sK, 1);
   };
-  drawClouds(nightA);
-  const bk = [cam.x, cam.y, cam.z, CW, CHh, nightStep(), Math.round(aK * 20), Math.round(sK * 20), Math.round(bareK() * 20), se].join('|');
-  if (S.rain || (S.lastRainEnd && S.t - S.lastRainEnd < DAY * 0.2) || backBuild || CW !== cv.clientWidth) { backK = ''; layers(); }
+  drawClouds(nightA); landTick(layers); // lands.js
+  const bk = [LAND, cam.x, cam.y, cam.z, CW, CHh, nightStep(), Math.round(aK * 20), Math.round(sK * 20), Math.round(bareK() * 20), se].join('|');
+  if (landFade || S.rain || (S.lastRainEnd && S.t - S.lastRainEnd < DAY * 0.2) || backBuild || CW !== cv.clientWidth) { backK = ''; layers(); }
   else if (backK !== bk) { backK = bk; backN = 0; layers(); }
-  else if (backN < 4) { backN++; layers(); }
+  else if (backN < 4 || layPend >= layFrame - 1) { if (backN < 4) backN++; layers(); } // until every layer has its new picture
   else { const D = Math.min(DPR, 1.5), w = Math.ceil(CW * D), h = Math.ceil(CHh * D);
     if (backN === 4) { backN = 5; backCv ||= document.createElement('canvas'); if (backCv.width !== w || backCv.height !== h) { backCv.width = w; backCv.height = h; } const g = backCv.getContext('2d'), main = ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(D, 0, 0, D, 0, 0);
       const d0 = DPR; ctx = g; DPR = D; backBuild = true; try { layers(); } finally { ctx = main; DPR = d0; backBuild = false; } }
     ctx.save(); ctx.imageSmoothingQuality = 'low'; ctx.drawImage(backCv, 0, 0, w / D, h / D); ctx.restore(); }
-  drawMist();
+  landOver(); drawMist();
   if (dk > 0.02) { // warm low sunlight washing over the far landscape at sunrise and sunset
     const wg = ctx.createLinearGradient(0, 0, 0, CHh); const a = dk * (1 - nk * 0.6);
     wg.addColorStop(0, `rgba(255,150,90,${(0.05 * a).toFixed(3)})`); wg.addColorStop(0.55, `rgba(255,135,70,${(0.2 * a).toFixed(3)})`); wg.addColorStop(1, `rgba(255,120,60,${(0.1 * a).toFixed(3)})`);
     ctx.fillStyle = wg; ctx.fillRect(0, 0, CW, CHh); }
-  // soft shafts of sunlight through the canopy
-  if (!S.rain && t > 0.04 && t < 0.6) {
-    const a = Math.min(1, (t - 0.04) / 0.08, (0.6 - t) / 0.08) * (1 - sK * 0.5), sx = CW * (0.1 + 0.8 * t / 0.66), sy = CHh * 0.42 - Math.sin(t / 0.66 * Math.PI) * CHh * 0.34;
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 6; i++) {
-      const ang = 1.05 + (i - 2.5) * 0.16 + Math.sin(S.t * 0.05 + i) * 0.02, len = CHh * 1.4, w = 0.035 + hash(i, 1, 840) * 0.04;
-      const g = ctx.createLinearGradient(sx, sy, sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
-      g.addColorStop(0, `rgba(255,245,200,${(0.055 * a).toFixed(3)})`); g.addColorStop(1, 'rgba(255,245,200,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(ang - w) * len, sy + Math.sin(ang - w) * len); ctx.lineTo(sx + Math.cos(ang + w) * len, sy + Math.sin(ang + w) * len); ctx.fill();
-    }
-    ctx.restore();
-  }
+  if (!S.rain && t > 0.04 && t < 0.62) sunBeams(CW * (0.1 + 0.8 * t / 0.66), CHh * 0.42 - Math.sin(t / 0.66 * Math.PI) * CHh * 0.34, Math.min(1, (t - 0.04) / 0.08, (0.62 - t) / 0.08) * (1 - sK * 0.4)); // sunbeams (skylight.js)
 }
 function drawClouds(nightA) { // behind the hills: they are part of the sky
   // clouds
@@ -279,8 +260,8 @@ function draw() {
   const list = [], Q0 = typeof sky === 'function' ? sky() : null;
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cy * CH + CH >= -40 || (Q0 && cy * CH <= Q0.f + 12 && cy * CH + CH >= Q0.f - 2 && cx * CH <= Q0.cx + 24 && cx * CH + CH >= Q0.cx - 24)) list.push([cx, cy, Math.hypot(cx * CH + 16 - cam.x, cy * CH + 16 - cam.y)]);
   list.sort((a, b) => a[2] - b[2]);
-  for (const [cx, cy] of list) {
-    const c = getChunk(cx, cy);
+  if (typeof SOILW !== 'undefined' && SOILW.on) soilFrame(list, P); else for (const [cx, cy] of list) {
+    const c = getChunk(cx, cy); if (c.job && c.job.w) c.job = null;
     if (!c.cv) { if ((firstN = (firstN || 0) + 1) <= 3 || performance.now() - t0 < 12) renderChunk(c, Math.min(P, 6)); } // new chunks: a quick rough picture first, a few per frame
     else if (c.dirty && !c.full && c.dt && c.P === P) { const r = c.dt; renderChunk(c, P, [Math.max(0, r[0] - 1), Math.max(0, r[1] - 1), Math.min(CH - 1, r[2] + 1), Math.min(CH - 1, r[3] + 1)]); }
     else if (c.dirty && c.P === P && P <= 16 && performance.now() - t0 < 9) renderChunk(c, P);
@@ -337,7 +318,7 @@ function drawDecor(tx0, tx1) {
   const z = cam.z; if (z < 6) return;
   const se = season(), snow = winter();
   const cols = mixPal(['#5fc24a', '#3f9e3a', '#72cf55', '#4aa83f', '#8ad66a', '#368c34'], ['#9ab84a', '#7f9e3a', '#b8b25a', '#6f8f36', '#c9a95a', '#8aa548'], autK() * (1 - snowK() * 0.3)), snowA = snowK(), dry = grassDry(); if (dry > 0.02) for (let i = 0; i < cols.length; i++) cols[i] = mixHex(toHexCol(cols[i]), ['#b59a62', '#a2844e', '#c4ab72', '#96794a', '#cdb680', '#8c7146'][i % 6], dry * 0.9);
-  const paths = cols.map(() => new Path2D()), extras = [], near = z >= 26, blades = [];
+  const paths = cols.map(() => new Path2D()), lits = cols.map(() => new Path2D()), under = new Path2D(), extras = [], near = z >= 26, blades = [];
   ctx.lineCap = 'round';
   for (let x = tx0; x <= tx1; x++) {
     const s = landTop(x); if (getT(x, s) !== T.GRASS || getT(x, s - 1) !== T.AIR) continue;
@@ -347,9 +328,11 @@ function drawDecor(tx0, tx1) {
       const h = (0.8 + hk * 3.6) * (1 - 0.5 * dry), lean = (hash(x, k, 82) - 0.5) * (0.9 + dry * 2.2), curl = hash(x, k, 83) < 0.25;
       const cxp = curl ? bx + lean * 0.3 + sway : bx + sway + lean * 0.3, cyp = curl ? s - h * 0.9 : s - h * 0.6, txp = curl ? bx + lean + sway * 2 : bx + sway * 2 + lean * 0.5, typ = curl ? s - h * 0.6 : s - h;
       if (near) blades.push([bx, s, cxp, cyp, txp, typ, Math.floor(hash(x, k + 9, 80) * cols.length), 0.1 + hash(x, k, 85) * 0.07]);
-      else { p.moveTo(wsx(bx), wsy(s)); p.quadraticCurveTo(wsx(cxp), wsy(cyp), wsx(txp), wsy(typ)); } // far: a simple stroke
+      else { const w = Math.max(0.7, z * (0.055 + hash(x, k, 85) * 0.05)), X0 = wsx(bx), Y0 = wsy(s) + z * 0.06, CX = wsx(cxp), CY = wsy(cyp), TX = wsx(txp), TY = wsy(typ), L = lits[Math.floor(hash(x, k + 9, 80) * cols.length)]; // a tapering leaf with a sunny side
+        p.moveTo(X0 - w, Y0); p.quadraticCurveTo(CX - w * 0.8, CY, TX, TY); p.quadraticCurveTo(CX + w * 0.8, CY, X0 + w, Y0); L.moveTo(X0 - w, Y0); L.quadraticCurveTo(CX - w * 0.8, CY, TX, TY); L.quadraticCurveTo(CX - w * 0.05, CY, X0 - w * 0.1, Y0); }
       if (hk > 0.88 && z >= 10) extras.push(['seed', bx + sway * 2 + lean * 0.5, s - h]);
     }
+    if (z >= 9) for (let k = 0; k < 4; k++) { const bx = x + (k + hash(x, k, 86)) / 4, h = (0.35 + hash(x, k, 87) * 0.95) * (1 - 0.4 * dry), le = (hash(x, k, 88) - 0.5) * 0.8 + sway, w = z * 0.075; under.moveTo(wsx(bx) - w, wsy(s) + z * 0.08); under.quadraticCurveTo(wsx(bx + le * 0.2) - w * 0.5, wsy(s - h * 0.6), wsx(bx + le), wsy(s - h)); under.quadraticCurveTo(wsx(bx + le * 0.2) + w * 0.6, wsy(s - h * 0.6), wsx(bx) + w, wsy(s) + z * 0.08); } // short, shaded grass between the blades
     const e = hash(x, 84, W.seed);
     if (z >= 10 && !snow) {
       if (e < 0.05) extras.push(['clover', x + 0.5, s]);
@@ -360,7 +343,8 @@ function drawDecor(tx0, tx1) {
     }
     if (snowA > 0.02 && !snowDeep()) { ctx.fillStyle = `rgba(255,255,255,${(0.9 * snowA).toFixed(2)})`; ctx.fillRect(wsx(x), wsy(s) - z * 0.18, z + 0.5, z * 0.22); }
   }
-  for (let i = 0; i < cols.length; i++) { ctx.strokeStyle = cols[i]; ctx.lineWidth = Math.max(1, z * (0.09 + (i % 3) * 0.025)); ctx.stroke(paths[i]); }
+  ctx.fillStyle = mixHex(toHexCol(cols[5]), '#123a1c', 0.42); ctx.fill(under);
+  if (!near) for (let i = 0; i < cols.length; i++) { ctx.fillStyle = mixHex(toHexCol(cols[i]), '#1c4a1e', 0.2); ctx.fill(paths[i]); ctx.fillStyle = mixHex(toHexCol(cols[i]), '#f2ffb0', 0.24); ctx.fill(lits[i]); }
   // close up, each blade is a real leaf: wide at the base, tapering to a point, with a pale midrib and a darker edge
   for (const [bx, s, cx2, cy2, tx2, ty2, ci, wk] of blades) {
     const w = z * wk, X0 = wsx(bx), Y0 = wsy(s), CX = wsx(cx2), CY = wsy(cy2), TX = wsx(tx2), TY = wsy(ty2);
@@ -951,25 +935,27 @@ const SEL_RING = { spider: [0.78, 0], frog: [1.0, -0.32], caterpillar: [0.5, 0],
 // a creature that died keeps its own body: flipped onto its back with legs folded up (a centipede lies curled),
 // dulled and still, and shrinking as the colony carries it off. The pose is drawn once off screen, trimmed to its
 // outline, and laid with its back on the ground.
-function deadSprite(e, z, f) {
-  const k = e.from, key = Math.round(z * 4) + '|' + Math.round(f * 10);
-  if (e._dc && e._dc.key === key && e._dc.cv && e._dc.cv.getContext) return e._dc; // (a sprite that came back from a save file is not a picture any more)
-  const S2 = Math.ceil(z * Math.max(9, ((CSIZE[k] || [1])[0]) * 4.6)), cvs = document.createElement('canvas'); cvs.width = cvs.height = S2; const g2 = cvs.getContext('2d');
-  const gh = { kind: k, id: e.id, limp: true, def: CDEF[k], hp: 1, maxHp: 1, path: null, found: true, t0: -1e9, ang: Math.cos(e.dang || 0) < 0 ? Math.PI : 0, px: 0, py: 0, x: 0, y: 0 };
+// One picture is shared by all of a kind (in 3 poses): a battlefield of fallen ants used to paint, and read back, one each.
+const DEADS = new Map();
+function deadSprite(e, z) {
+  const k = e.from, pose = e.id % 3, key = k + '|' + Math.round(z / 2) * 2 + '|' + pose + '|' + (Math.cos(e.dang || 0) < 0 ? 1 : 0); const had = DEADS.get(key); if (had) { DEADS.delete(key); DEADS.set(key, had); return had; } if (e._dc) delete e._dc; z = Math.max(4, Math.round(z / 2) * 2);
+  const S2 = Math.ceil(z * Math.max(9, ((CSIZE[k] || [1])[0]) * 4.6)), cvs = document.createElement('canvas'); cvs.width = cvs.height = S2; const g2 = cvs.getContext('2d', { willReadFrequently: true });
+  const gh = { kind: k, id: 9001 + pose * 7, limp: true, def: CDEF[k], hp: 1, maxHp: 1, path: null, found: true, t0: -1e9, ang: Math.cos(e.dang || 0) < 0 ? Math.PI : 0, px: 0, py: 0, x: 0, y: 0 };
   if (k === 'centipede') { gh.tr = []; for (let i = 0; i < 22; i++) { const a = 0.2 + i * 0.24, r = 1.15 - i * 0.03; gh.tr.push([Math.cos(a) * r, -Math.abs(Math.sin(a)) * r * 0.32]); } gh.px = gh.tr[0][0] - 0.5; gh.py = gh.tr[0][1] - 0.5; }
   const keepCtx = ctx, keepT = S.t, keepCam = { x: cam.x, y: cam.y }, keepW = CW, keepH = CHh;
-  try { ctx = g2; S.t = 500 + (e.id % 97); CW = S2; CHh = S2; cam.x = 0.5; cam.y = 0.5; // world (0,0) tile lands mid-canvas
+  try { ctx = g2; S.t = 500 + pose * 31; CW = S2; CHh = S2; cam.x = 0.5; cam.y = 0.5; // world (0,0) tile lands mid-canvas
     ctx.filter = 'grayscale(0.55) brightness(0.68) contrast(0.92)'; drawCreature(gh, S2 / 2, S2 / 2, z); }
   catch (err) {} finally { ctx = keepCtx; S.t = keepT; cam.x = keepCam.x; cam.y = keepCam.y; CW = keepW; CHh = keepH; }
   // trim to what was drawn
   const d = g2.getImageData(0, 0, S2, S2).data; let x0 = S2, y0 = S2, x1 = -1, y1 = -1;
   for (let yy = 0; yy < S2; yy += 2) for (let xx = 0; xx < S2; xx += 2) if (d[(yy * S2 + xx) * 4 + 3] > 20) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
-  e._dc = { key, cv: cvs, x0, y0, x1: x1 + 2, y1: y1 + 2, ok: x1 > 0 };
-  return e._dc;
+  const sp = { z, cv: document.createElement('canvas'), x0: 0, y0: 0, x1: Math.max(1, x1 + 2 - x0), y1: Math.max(1, y1 + 2 - y0), ok: x1 > 0 }; if (sp.ok) { sp.cv.width = sp.x1; sp.cv.height = sp.y1; sp.cv.getContext('2d').drawImage(cvs, -x0, -y0); } // only the part that was drawn is kept
+  if (DEADS.size > 90) DEADS.delete(DEADS.keys().next().value); DEADS.set(key, sp);
+  return sp;
 }
 function drawDeadCreature(e, x, y, z) {
-  const f = 0.55 + 0.45 * clamp(e.amt / (e.max0 || e.amt || 1), 0, 1), sp = deadSprite(e, z, Math.round(f * 10) / 10); if (!sp.ok) return;
-  const w = (sp.x1 - sp.x0) * f, h = (sp.y1 - sp.y0) * f * (e.from === 'frog' ? 0.78 : 1), foot = wsy(e.y + 1), flip = e.from === 'centipede' || e.from === 'worm' || !BUGLIKE(e.from) ? 1 : -1; // bugs die on their backs; frogs, birds and other big animals lie down the right way up
+  const f = 0.55 + 0.45 * clamp(e.amt / (e.max0 || e.amt || 1), 0, 1), sp = deadSprite(e, z); if (!sp.ok) return;
+  const zk = z / sp.z, w = (sp.x1 - sp.x0) * f * zk, h = (sp.y1 - sp.y0) * f * zk * (e.from === 'frog' ? 0.78 : 1), foot = wsy(e.y + 1), flip = e.from === 'centipede' || e.from === 'worm' || !BUGLIKE(e.from) ? 1 : -1; // bugs die on their backs; frogs, birds and other big animals lie down the right way up
   { const hw = w / z * 0.4, gy = Math.round(e.y) + 1, cx = e.x + 0.5, sup = d => SOLID[tAt(Math.floor(cx + d), gy)] || SOLID[tAt(Math.floor(cx + d), gy + 1)]; const L = sup(-hw), Q = sup(hw); if (L !== Q) for (let s = 0.25; s <= hw * 1.6; s += 0.25) { const m = L ? -s : s; if (sup(L ? hw - s : s - hw) || s + 0.25 > hw * 1.6) { x += m * z; break; } } } // never hanging over a drop
   ctx.save(); ctx.translate(x, foot - h / 2); ctx.scale(1, flip);
   ctx.drawImage(sp.cv, sp.x0, sp.y0, sp.x1 - sp.x0, sp.y1 - sp.y0, -w / 2, -h / 2, w, h); ctx.restore();
@@ -1048,16 +1034,7 @@ function drawWeatherAndNight(tx0, tx1) {
       { const wt = waterTopAt(wx); if (wt !== null && wy > wt) continue; } // leaves stop at the water: they float there instead
       ctx.save(); ctx.translate(x, y); ctx.rotate(S.t * 5 + i); ctx.fillStyle = cols[i % 3]; ctx.beginPath(); ctx.ellipse(0, 0, Math.max(2, cam.z * 0.3), Math.max(1, cam.z * 0.14), 0, 0, 7); ctx.fill(); ctx.restore(); }
   }
-  if (S.rain) {
-    ctx.strokeStyle = S.rain.snow ? 'rgba(255,255,255,.9)' : 'rgba(180,210,255,.55)'; ctx.lineWidth = S.rain.snow ? 3 : 1.2; ctx.lineCap = 'round';
-    for (let i = 0; i < 160; i++) {
-      const x = wrapX(hash(i, 1, 9) * (CW + 80) + (S.rain.snow ? Math.sin(S.t + i) * 20 : -S.t * 60)), sp = S.rain.snow ? 40 : 600;
-      const y = wrapY(hash(i, 2, 9) * (CHh + 80) + S.t * sp);
-      const wx = Math.floor((x - CW / 2) / cam.z + cam.x), wy = (y - CHh / 2) / cam.z + cam.y;
-      if (wy > landTop(wx)) continue;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - (S.rain.snow ? 0 : 3), y + (S.rain.snow ? 1 : 12)); ctx.stroke();
-    }
-  }
+  if (S.rain) drawRainNow(tx0, tx1); // weather.js
 }
 function drawSelection() {
   if (S.ping && S.ping.t > 0) { // where a tapped alert happened
@@ -1348,7 +1325,7 @@ function hillTexture() { // soft mottles of light and shade, tiled
   hillTex = ctx.createPattern(c, 'repeat'); return hillTex;
 }
 const hillCache = [{}, {}, {}, {}]; let softTmp = null, blendTmp = null;
-const nightStep = () => Math.round(nightK() * 16) / 16; // background pictures re-blend in 16 steps through dusk and dawn
+const nightStep = () => lightOn() ? 0 : Math.round(nightK() * 16) / 16; // with the light on, night falls on the far view too (light.js), so one picture is enough. // background pictures re-blend in 16 steps through dusk and dawn
 function drawHill(f, col, ncol, amp, base, s, nk, sK, near) {
   const q = nightStep();
   cachedLayer(near, [f, col, cam.z.toFixed(2), q, Math.round(sK * 20), season(), Math.round(bareK() * 4), Math.round(autK() * 4)].join('|'), [() => drawHillRaw(f, col, amp, base, s, false, sK, near), () => drawHillRaw(f, ncol, amp, base, s, true, sK, near), q], cam.z * f * 0.6, cam.z * f);

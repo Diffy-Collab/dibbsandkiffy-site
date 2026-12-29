@@ -86,7 +86,9 @@ function walk(x, y, raft) {
 // (or back) without coming down to the ground first. It has to keep its feet on one thing.
 function wallTouch(x, y) { const b = tAt(x, y + 1); if (SOLID[b] && b !== T.WALL) return false; for (let d = 0; d < 8; d++) if (tAt(x + N8[d][0], y + N8[d][1]) === T.WALL) return true; return false; }
 function plantSide(x, y) { const t = tAt(x, y); if (t === T.LEAF) return true; if (t !== T.AIR) return false; let leaf = false; for (let d = 0; d < 8; d++) { const n = tAt(x + N8[d][0], y + N8[d][1]); if (SOLID[n]) return false; if (n === T.LEAF) leaf = true; } return leaf; }
-function wallPlantHop(x, y, nx, ny) { return (wallTouch(x, y) && plantSide(nx, ny)) || (wallTouch(nx, ny) && plantSide(x, y)); }
+// built walls close enough to the surface to have a plant beside them (looked up every other second)
+let topW = null; function topWalls() { if (topW && topW.W === W && S.t - topW.t < 2 && S.t >= topW.t) return topW.b; const b = []; for (const [k, t] of W.mods) if (t === T.WALL && KY(k) <= surf(KX(k)) + 3) b.push(KX(k)); topW = { W, t: S ? S.t : 0, b: b.length ? [Math.min(...b) - 2, Math.max(...b) + 2] : null }; return topW.b; }
+function wallPlantHop(x, y, nx, ny) { const b = topWalls(); if (!b || x < b[0] || x > b[1] || y > surf(x) + 3) return false; return (wallTouch(x, y) && plantSide(nx, ny)) || (wallTouch(nx, ny) && plantSide(x, y)); }
 // breadth-first path search over a reusable 512x512 window around the start (typed arrays, no allocation)
 const BW = 512, BHALF = 256, bStamp = new Uint32Array(BW * BW), bPar = new Int32Array(BW * BW), bQ = new Int32Array(BW * BW);
 let bGen = 0;
