@@ -119,6 +119,7 @@ function spawnChunk(cx, cy, ch) {
 }
 function registerRival(fx, s, qx, qy) {
   if (S.rival.some(rv => rv.fx === fx)) return;
+  if (typeof enFloor === 'function') qy = enFloor(qx, qy); // she sits on the floor, where soldiers can get at her
   const rv = { fx, s, qx, qy, alive: true };
   S.rival.push(rv);
   mkCreature('rqueen', qx, qy, { roam: 0, nest: fx });

@@ -333,6 +333,7 @@ function drawTrials(force) {
   const WIN = scoutSees() ? 4 : 3; // only the next threat shows, and only once it is close
   for (const f of (X.inc && X.inc.length ? [] : forecast().filter(f => f.days <= (typeof fcWindow === 'function' ? fcWindow(f, WIN) : WIN)).sort((a, b) => a.days - b.days).slice(0, 1))) { if ((X.inc || []).some(i => i.kind === f.kind)) continue;
     rows.push(fcRow(f, lvp, rdp, rows.length === 0)); } // forecast.js: how much it says depends on what the colony has found, built and researched
+  if (typeof enRow === 'function') { const er = enRow(); if (er) rows.push(er); }
   const gi = growthInfo(), gp = gi.cap === Infinity ? 1 : Math.min(1, gi.n / gi.cap);
   const grow = gi.cap === Infinity ? '' : `<div class="grow"><div style="display:flex;justify-content:space-between"><span>Ants and brood</span><b>${gi.n} / ${gi.cap}</b></div><div class="gbar ${gp >= 1 ? 'full' : ''}"><i style="width:${(gp * 100).toFixed(0)}%"></i></div><span style="color:var(--dim)">${gp >= 1 ? 'Full! ' : ''}Build ${esc(gi.need)} to grow past ${gi.cap}.${gi.locked ? ulGrowText(gi.rk) : ''}</span></div>`;
   const pk = X.picks > 0 ? `<button class="btn pk">★ Choose a perk${X.picks > 1 ? ' (' + X.picks + ')' : ''}</button>` : '';
