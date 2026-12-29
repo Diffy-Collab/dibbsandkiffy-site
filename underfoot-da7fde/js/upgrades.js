@@ -260,16 +260,15 @@ const UPG_ICON = {};
 // the pictures are painted in upgart.js
 function upgScreen() {
   S.upg ||= {};
-  const row = u => {
-    const st = S.upg[u.id] || 0, pairOn = u.pair && UPGS.find(o => o.pair === u.pair && o.id !== u.id && upgOn(o.id));
-    const btn = st === 0 ? `<button class="btn" ${S.research >= u.cost ? '' : 'disabled'} onclick="buyUpg('${u.id}')">Unlock · ${u.cost} research</button>`
-      : `<button class="upg-sw ${st === 2 ? 'on' : ''}" role="switch" aria-checked="${st === 2}" onclick="setUpg('${u.id}', ${st !== 2})"><i></i><span>${st === 2 ? 'On' : 'Off'}</span></button>`;
-    return `<div class="upg ${st === 2 ? 'is-on' : ''}" data-u="${u.id}"><img src="${upgIcon(u.id)}" alt=""><div class="ut"><b>${u.name}</b>${u.pair ? `<span class="upair">Choose one: ${UPGS.filter(o => o.pair === u.pair).map(o => o.name).join(' or ')}</span>` : ''}
-      <div class="uperk">✚ ${esc(u.perk)}</div><div class="ucatch">▲ ${esc(u.catch)}</div><div class="ureal">${esc(u.real)}</div>${pairOn && st >= 1 && st !== 2 ? `<div class="unote">Switching this on turns off ${pairOn.name}.</div>` : ''}</div><div class="ub">${btn}</div></div>`;
+  const card = u => {
+    const st = S.upg[u.id] || 0, on = st === 2, [good, bad] = UPG_SHORT[u.id] || [u.perk, u.catch], other = u.pair && UPGS.find(o => o.pair === u.pair && o.id !== u.id);
+    const btn = st === 0 ? `<button class="btn ${S.research >= u.cost ? 'sun' : 'ghost'}" ${S.research >= u.cost ? '' : 'disabled'} onclick="buyUpg('${u.id}')">Unlock · ${u.cost}</button>`
+      : `<button class="upg-sw ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${u.name}" onclick="setUpg('${u.id}', ${!on})"><i></i><span>${on ? 'On' : 'Off'}</span></button>`;
+    return `<div class="pc upg ${on ? 'own' : st ? '' : S.research >= u.cost ? '' : 'dim'}" data-u="${u.id}"><span class="pp">${pic('u:' + u.id)}${other ? `<i class="tg" style="font-style:normal">This or ${other.name}</i>` : ''}</span><span class="pt2"><b>${u.name}</b><span class="ug">${esc(good)}</span><span class="ub2">${esc(bad)}</span><details class="umore"><summary>More</summary><p>${esc(u.perk)}</p><p>${esc(u.catch)}</p><p><i>${esc(u.real)}</i></p></details><span class="pf">${btn}</span></span></div>`;
   };
-  modal(`<div class="card upgcard"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Colony upgrades</div><h2>Upgrades</h2>
-    <p>Each upgrade gives your ants a power and brings a catch. Unlock it with research, then switch it on or off whenever you like. You have <b>${Math.floor(S.research)}</b> research.</p>
-    ${UPGS.map(row).join('')}</div>`);
+  modal(`<div class="card cw upgcard">${cx()}<div class="sub">Colony upgrades</div><h2>Upgrades</h2>
+    <p class="lead">Every power has a catch. Switch them on and off whenever you like. You have <b>${Math.floor(S.research)}</b> research.</p>
+    <div class="pcs upgs">${UPGS.map(card).join('')}</div></div>`);
 }
 function buyUpg(id) {
   S.upg ||= {}; const u = UPG[id]; if (!u || upgOwn(id) || S.research < u.cost) return;

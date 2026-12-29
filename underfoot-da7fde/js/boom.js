@@ -4,7 +4,7 @@
 'use strict';
 const BOOM = { food: 40, r: 3.3, hurt: 4.6, run: 7, fuse: 10, wait: 3, wake: 14 };
 x50fact('boompod', 'Plants', 'Exploding seed pods', 'Some plants throw their seeds with a bang. The sandbox tree of tropical America is nicknamed the dynamite tree: when its dry pods burst, the seeds fly out faster than a car on a highway. Ants don\'t use pods to break rock. That part is made up for this game.');
-TECH.push({ id: 'boom', br: 'Engineering', name: 'Boom pods', cost: 160, needs: ['chewer'], real: false, fact: 'boompod', d: 'Build a pod that blasts a hole in rock. One at a time, 3 days apart. It hurts ants that are too close, and can wake a sleeping den.' });
+TECH.push({ id: 'boom', br: 'Engineering', name: 'Boom pods', cost: 160, needs: ['chewer'], real: false, fact: 'boompod', d: 'Blasts a hole in rock, once every 3 days. Hurts ants that are too close, and can wake a den.' });
 TECHBY.boom = TECH[TECH.length - 1]; TECH_TIER.boom = 7;
 BUILDS.boom = ['Boom pod', 'boom', `Tap a tunnel floor beside rock (${BOOM.food} food). Tap the finished pod to light it.`];
 NEST_TAP.boom = 1; BUILD_TIER.boom = 7; BSPEC.boom = ['d', 4, 35];

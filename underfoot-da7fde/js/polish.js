@@ -24,10 +24,9 @@ setInterval(() => { try { if (!S || S.demo || S.paused || !SFX.ctx) return; cons
 const SQ_STD = SQUADS.map(s => ({ ...s })), SQ_CB = [['#0072b2', '0,114,178'], ['#e69f00', '230,159,0'], ['#f0e442', '240,228,66'], ['#cc79a7', '204,121,167'], ['#56b4e9', '86,180,233'], ['#d55e00', '213,94,0'], ['#009e73', '0,158,115'], ['#ffffff', '255,255,255']];
 function applyAccess() { const cb = ideaOn('cb', false); SQUADS.forEach((s, i) => { s.c = cb ? SQ_CB[i][0] : SQ_STD[i].c; s.rgb = cb ? SQ_CB[i][1] : SQ_STD[i].rgb; }); document.documentElement.classList.toggle('cbmode', !!cb); }
 (() => { const res = window.restore; window.restore = function () { const r = res.apply(this, arguments); applyAccess(); return r; }; })();
-X50.orders.push({ id: 'access', title: 'Accessibility and feel', html: () => { const X = x50(); return `Colorblind-friendly squad colors, a slow mode for younger players (the game runs at 60% speed), and the new sounds and vibration.<br>
+X50.orders.push({ id: 'access', title: 'Accessibility and feel', html: () => { const X = x50(); return `Slow mode runs the game at 60% speed.<span class="seg">
   ${ordBtn('Colorblind colors ' + (X.cb ? 'on' : 'off'), !!X.cb, 'x50().cb=x50().cb?0:1;applyAccess()')}${ordBtn('Slow mode ' + (X.slow ? 'on' : 'off'), !!X.slow, 'x50().slow=x50().slow?0:1')}
-  ${ordBtn('Raid drums ' + (feel('music') ? 'on' : 'off'), feel('music'), "x50().f_music=feel('music')?0:1")}${ordBtn('Night and dig sounds ' + (feel('ambient') ? 'on' : 'off'), feel('ambient'), "x50().f_ambient=feel('ambient')?0:1")}${ordBtn('Vibration ' + (feel('vibe') ? 'on' : 'off'), feel('vibe'), "x50().f_vibe=feel('vibe')?0:1")}
-  <br><small>Big text lives in the game menu's options.</small>`; } });
+  ${ordBtn('Raid drums ' + (feel('music') ? 'on' : 'off'), feel('music'), "x50().f_music=feel('music')?0:1")}${ordBtn('Night and dig sounds ' + (feel('ambient') ? 'on' : 'off'), feel('ambient'), "x50().f_ambient=feel('ambient')?0:1")}${ordBtn('Vibration ' + (feel('vibe') ? 'on' : 'off'), feel('vibe'), "x50().f_vibe=feel('vibe')?0:1")}</span><small class="lkk">Big text is in Options.</small>`; } });
 
 // ---------- 43. Pip, the guide ant (sandbox tutorial) ----------
 HOST.pip = { n: 'Pip', scarf: '#7bd389' };
@@ -41,7 +40,7 @@ const PIP = [
   ['orders', () => workers().length >= 6, 'Big colonies need plans. Check Orders for shifts, room upgrades and the weather radio, and the Journal for your colony\'s story.'],
 ];
 X50.ticks.push(() => { const X = x50(); if (S.mode !== 'sandbox' || !ideaOn('pip', true)) return; X.pip ||= {}; for (const [k, f, line] of PIP) { if (X.pip[k]) continue; if (!f()) break; X.pip[k] = 1; hostSay('pip', line); break; } });
-X50.orders.push({ id: 'pip', title: 'Pip the guide', show: () => S.mode === 'sandbox', html: () => `Pip pops up with tips as your sandbox colony grows.<br>${ordBtn('Pip on', ideaOn('pip', true), "ideaSet('pip', true)")}${ordBtn('Pip off', !ideaOn('pip', true), "ideaSet('pip', false)")}${ordBtn('Replay the tips', false, "x50().pip={};ideaSet('pip', true)")}` });
+X50.orders.push({ id: 'pip', title: 'Pip the guide', show: () => S.mode === 'sandbox', html: () => `Tips as your sandbox colony grows.<span class="seg">${ordBtn('Pip on', ideaOn('pip', true), "ideaSet('pip', true)")}${ordBtn('Pip off', !ideaOn('pip', true), "ideaSet('pip', false)")}${ordBtn('Replay tips', false, "x50().pip={};ideaSet('pip', true)")}</span>` });
 
 // ---------- 44. photo mode ----------
 const PFILT = [['none', 'Natural', ''], ['warm', 'Golden hour', 'saturate(1.25) sepia(.18) brightness(1.05)'], ['story', 'Storybook', 'sepia(.55) saturate(1.2) contrast(1.05)'], ['night', 'Moonlight', 'hue-rotate(195deg) saturate(.7) brightness(.85)'], ['bw', 'Black and white', 'grayscale(1) contrast(1.15)'], ['vivid', 'Vivid', 'saturate(1.6) contrast(1.1)']];
@@ -71,7 +70,7 @@ async function photoSave() { const src = $('cv'), w = src.width, h = src.height,
   let dl = null; try { dl = await window.claude?.use?.('downloads'); } catch (e) { } if (dl) { try { await dl.save({ filename: name, data: await (await fetch(data)).blob() }); toast('Saved ' + name, 'good'); return; } catch (e) { } }
   try { const a = document.createElement('a'); a.href = data; a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved ' + name, 'good'); } catch (e) { toastless('This browser blocked the download.'); } }
 addEventListener('keydown', e => { if ((e.key === 'p' || e.key === 'P') && S && !S.demo && (photoOn || $('modal').classList.contains('hidden')) && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) photoMode(); if (e.key === 'Escape' && photoOn) photoMode(false); });
-X50.orders.push({ id: 'photo', title: 'Photo mode', html: () => `Hide the menus, pick a filter and save a picture of your colony with its name and day on a card. Shortcut: P.<br><button class="btn sun" style="padding:6px 12px;min-height:0;font-size:13px;margin-top:4px" onclick="closeModal();photoMode(true)">Open photo mode</button>` });
+X50.orders.push({ id: 'photo', title: 'Photo mode', html: () => `Save a picture of your colony on a card. Shortcut: P.<span class="seg"><button class="btn sun" onclick="closeModal();photoMode(true)">Open photo mode</button></span>` });
 
 // ---------- the ant walking along the title logo: drawn live so its legs step as it goes ----------
 (() => { const ts = window.titleScreen; let raf = 0;

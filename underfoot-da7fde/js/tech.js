@@ -3,18 +3,18 @@
 // bosses and disasters, and the Jobs screen.
 'use strict';
 const TECH = [
-  { id: 'highway', br: 'Logistics', name: 'Ant highways', cost: 20, needs: [], real: true, fact: 'trunk', d: 'Paint fast trails with the Build tool. Ants on them move almost twice as fast.' },
-  { id: 'lift', br: 'Logistics', name: 'Silk lifts', cost: 45, needs: ['highway'], real: false, fact: 'lifts', d: 'Paint lifts up deep shafts. Ants ride up and down three times faster. A lift on a highway tile uses the lift speed only (no stacking), and costs only the difference.' },
-  { id: 'beetle', br: 'Logistics', name: 'Beetle carts', cost: 70, needs: ['highway'], real: false, fact: 'myrmecophile', d: 'Hire tame beetles in the Jobs screen. They haul big loads of food from far away into your larder.' },
-  { id: 'wheel', br: 'Engineering', name: 'Water wheel and mill', cost: 30, needs: [], real: false, fact: 'wheel', d: 'Build wheels that spin in water or rain. They pump floods away and grind seeds into sugar.' },
-  { id: 'bricks', br: 'Engineering', name: 'Mud bricks', cost: 40, needs: ['wheel'], real: true, fact: 'pellets', d: 'Walls go up twice as fast, and each wall braces soaked tunnels twice as far around it.' },
-  { id: 'glow', br: 'Nature', name: 'Glow fungus', cost: 35, needs: [], real: false, fact: 'foxfire', d: 'A new room, the Glow garden. Glowing fungus grows food on its own, faster in damp soil.' },
-  { id: 'tapper', br: 'Nature', name: 'Root tappers', cost: 45, needs: [], real: false, fact: 'tapper', d: 'A caste that taps big tree roots for sweet sap and carries it home as sugar. Dig tunnels next to roots for them.' },
-  { id: 'glowant', br: 'Nature', name: 'Glow ants', cost: 60, needs: ['glow'], real: false, fact: 'glowant', d: 'A glowing caste. Ants near it move faster underground, and it lights up hidden places.' },
-  { id: 'weaver', br: 'Castes', name: 'Weaver ants', cost: 40, needs: [], real: true, fact: 'weaver', d: 'A caste that spins silk over damp tunnel ceilings so they don\'t cave in.' },
-  { id: 'chewer', br: 'Castes', name: 'Rock-chewers', cost: 75, needs: ['weaver'], real: false, fact: 'chewer', d: 'A big-jawed caste that slowly chews through rock. Mark rock with the Dig tool.' },
-  { id: 'sat', br: 'Expansion', name: 'Satellite nests', cost: 80, needs: ['highway'], real: true, fact: 'polydomy', d: 'Build extra nests with their own larder, so far foragers have a closer drop-off.' },
-  { id: 'super', br: 'Expansion', name: 'Supercolony', cost: 130, needs: ['sat'], real: true, fact: 'supercolony', d: 'Daughter queens move into your satellite nests and lay eggs there too.' },
+  { id: 'highway', br: 'Logistics', name: 'Ant highways', cost: 20, needs: [], real: true, fact: 'trunk', d: 'Fast trails you paint with Build. Ants move almost twice as fast.' },
+  { id: 'lift', br: 'Logistics', name: 'Silk lifts', cost: 45, needs: ['highway'], real: false, fact: 'lifts', d: 'Lifts for deep shafts. Ants ride three times faster.' },
+  { id: 'beetle', br: 'Logistics', name: 'Beetle carts', cost: 70, needs: ['highway'], real: false, fact: 'myrmecophile', d: 'Tame beetles that haul big loads. Hire them in Jobs.' },
+  { id: 'wheel', br: 'Engineering', name: 'Water wheel and mill', cost: 30, needs: [], real: false, fact: 'wheel', d: 'Spins in water. Pumps out floods and grinds seeds into sugar.' },
+  { id: 'bricks', br: 'Engineering', name: 'Mud bricks', cost: 40, needs: ['wheel'], real: true, fact: 'pellets', d: 'Walls go up twice as fast and brace tunnels twice as far.' },
+  { id: 'glow', br: 'Nature', name: 'Glow fungus', cost: 35, needs: [], real: false, fact: 'foxfire', d: 'Opens the Glow garden, which grows food on its own.' },
+  { id: 'tapper', br: 'Nature', name: 'Root tappers', cost: 45, needs: [], real: false, fact: 'tapper', d: 'Tap tree roots for sugar. Dig tunnels beside the roots.' },
+  { id: 'glowant', br: 'Nature', name: 'Glow ants', cost: 60, needs: ['glow'], real: false, fact: 'glowant', d: 'Light the dark. Ants near them move faster.' },
+  { id: 'weaver', br: 'Castes', name: 'Weaver ants', cost: 40, needs: [], real: true, fact: 'weaver', d: 'Spin silk over damp ceilings so they don\'t cave in.' },
+  { id: 'chewer', br: 'Castes', name: 'Rock-chewers', cost: 75, needs: ['weaver'], real: false, fact: 'chewer', d: 'Chew through rock you mark with Dig.' },
+  { id: 'sat', br: 'Expansion', name: 'Satellite nests', cost: 80, needs: ['highway'], real: true, fact: 'polydomy', d: 'Extra nests with a larder, close to far-off food.' },
+  { id: 'super', br: 'Expansion', name: 'Supercolony', cost: 130, needs: ['sat'], real: true, fact: 'supercolony', d: 'Daughter queens lay eggs in your satellite nests.' },
 ];
 const TECHBY = Object.fromEntries(TECH.map(t => [t.id, t]));
 const CASTES = { tapper: { name: 'Root tapper', tech: 'tapper', job: 'forage' }, weaver: { name: 'Weaver', tech: 'weaver', job: 'haul' }, glow: { name: 'Glow ant', tech: 'glowant', job: 'haul' }, chewer: { name: 'Rock-chewer', tech: 'chewer', job: 'dig' }, major: { name: 'Supermajor', tech: 'upg:major', job: 'forage' } };
@@ -49,19 +49,15 @@ function buyTech(id) {
   discoverScreen();
 }
 function discoverScreen() {
-  const brs = [...new Set(TECH.map(t => t.br))];
+  const rank = t => S.tech[t.id] ? 2 : t.needs.every(n => S.tech[n]) && techTierOK(t.id) ? 0 : 1, left = TECH.filter(t => !S.tech[t.id]).length;
   const card = t => {
-    const own = S.tech[t.id], need = t.needs.filter(n => !S.tech[n]);
-    let foot;
-    if (own) foot = '<span class="tk-own">Discovered</span>';
-    else if (need.length) foot = '<span class="tk-lock">Needs ' + need.map(n => TECHBY[n].name).join(', ') + '</span>';
-    else if (!techTierOK(t.id)) foot = '<span class="tk-lock">Unlocks at ' + TIERS[TECH_TIER[t.id]].n + '</span>';
-    else foot = `<button class="btn ${canBuy(t) ? '' : 'ghost'}" ${canBuy(t) ? '' : 'disabled'} onclick="buyTech('${t.id}')">Discover · ${t.cost}</button>`;
-    return `<div class="tk ${own ? 'own' : ''}"><b>${t.name}</b><span class="tag ${t.real ? 'real' : 'myth'}">${t.real ? 'Real ants' : 'Storybook magic'}</span><p>${t.d}</p>${foot}</div>`;
+    const own = S.tech[t.id], need = t.needs.filter(n => !S.tech[n]), tier = techTierOK(t.id), can = canBuy(t);
+    const foot = own ? '<span class="okk">✓ Discovered</span>' : need.length ? `<span class="lkk">Needs ${need.map(n => TECHBY[n].name).join(', ')}</span>` : !tier ? `<span class="lkk">Unlocks at ${TIERS[TECH_TIER[t.id]].n}</span>` : `<button class="btn ${can ? 'sun' : 'ghost'}" ${can ? '' : 'disabled'} onclick="buyTech('${t.id}')">Discover · ${t.cost}</button>`;
+    return pcd({ p: TECH_PIC[t.id] || 'p:res', t: t.name, d: t.d, f: foot, cls: own ? 'own' : need.length || !tier ? 'dim' : can ? 'now' : '', tag: `<i class="tg ${t.real ? '' : 'm'}" style="font-style:normal">${t.real ? 'Real ants' : 'Storybook'}</i>` });
   };
-  modal(`<div class="card wide"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Discoveries</div><h2>Research: ${Math.floor(S.research)}</h2>
-    <p style="font-size:14px">Your colony earns research as it grows, and from every new Antpedia page and boss it beats. Cards marked <b>Real ants</b> are things real colonies do. <b>Storybook magic</b> is made up for fun.</p>
-    <div class="tree">${brs.map(b => `<div class="br"><h3>${b}</h3>${TECH.filter(t => t.br === b).map(card).join('')}</div>`).join('')}</div></div>`, { dismiss: true });
+  modal(`<div class="card cw">${cx()}${hero('p:res', 'Discoveries', `<span class="big"><img src="${hudIcon('Research')}" alt="">${Math.floor(S.research)} research</span>`, '', 'sm')}
+    <p class="lead">${left ? 'Research comes in as your colony grows, finds Antpedia pages and beats bosses.' : 'You have discovered everything!'}</p>
+    ${['Ready to discover', 'Not yet', 'Discovered'].map((n, i) => { const L = TECH.filter(t => rank(t) === i); return L.length ? `<h3>${n}</h3><div class="pcs">${L.map(card).join('')}</div>` : ''; }).join('')}</div>`, { dismiss: true });
 }
 
 // ---------- spending food ----------
@@ -345,24 +341,19 @@ function jobsScreen() {
   lateInit();
   const ws = workers(), J = S.colony.jobs, tot = J.forage + J.dig + J.nurse + J.haul || 1;
   const now = { forage: 0, dig: 0, nurse: 0, haul: 0 }; for (const a of ws) now[a.job]++;
-  const locked = ws.filter(a => a.lock).length;
-  const rows = Object.keys(JOBNAME).map(k => `<div class="jrow"><div class="jn"><b>${JOBNAME[k]}</b><small>${JOBTIP[k]}</small></div>
-    <div class="jc"><button class="close" aria-label="Fewer ${JOBNAME[k]}" onclick="jobStep('${k}',-5)">−</button><span><b>${Math.round(J[k] / tot * ws.length)}</b> wanted<br><small>${now[k]} now</small></span><button class="close" aria-label="More ${JOBNAME[k]}" onclick="jobStep('${k}',5)">+</button></div></div>`).join('');
+  const locked = ws.filter(a => a.lock).length, JP = { forage: 'n:forage', dig: 'n:dig', nurse: 'p:brood', haul: 'n:haul' };
+  const jobs = Object.keys(JOBNAME).map(k => pcd({ p: JP[k], t: JOBNAME[k], d: JOBTIP[k], f: stepr(`jobStep('${k}',-5)`, Math.round(J[k] / tot * ws.length), now[k] + ' now', `jobStep('${k}',5)`, JOBNAME[k]) })).join('');
   const goals = {}; for (const a of S.ants) if (a.caste !== 'queen') goals[a.goal] = (goals[a.goal] || 0) + 1;
-  const top = Object.entries(goals).sort((p, q) => q[1] - p[1]).slice(0, 6);
-  const nS = S.ants.filter(a => a.caste === 'soldier').length;
-  const castes = Object.entries(CASTES).filter(([, c]) => hasTech(c.tech)).map(([k, c]) => `<div class="jrow"><div class="jn"><b>${c.name}s</b><small>${S.ants.filter(a => a.caste === k).length} in the colony</small></div>
-    <div class="jc"><button class="close" aria-label="Fewer" onclick="casteStep('${k}',-2)">−</button><span><b>${S.colony.caste[k]}%</b><br><small>of adults</small></span><button class="close" aria-label="More" onclick="casteStep('${k}',2)">+</button></div></div>`).join('');
+  const top = Object.entries(goals).sort((p, q) => q[1] - p[1]).slice(0, 6), nOf = k => S.ants.filter(a => a.caste === k).length;
+  const cast = Object.entries(CASTES).filter(([, c]) => hasTech(c.tech)), cs = (k, n, v, dn, up) => pcd({ p: CASTE_PIC[k] || 'n:forage', t: n, f: stepr(dn, v + '%', nOf(k) + ' now', up, n), badge: '' });
   const beetles = S.ents.filter(e => e.kind === 'beetle' && !e.dead).length, maxB = 2 + S.sats.length;
-  modal(`<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Jobs</div><h2>${ws.length} workers</h2>
-    <p style="font-size:14px">Set how many workers you want in each job. Ants with nothing to do in their job help with another. To give one ant a fixed job, tap it and pick a job on its card${locked ? ` (${locked} locked now)` : ''}.</p>
-    ${rows}
-    <h3>Castes</h3>
-    <div class="jrow"><div class="jn"><b>Soldiers</b><small>${nS} now. They fight and guard</small></div><div class="jc"><button class="close" aria-label="Fewer soldiers" onclick="S.colony.soldier=clamp(S.colony.soldier-5,0,50);jobsScreen()">−</button><span><b>${S.colony.soldier}%</b><br><small>of adults</small></span><button class="close" aria-label="More soldiers" onclick="S.colony.soldier=clamp(S.colony.soldier+5,0,50);jobsScreen()">+</button></div></div>
-    ${castes}
-    <p style="font-size:13px">Well-fed larvae grow into a caste until it reaches its share.${lateOn() && !castes ? ' Discover new castes in the Discoveries screen.' : ''}</p>
-    ${hasTech('beetle') ? `<h3>Beetle carts</h3><p style="font-size:14px">${beetles} of ${maxB} hired. Each hauls up to 8 food at a time from far food sources. More satellite nests let you hire more.</p><button class="btn leaf" ${beetles >= maxB ? 'disabled' : ''} onclick="hireBeetle()">Hire a beetle cart · 12 food</button>` : ''}
-    <h3>Right now</h3><div class="stat">${top.map(([g, n]) => `<div><b>${n}</b>${esc(g)}</div>`).join('')}</div>
+  modal(`<div class="card cw">${cx()}<div class="sub">Jobs</div><h2>${ws.length} workers</h2>
+    <p class="lead">Set how many you want in each job. For one ant, tap it and pick its job${locked ? ` (${locked} set by hand)` : ''}.</p>
+    <div class="pcs">${jobs}</div>
+    <h3>Castes</h3><p class="lead">Share of your adults to raise. Well-fed larvae fill the gaps.${lateOn() && !cast.length ? ' Find more castes in Discoveries.' : ''}</p>
+    <div class="pcs">${cs('soldier', 'Soldiers', S.colony.soldier, 'S.colony.soldier=clamp(S.colony.soldier-5,0,50);jobsScreen()', 'S.colony.soldier=clamp(S.colony.soldier+5,0,50);jobsScreen()')}${cast.map(([k, c]) => cs(k, c.name + 's', S.colony.caste[k], `casteStep('${k}',-2)`, `casteStep('${k}',2)`)).join('')}
+    ${hasTech('beetle') ? pcd({ p: 'n:beetle', t: 'Beetle carts', d: `Haul 8 food at a time.${beetles >= maxB ? ' Satellite nests let you hire more.' : ''}`, f: `<button class="btn sun" ${beetles >= maxB ? 'disabled' : ''} onclick="hireBeetle()">Hire · 12 food</button>`, badge: `${beetles} of ${maxB}` }) : ''}</div>
+    <h3>Right now</h3><ul class="chk now">${top.map(([g, n]) => `<li class="n"><b>${n}</b> ${esc(g)}</li>`).join('')}</ul>
   </div>`, { dismiss: true });
 }
 function setAntJob(id, job) {

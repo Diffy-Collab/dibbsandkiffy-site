@@ -17,9 +17,12 @@ const isFighter = a => a.caste === 'soldier' || a.caste === 'major';
 // ---------- the Orders screen: colony-wide choices from every new system ----------
 function ordersScreen() {
   const card = document.querySelector('#modal .ordcard'), st = card ? card.scrollTop : 0;
-  const secs = X50.orders.filter(o => !o.show || o.show()).map(o => `<div class="ordsec"><b>${o.title}</b><div class="ordb">${o.html()}</div></div>`).join('');
-  modal(`<div class="card ordcard" style="max-width:640px"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Colony</div><h2>Orders</h2><p style="font-size:14px">Colony-wide choices. Your ants follow them until you change them.</p>${secs}</div>`, { dismiss: true });
-  const c2 = document.querySelector('#modal .ordcard'); if (c2) c2.scrollTop = st;
+  const OP = { shifts: 'n:shifts', quar: 'n:quar', radio: 'n:radio', wt: 'n:water', squads: 'f:#e0503c', bp: 'n:plan', diet: 'n:diet', herd: 's:aphids', move: 'n:move', quiz: 'n:quiz', class: 'n:school', school: 'n:school', stream: 'n:stream', access: 'n:access', pip: 'n:pip', photo: 'n:photo', hosts: 'q:kiffy' }, EXTRA = ['quiz', 'class', 'school', 'stream', 'access', 'pip', 'photo', 'hosts'];
+  const wrap = (t, id) => { if (id === 'rlv' || id === 'herd') return t; const i = t.search(/<span (class="seg"|style=)/); return i < 0 ? `<div>${t}</div>` : `<div>${t.slice(0, i)}</div>${t.slice(i)}`; };
+  const sec = o => `<div class="ordsec ${o.id === 'rlv' ? 'full' : ''}">${o.id === 'rlv' ? '' : `<span class="pp">${o.id === 'hosts' ? '<span class="hostp"></span>' : pic(OP[o.id] || 't:4')}</span>`}<b>${o.title}</b><div class="ordb">${wrap(o.html(), o.id)}</div></div>`;
+  const L = X50.orders.filter(o => !o.show || o.show()), grp = (t, l) => l.length ? `<h3>${t}</h3><div class="ordg">${l.map(sec).join('')}</div>` : '';
+  modal(`<div class="card ordcard cw ordc">${cx()}<div class="sub">Colony</div><h2>Orders</h2><p class="lead">Your ants follow these until you change them.</p>${grp('Colony', L.filter(o => !EXTRA.includes(o.id) && o.id !== 'rlv'))}${grp('Rooms', L.filter(o => o.id === 'rlv'))}${grp('Extras', L.filter(o => EXTRA.includes(o.id)))}</div>`, { dismiss: true });
+  const c2 = document.querySelector('#modal .ordcard'); if (c2) { c2.scrollTop = st; for (const h of c2.querySelectorAll('.hostp')) for (const w of ['dibbs', 'kiffy']) { const im = penguinImg(w); h.append(im.cloneNode ? im.cloneNode() : Object.assign(new Image(), { src: im })); } }
 }
 const ordBtn = (label, on, act, title) => `<button class="btn ${on ? 'sun' : 'ghost'}" style="padding:6px 12px;min-height:0;font-size:13px;margin:4px 6px 0 0" ${title ? `title="${title}"` : ''} onclick="${act};ordersScreen()">${label}</button>`;
 (() => {
@@ -117,7 +120,7 @@ const onShift = a => { const X = S.x50; if (!X || !X.shifts || a.caste !== 'work
   };
   const ns = window.upgNightSpeed; window.upgNightSpeed = function (a) { const v = ns ? ns.apply(this, arguments) : 1; return S.x50 && S.x50.shifts && a && a.caste === 'worker' && onShift(a) ? Math.max(v, 1.12) : v; };
 })();
-X50.orders.push({ id: 'shifts', title: 'Day and night shifts', html: () => `Split your workers into a day crew and a night crew. Each crew rests between shifts (best in a rest hall) and works a little faster when it is on, so the colony never stops.<br>${ordBtn('One crew', !x50().shifts, "x50().shifts=0")}${ordBtn('Day + night crews', !!x50().shifts, "x50().shifts=1;unlock('shifts')")}` });
+X50.orders.push({ id: 'shifts', title: 'Day and night shifts', html: () => `Two crews take turns, so work never stops. Rested ants work a little faster.<span class="seg">${ordBtn('One crew', !x50().shifts, "x50().shifts=0")}${ordBtn('Day and night', !!x50().shifts, "x50().shifts=1;unlock('shifts')")}</span>` });
 
 // ---------- drawing for short effects ----------
 X50.draws.push(() => {

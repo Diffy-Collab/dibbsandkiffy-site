@@ -95,19 +95,21 @@ function sqPickFill() {
     el.querySelector('[data-bal]').onclick = () => sqBalance(); el.querySelector('[data-det]').onclick = () => sqScreen(); const ad = el.querySelector('[data-add]'); if (ad) ad.onclick = () => sqAdd(); }
 }
 // ---------- the Squads screen ----------
+let sqTab = 0;
 function sqScreen() {
-  sqInit(); const card = document.querySelector('#modal .sqcard'), st = card ? card.scrollTop : 0, n = sqCounts();
+  sqInit(); if (sqTab >= S.squads.length) sqTab = 0; const card = document.querySelector('#modal .sqcard'), st = card ? card.scrollTop : 0, n = sqCounts();
   const body = S.squads.map((q, i) => { const lv = sqLvl(q), lo = 25 * (lv - 1) ** 2, hi = 25 * lv ** 2, L = sqLeader(i), arts = [...new Set(sqMembers(i).flatMap(a => a.arts || []))];
-    return `<div class="sqpanel" style="--sqc:${SQUADS[i].c}"><div class="sqh"><span class="shield"></span><b>${SQUADS[i].n}</b><span class="lv">Level ${lv}</span>${S.squads.length > 1 ? `<button class="btn ghost mini" onclick="sqDisband(${i});sqScreen()">Disband</button>` : ''}</div>
+    return `<div class="sqpanel ${i === sqTab ? 'on' : ''}" style="--sqc:${SQUADS[i].c}">${hero('f:' + SQUADS[i].c, `Level ${lv}`, SQUADS[i].n)}
       <div class="sqbars"><span>Experience</span><i class="bar"><i style="width:${lv >= 10 ? 100 : Math.round(((q.xp - lo) / (hi - lo)) * 100)}%;background:#7bd389"></i></i><span>Morale: ${MORALE(q.morale)}</span><i class="bar"><i style="width:${Math.round(q.morale)}%;background:${q.morale < 30 ? '#ff6b5b' : '#ffb547'}"></i></i></div>
-      <div class="sqstats"><span><b>${n[i]}</b>soldiers</span><span><b>${q.wins}</b>hunts won</span><span><b>${q.kills}</b>kills</span><span><b>${q.losses}</b>lost</span></div>
+      ${tiles([tile('h:Soldiers', n[i], 'soldiers'), tile('g:medal', q.wins, 'hunts won'), tile('g:fight', q.kills, 'enemies beaten'), tile('g:lost', q.losses, 'lost')])}
       <div class="sqline"><span>Leader</span>${L ? `<b>★ ${esc(antName(L))}</b> <small>Lv ${antLvl(L)}</small>` : '<small>No soldiers yet</small>'}</div>
       <div class="sqline"><span>Arts</span>${arts.length ? arts.map(k => `<em title="${ARTS[k].d}">${ARTS[k].n}</em>`).join('') : '<small>None yet. Soldiers awaken arts in battle and teach them while sparring.</small>'}</div>
       ${typeof hasTech !== 'undefined' && hasTech('wargear') ? `<div class="sqline"><span>Gear</span><small>${sqMembers(i).filter(a => a.jar).length} acid jars, ${sqMembers(i).filter(a => a.ration).length} rations, ${sqMembers(i).filter(a => a.armor).length} in armor</small></div>` : ''}
       <div class="sqline"><span>Orders</span>${[['attack', 'Attack', 'Chase enemies near the nest and the flag'], ['defend', 'Defend', 'Hold the flag or the entrance; never wander off'], ['careful', 'Careful', 'Wounded soldiers pull back underground to heal']].map(([k, nm, d]) => `<button class="btn ${q.stance === k ? 'sun' : 'ghost'} mini" title="${d}" onclick="S.squads[${i}].stance='${k}';sqScreen()">${nm}</button>`).join('')}</div></div>`; }).join('');
-  modal(`<div class="card sqcard" style="max-width:680px"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Army</div><h2>Squads</h2>
-    <p style="font-size:14px">Squads level up from battles. Morale rises with wins and falls when soldiers die, and it changes how hard they hit. In quiet times soldiers spar to train and pass on the combat arts they have awakened.</p>
-    <div class="row2" style="margin:6px 0 4px">${S.squads.length < SQ_MAX ? '<button class="btn sun" onclick="sqAdd();sqScreen()">+ New squad</button>' : ''}<button class="btn ghost" onclick="sqBalance();sqScreen()">Even out soldiers</button></div>${body}</div>`, { dismiss: true });
+  modal(`<div class="card sqcard cm" style="width:min(680px,100%);max-width:680px"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Army</div><h2>Squads</h2>
+    <p class="lead">Wins raise morale, and high morale hits harder. Quiet squads spar and teach each other arts.</p>
+    <div class="sqtabs">${S.squads.map((q, i) => `<button class="${i === sqTab ? 'on' : ''}" style="--sqc:${SQUADS[i].c}" onclick="sqTab=${i};sqScreen()">${SQUADS[i].n.replace(/ squad/i, '')} · ${n[i]}</button>`).join('')}</div>${body}
+    <div class="row2">${S.squads.length < SQ_MAX ? '<button class="btn sun" onclick="sqAdd();sqTab=S.squads.length-1;sqScreen()">+ New squad</button>' : ''}<button class="btn ghost" onclick="sqBalance();sqScreen()">Even out soldiers</button>${S.squads.length > 1 ? `<button class="btn ghost" onclick="sqDisband(${sqTab});sqTab=0;sqScreen()">Disband ${SQUADS[sqTab].n}</button>` : ''}</div></div>`, { dismiss: true });
   const c2 = document.querySelector('#modal .sqcard'); if (c2) c2.scrollTop = st;
 }
-X50.orders.push({ id: 'squads', title: 'Squads', show: () => fighters().length > 0, html: () => { sqInit(); return `You have <b>${S.squads.length}</b> squad${S.squads.length === 1 ? '' : 's'} of soldiers. See their levels, morale, leaders and arts, and give each one its orders.<br><button class="btn sun" style="padding:6px 12px;min-height:0;font-size:13px;margin-top:4px" onclick="closeModal();sqScreen()">Open Squads</button>`; } });
+X50.orders.push({ id: 'squads', title: 'Squads', show: () => fighters().length > 0, html: () => { sqInit(); return `<span><b>${S.squads.length}</b> squad${S.squads.length === 1 ? '' : 's'}, ${fighters().length} soldiers.</span><span class="seg"><button class="btn sun" onclick="closeModal();sqScreen()">Open Squads</button></span>`; } });

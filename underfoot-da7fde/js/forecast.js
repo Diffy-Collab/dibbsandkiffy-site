@@ -9,8 +9,8 @@ const FC_FAM = { flood: 'wx', hail: 'wx', heat: 'wx', drought: 'wx', raid: 'foe'
 x50fact('oldradio', 'Colony', 'The old radio', 'Lots of human junk ends up underground: bottle caps, buttons, even old radios. Ants nest in and around it like any other stone. In this game the radio still crackles out the weather.');
 x50fact('wxlore', 'Nature', 'Ants read the weather', 'Ants sense changes in air pressure, humidity and temperature. Many species close their nest doors or carry brood deeper before a heavy rain, hours before it starts.');
 x50fact('foelore', 'Colony', 'Knowing the enemy', 'Ants recognize enemies by smell. A colony that has fought a kind of enemy before reacts faster the next time: guards rush to the doors and alarm scent spreads quickly.');
-TECH.push({ id: 'wxlore', br: 'Foresight', name: 'Reading the sky', cost: 50, needs: [], real: true, fact: 'wxlore', d: 'Weather forecasts give the exact level and timing. Works once you have the old radio and a weather vane.' },
-  { id: 'foelore', br: 'Foresight', name: 'Know your enemy', cost: 60, needs: [], real: true, fact: 'foelore', d: 'Forecasts of enemies you have a trophy for give the exact level and the side they come from.' });
+TECH.push({ id: 'wxlore', br: 'Foresight', name: 'Reading the sky', cost: 50, needs: [], real: true, fact: 'wxlore', d: 'Exact weather forecasts. Needs the old radio and a weather vane.' },
+  { id: 'foelore', br: 'Foresight', name: 'Know your enemy', cost: 60, needs: [], real: true, fact: 'foelore', d: 'Exact level and side for enemies you have a trophy of.' });
 TECHBY.wxlore = TECH[TECH.length - 2]; TECHBY.foelore = TECH[TECH.length - 1];
 { const p = PERKS.find(p => p[0] === 'scout'); if (p) p[2] = 'Every forecast tells you one step more than you\'d otherwise know, and comes a little earlier.'; }
 

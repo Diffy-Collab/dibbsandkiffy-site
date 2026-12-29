@@ -10,7 +10,7 @@ const DYES = [null,
 const DPATS = ['Plain', 'Stripes', 'Checks', 'Dots', 'Diamonds', 'Waves', 'Scallops'], POT = 10, DYE_MAX = 1500, dyePick = { c: 1, p: 0 };
 const DYE_RGB = DYES.map(d => d ? [1, 3, 5].map(i => parseInt(d.c.slice(i, i + 2), 16)) : [190, 220, 235]), dyeRGB = c => DYE_RGB[c];
 ITEM.y = 'petals'; ICOL.y = '#f08ac0';
-TECH.push({ id: 'dyes', br: 'Nature', name: 'Dyes', cost: 90, needs: ['tinker'], real: false, fact: 'dyes', d: 'Cook dyes in the Kitchen and paint your walls in 12 colors and 7 patterns. In Build, open the Dyes tab.' });
+TECH.push({ id: 'dyes', br: 'Nature', name: 'Dyes', cost: 90, needs: ['tinker'], real: false, fact: 'dyes', d: 'Paint your walls in 12 colors and 7 patterns. In Build, open Dyes.' });
 TECHBY.dyes = TECH[TECH.length - 1]; TECH_TIER.dyes = 5;
 x50fact('dyes', 'Nest', 'Colors from nature', 'People made dyes from nature for thousands of years: yellow from flowers, black ink from oak galls, and a strong red from a tiny insect called cochineal. Ants painting their walls is made up for this game.');
 const dyeOK = c => { const D = DYES[c]; return !c || (D && tierOf() >= (D.tier || 0) && (!D.glow || (S.roomCount && S.roomCount.glow > 0))); };

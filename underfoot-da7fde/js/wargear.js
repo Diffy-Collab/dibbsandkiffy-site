@@ -1,6 +1,6 @@
 // wargear.js — made in the Kitchen, used in battle: acid jars soldiers throw, rations that patch up the wounded, and paper walls of chewed wood.
 'use strict';
-TECH.push({ id: 'wargear', br: 'Army', name: 'War gear', cost: 60, needs: ['tinker'], real: false, fact: 'papernest', d: 'Three new Kitchen recipes: acid jars to throw, war rations, and wood paste for paper walls.' });
+TECH.push({ id: 'wargear', br: 'Army', name: 'War gear', cost: 60, needs: ['tinker'], real: false, fact: 'papernest', d: 'Kitchen recipes: acid jars, war rations and paper walls.' });
 TECHBY.wargear = TECH[TECH.length - 1]; TECH_TIER.wargear = 4;
 x50fact('papernest', 'Nest', 'Paper walls', 'Some ants build with paper. They chew wood into a pulp, mix it with sweet honeydew, and shape it into thin, strong walls. It is called carton. Wasps build their nests in a similar way.');
 x50fact('jarwar', 'Enemies', 'Acid as a weapon', 'Wood ants squirt formic acid at their enemies. Jars of it are make-believe, but termites and ants really do fight with chemicals: sprays, glue and even toxic goo.');

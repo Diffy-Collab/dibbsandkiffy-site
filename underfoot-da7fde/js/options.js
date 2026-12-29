@@ -35,7 +35,7 @@ function panelLook() {
   if (!PANEL.img) { PANEL.img = new Image(); PANEL.img.onload = panelLook; PANEL.img.src = PANEL.src; return; } if (!PANEL.img.complete || !PANEL.img.naturalWidth) return;
   const o = UILAY.opt, st = UI_STYLES[o.style] || UI_STYLES.glass, a = clamp(o.op, 30, 100) / 100, key = o.style + a; if (key === PANEL.key) return; PANEL.key = key;
   const w = PANEL.img.naturalWidth, h = PANEL.img.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-  g.globalAlpha = a; g.drawImage(PANEL.img, 0, 0);
+  g.globalAlpha = a * 0.4; g.drawImage(PANEL.img, 0, 0); // faint, so it never fights with the words
   if (o.style && o.style !== 'glass') { g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(${Math.min(255, st[0] * 2.4)},${Math.min(255, st[1] * 2.4)},${Math.min(255, st[2] * 2.4)},.5)`; g.fillRect(0, 0, w, h); }
   const r = document.documentElement.style; r.setProperty('--tex-hud', `url(${c.toDataURL()})`); // only the in-game panels, never menus or cards
   r.setProperty('--hud2', `rgba(${st[0] + 8},${st[1] + 6},${st[2] + 4},${a.toFixed(2)})`);
@@ -123,15 +123,13 @@ window.shopScreen = () => optionsScreen('looks'); // old links to the Looks shop
   // the in-game menu: one Options button instead of the long list of settings
   window.menuScreen = function () {
     modal(`<div class="card pmenu"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Paused</div><h2>Menu</h2>
-    <div class="row2" style="flex-direction:column">
-      <button class="btn sun" onclick="closeModal()">Resume</button>
-      <button class="btn ghost" onclick="optionsScreen()">Options</button>
-      <button class="btn ghost" onclick="closeModal();photoMode(true)">Photo mode</button>
-      <button class="btn ghost" onclick="helpScreen()">How to play</button>
-      ${S.mode !== 'challenge' ? '<button class="btn ghost" onclick="slotScreen(\'save\')">Save game</button>' : '<button class="btn ghost" onclick="playChallenge(S.chal.id)">Restart challenge</button>'}
-      <button class="btn ghost" onclick="slotScreen('load')">Load game</button>
-      <button class="btn ghost" onclick="saveGame();titleScreen()">Main menu</button>
-    </div><p style="font-size:13px;margin-top:12px">The game also autosaves every in-game day.</p></div>`, { dismiss: true });
+    <div class="mens" style="margin-top:8px">
+      <button class="btn sun wide" onclick="closeModal()">Resume</button>
+      ${pcd({ p: 'n:access', t: 'Options', act: 'optionsScreen()' })}${pcd({ p: 'p:room', t: 'How to play', act: 'helpScreen()' })}
+      ${pcd({ p: 't:6', t: 'Map', act: 'bigMap()' })}${pcd({ p: 'n:photo', t: 'Photo mode', act: 'closeModal();photoMode(true)' })}
+      ${S.mode !== 'challenge' ? pcd({ p: 'r:store', t: 'Save game', act: "slotScreen('save')" }) : pcd({ p: 'n:weekly', t: 'Restart challenge', act: 'playChallenge(S.chal.id)' })}${pcd({ p: 'r:granary', t: 'Load game', act: "slotScreen('load')" })}
+      <button class="btn ghost wide" onclick="saveGame();titleScreen()">Main menu</button>
+    </div><p style="font-size:13px;margin-top:12px;text-align:center">Your colony saves itself every in-game day.</p></div>`, { dismiss: true });
   };
   try { const m = $('menuBtn'); if (m) m.onclick = () => menuScreen(); } catch (e) { }
   // the accessibility settings moved to Options

@@ -35,12 +35,10 @@ function trophiesFor(L) { const X = S.x50; if (!X || !X.trophies) return []; let
   const show = (X.tshow || []).filter(k => X.trophies.some(t => t.k === k)); return show.slice(off, off + barracksSlots(L)).map(k => X.trophies.find(t => t.k === k)); }
 // ---------- choosing what hangs on the wall ----------
 function trophyScreen() {
-  const X = x50(), L = trophyList(), cap = trophyCap(); X.tshow ||= [];
-  const rows = L.map(t => { const on = X.tshow.includes(t.k), nm = TROPHY[t.k] ? TROPHY[t.k][1] : t.k;
-    return `<label style="display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.12);cursor:pointer"><input type="checkbox" ${on ? 'checked' : ''} ${!on && X.tshow.length >= cap ? 'disabled' : ''} onchange="trophyToggle('${t.k}',this.checked)"><img src="${trophyIcon(t)}" width="44" height="44" alt=""><span style="flex:1"><b>${esc(nm)}</b><br><small>${t.n} beaten · first on day ${t.day}${t.by ? ' by ' + esc(t.by) : ''}</small></span></label>`; }).join('');
-  modal(`<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Barracks</div><h2>Trophy wall</h2>
-    <p style="font-size:14px">${L.length ? `Your barracks ${cap === 1 ? 'has 1 spot' : 'have ' + cap + ' spots'} on the wall, and ${X.tshow.length} ${X.tshow.length === 1 ? 'is' : 'are'} in use. ${L.length > cap ? 'You have more trophies than spots: tick the ones to hang. ' : ''}A wider barracks, or a second one, gives more spots.` : 'No trophies yet. Each kind of enemy your soldiers beat earns one: a spider\'s fang, a raider\'s jaws, a woodpecker\'s feather and more.'}</p>
-    ${rows}</div>`, { dismiss: true });
+  const X = x50(), L = trophyList(), cap = trophyCap(); X.tshow ||= []; const full = X.tshow.length >= cap;
+  modal(`<div class="card cw">${cx()}${hero('r:barracks', 'Barracks', 'Trophy wall', '', 'sm')}
+    <p class="lead">${L.length ? `<b>${X.tshow.length} of ${cap}</b> spots used. A wider barracks has more.` : 'No trophies yet. Each kind of enemy your soldiers beat earns one.'}</p>
+    <div class="pcs">${L.map(t => { const on = X.tshow.includes(t.k), nm = TROPHY[t.k] ? TROPHY[t.k][1] : t.k; return `<div class="pc ${on ? 'now' : ''}"><span class="pp" style="background:radial-gradient(circle at 50% 40%,#8a4a34,#3a1c12)"><img src="${trophyIcon(t)}" alt="" style="display:block;height:104px;margin:0 auto"><em>×${t.n}</em></span><span class="pt2"><b>${esc(nm)}</b><span>First on day ${t.day}${t.by ? ' by ' + esc(t.by) : ''}</span><span class="pf"><button class="btn ${on ? 'ghost' : 'sun'}" ${!on && full ? 'disabled' : ''} onclick="trophyToggle('${t.k}',${!on})">${on ? 'Take down' : full ? 'Wall is full' : 'Hang it up'}</button></span></span></div>`; }).join('')}</div></div>`, { dismiss: true });
 }
 function trophyToggle(k, on) { const X = x50(); X.tshow ||= []; X.tshow = X.tshow.filter(o => o !== k); if (on && X.tshow.length < trophyCap()) X.tshow.push(k); trophyScreen(); }
 function trophyIcon(t) { const c = document.createElement('canvas'); c.width = c.height = 88; const g0 = ctx; ctx = c.getContext('2d'); try { barracksTrophy(44, 56, 48, 60, t, 0.3); } finally { ctx = g0; } return c.toDataURL(); }

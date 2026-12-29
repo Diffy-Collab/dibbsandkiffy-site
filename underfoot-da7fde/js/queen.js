@@ -43,29 +43,19 @@ function queenProfile(a) {
   const L = queenLayInfo(a), daughters = S.ants.filter(o => !o.dead && o.caste !== 'queen'), brood = S.brood.length;
   const near = daughters.filter(o => Math.abs(o.x - a.x) <= 3 && Math.abs(o.y - a.y) <= 2).length;
   const fed = Math.round(clamp(a.hunger, 0, 100)), hp = Math.round(a.hp), mh = Math.round(a.maxHp);
-  const byCaste = {}; for (const o of daughters) { const n = o.caste === 'worker' ? 'Workers' : o.caste === 'soldier' ? 'Soldiers' : o.caste === 'alate' ? 'Young queens' : CASTES[o.caste] ? CASTES[o.caste].name + 's' : 'Others'; byCaste[n] = (byCaste[n] || 0) + 1; }
+  const by = {}; for (const o of daughters) by[o.caste] = (by[o.caste] || 0) + 1;
+  const NM = k => k === 'worker' ? 'Workers' : k === 'soldier' ? 'Soldiers' : k === 'alate' ? 'Young queens' : CASTES[k] ? CASTES[k].name + 's' : 'Others';
   const oldest = daughters.slice().sort((p, q) => ageDays(q) - ageDays(p))[0], xpT = o => o.xp ? Object.values(o.xp).reduce((n, v) => n + v, 0) : 0, best = daughters.slice().sort((p, q) => xpT(q) - xpT(p))[0];
-  const bar = (v, col) => `<div style="height:7px;border-radius:4px;background:rgba(0,0,0,.35);overflow:hidden;margin:3px 0 8px"><div style="height:100%;width:${clamp(v, 0, 100)}%;background:${col}"></div></div>`;
-  const row = (l, r, dim) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.12)${dim ? ';opacity:.6' : ''}"><span>${l}</span><b>${r}</b></div>`;
-  const traits = (S.cfg.traits || []).map(t => TRAITS[t]).filter(Boolean);
-  const ms = queenMilestones(a), story = (a.log || []).map(l => `<li><b>Day ${l.d}</b> ${esc(l.t)}</li>`).join('');
-  return `<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Queen and mother of the colony</div><h2>👑 ${esc(antName(a))}</h2>
-    <div class="stat"><div><b>${(S.stats.eggs || 0).toLocaleString()}</b>eggs laid</div><div><b>${daughters.length}</b>daughters alive</div><div><b>${L.perDay ? (L.perDay * DAY / BIO).toFixed(1) : '0'}</b>eggs a day</div><div><b>Year ${Math.floor(a.age / 24) + 1}</b>of her reign</div></div>
-    <h3>Laying</h3><p style="font-size:14px;margin:4px 0 6px;color:${L.good ? '#9be38a' : '#ffcf7a'}">${L.status}</p>
-    ${L.parts.map(p => row(p[0], p[1], p[2] === 1 && p[0] !== 'Base pace')).join('')}
-    <div style="font-size:13px;margin-top:6px">Brood in the nest: <b>${brood}</b> of <b>${L.cap}</b> the nurseries can hold</div>${bar(brood / Math.max(1, L.cap) * 100, '#ffb547')}
-    ${S.colony.royals > 0 ? `<p style="font-size:13px">👑 Her next ${S.colony.royals} egg${S.colony.royals === 1 ? ' becomes a young queen' : 's become young queens'}.</p>` : ''}
-    <h3>Her care</h3>
-    <div style="font-size:13px">Fed</div>${bar(fed, fed > 35 ? '#7ccf6a' : '#e8634a')}
-    <div style="font-size:13px">Health ${hp}/${mh}</div>${bar(hp / Math.max(1, mh) * 100, hp > mh * 0.5 ? '#7ccf6a' : '#e8634a')}
-    ${row('Attendants beside her now', near)}${row('Home', L.qroom ? 'Royal chamber' : queenHome() ? 'Royal chamber, still being set up' : 'No royal chamber yet')}
-    <h3>Her family</h3>
-    ${Object.entries(byCaste).sort((p, q) => q[1] - p[1]).map(([n, c]) => row(n, c)).join('')}${row('Brood (eggs, larvae, pupae)', brood)}
-    ${oldest ? row('Oldest daughter', `<a href="javascript:void 0" onclick="profileScreen(${oldest.id})" style="color:inherit">${esc(antName(oldest))}</a>, ${ageDays(oldest).toFixed(0)} days`) : ''}
-    ${best && xpT(best) > 0 ? row('Most skilled daughter', `<a href="javascript:void 0" onclick="profileScreen(${best.id})" style="color:inherit">${esc(antName(best))}</a>${bestSkill(best) ? ', ' + bestSkill(best) : ''}`) : ''}
-    <h3>Passed to every daughter</h3>
-    ${traits.length ? traits.map(([n, d]) => row(n, `<span style="font-weight:400;font-size:13px">${d}</span>`)).join('') : '<p style="font-size:13px">No traits yet. You get trait slots as the colony reaches higher tiers.</p>'}
-    <h3>Her reign</h3><ul class="story">${ms.map(([t, d]) => `<li><b>${t}</b> ${d}</li>`).join('')}${story}</ul>
+  const traits = (S.cfg.traits || []).filter(t => TRAITS[t]), ms = queenMilestones(a), story = (a.log || []).map(l => `<li class="n"><b>Day ${l.d}</b> ${esc(l.t)}</li>`).join('');
+  return `<div class="card cw">${cx()}${hero('p:lay', 'Queen and mother of the colony', esc(antName(a)))}
+    ${tiles([tile('g:egg', (S.stats.eggs || 0).toLocaleString(), 'eggs laid'), tile('h:Workers', daughters.length, 'daughters alive'), tile('p:brood', L.perDay ? (L.perDay * DAY / BIO).toFixed(1) : '0', 'eggs a day'), tile('g:crown', 'Year ' + (Math.floor(a.age / 24) + 1), 'of her reign')])}
+    <div class="pcs two" style="margin-top:12px"><div class="pc"><span class="pt2" style="align-items:stretch;gap:9px"><b style="text-align:center">Her care</b><span>Fed ${fed}%${mbar(fed, fed > 35 ? '#7ccf6a' : '#e8634a')}</span><span>Health ${hp} of ${mh}${mbar(hp / Math.max(1, mh) * 100, hp > mh * 0.5 ? '#7ccf6a' : '#e8634a')}</span><span>${near} ${near === 1 ? 'attendant' : 'attendants'} beside her · ${L.qroom ? 'In her royal chamber' : queenHome() ? 'Royal chamber still being set up' : 'No royal chamber yet'}</span></span></div>
+      <div class="pc"><span class="pt2" style="align-items:stretch;gap:9px"><b style="text-align:center">Laying</b><span style="color:${L.good ? '#b9ec9a' : '#ffcf7a'};font-weight:700">${L.status}</span><span>Brood ${brood} of ${L.cap} the nurseries can hold${mbar(brood / Math.max(1, L.cap) * 100)}</span><span class="seg">${L.parts.map(p => `<i class="kc" style="font-style:normal;${p[2] === 1 && p[0] !== 'Base pace' ? 'opacity:.55' : ''}">${p[0]} ${p[1]}</i>`).join('')}</span><button class="btn sun" style="align-self:center" onclick="closeModal();broodPanel()">See the brood</button></span></div></div>
+    ${S.colony.royals > 0 ? `<p class="lead" style="margin-top:8px">Her next ${S.colony.royals} egg${S.colony.royals === 1 ? ' becomes a young queen' : 's become young queens'}.</p>` : ''}
+    <h3>Her family</h3><div class="pcs sm">${Object.entries(by).sort((p, q) => q[1] - p[1]).map(([k, c]) => pcd({ p: CASTE_PIC[k] || 'n:forage', t: NM(k), badge: c })).join('')}${pcd({ p: 'r:nursery', t: 'Brood', badge: brood })}</div>
+    <div class="rws" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:10px">${oldest ? `<button class="rw go" onclick="profileScreen(${oldest.id})">${pic('n:old')}<div><small>Oldest daughter</small><b>${esc(antName(oldest))}</b><small>${ageDays(oldest).toFixed(0)} days</small></div></button>` : ''}${best && xpT(best) > 0 ? `<button class="rw go" onclick="profileScreen(${best.id})">${pic(antPic(best))}<div><small>Most skilled</small><b>${esc(antName(best))}</b><small>${bestSkill(best) || ''}</small></div></button>` : ''}</div>
+    <h3>Passed to every daughter</h3>${traits.length ? `<div class="pcs">${traits.map(t => pcd({ p: TRAIT_PIC[t], t: TRAITS[t][0], d: TRAITS[t][1] })).join('')}</div>` : '<p class="lead">No traits yet. Higher tiers open slots.</p>'}
+    <h3>Her reign</h3><ul class="chk now">${ms.map(([t, d]) => `<li class="n" title="${d}"><b>${t}</b></li>`).join('')}${story}</ul>
     <div class="row2"><input type="text" maxlength="18" value="${esc(antName(a))}" aria-label="Rename the queen" oninput="renameAnt(${a.id},this.value)"><button class="btn ghost" onclick="closeModal();inspect(S.ants.find(o=>o.id===${a.id}))">Back</button></div>
   </div>`;
 }

@@ -181,7 +181,7 @@ async function slotScreen(mode) {
   };
   const list = await listSlots();
   if (!$('slotList')) return;
-  $('slotNote').textContent = Cloud.ready ? 'Saves are kept on this device and in your account, so they follow you to your other devices.' : 'Saves are kept in this browser on this device. Tap Back up to download a copy, so clearing your browser or switching phones never costs you your colony.';
+  $('slotNote').textContent = Cloud.ready ? 'Kept on this device and in your account.' : 'Kept in this browser on this device. Clearing the browser deletes them, so back up to a file too.';
   renderSlots(list);
 }
 function ago(t) { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; }

@@ -234,14 +234,13 @@ setInterval(() => { try {
 
 function showReport(r) {
   const T = TH[r.kind], G = GRADES[r.g], col = GRADE_COL[r.g];
-  const lines = [['Ants lost', r.lost], ...(r.stolen ? [['Pupae stolen', r.stolen]] : []), ...(T.combat ? [['Enemies beaten', Math.max(0, r.kills)]] : [])];
-  const say = ['Flawless. The colony barely noticed.', 'Well handled.', 'You got through it, with some losses.', 'That one hurt.', 'The colony took a beating.'][r.g];
-  modal(`<div class="card rcard"><div class="sub">Report card</div>
-    <div class="rtop"><div class="seal" style="--gc:${col}"><span>${G}</span></div><div><h2>Level ${r.lv} ${esc(T.n)}: over</h2><p class="say">${say}</p></div></div>
-    <div class="rrows">${lines.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}<div><span>You were</span><b>${READY_W[r.ready]}</b></div></div>
-    <div class="rreward">${r.rw ? `+${r.rw} research` : 'No research this time'}${r.g === 0 ? ' · <b>Top marks! Choose a bonus perk</b>' : ''}</div>
-    ${r.g > 0 && r.tip ? `<p class="rtip"><b>Next time:</b> ${esc(r.tip)}.</p>` : ''}
-    <div class="row2"><button class="btn" onclick="closeModal()">${r.g === 0 ? 'Collect and choose' : 'Collect'}</button></div></div>`, { dismiss: true });
+  const say = ['Flawless. The colony barely noticed.', 'Well handled.', 'You got through it, with some losses.', 'That one hurt.', 'The colony took a beating.'][r.g], nm = T.n[0].toUpperCase() + T.n.slice(1);
+  modal(`<div class="card rcard"><div class="hero">${pic(TH_PIC[r.kind] || 'n:raid')}<div class="ht"><div class="sub">Report card · level ${r.lv}</div><h2>${esc(nm)}</h2></div><div class="seal" style="--gc:${col}"><span>${G}</span></div></div>
+    <p class="lead" style="font-size:16px">${say}</p>
+    ${tiles([tile('g:lost', r.lost, 'ants lost', r.lost ? 'bad' : 'good'), r.stolen ? tile('r:pupae', r.stolen, 'pupae stolen', 'bad') : '', T.combat ? tile('g:fight', Math.max(0, r.kills), 'enemies beaten') : '', tile('p:def', READY_W[r.ready] || READY_W[READY_W.length - 1], 'how ready you were')])}
+    <div class="rpill"><img src="${hudIcon('Research')}" alt="">${r.rw ? `+${r.rw} research` : 'No research this time'}</div>${r.g === 0 ? '<p class="okk" style="font-size:15px;margin:4px 0">Top marks! You get a bonus perk.</p>' : ''}
+    ${r.g > 0 && r.tip ? `<div class="rw" style="margin-top:8px">${pic('n:pip')}<div><b>Next time</b><small style="font-size:14px">${esc(r.tip)}.</small></div></div>` : ''}
+    <div class="row2"><button class="btn sun" onclick="closeModal()">${r.g === 0 ? 'Collect and choose' : 'Collect'}</button></div></div>`, { dismiss: true });
 }
 function showPerks() {
   const X = x50(); const own = X.perks || {}; const pool = PERKS.slice(); const pick = [];

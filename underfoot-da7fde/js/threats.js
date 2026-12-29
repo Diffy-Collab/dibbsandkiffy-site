@@ -63,7 +63,7 @@ X50.ticks.push(() => {
   X.zomb = X.zomb.filter(z => S.t - z.t < DAY * 3 && !(quar && Math.abs(z.x - S.home.x) < 30 && S.t - z.t > DAY * 0.25 && (z.gone = true)));
 });
 (() => { const br = window.brain; window.brain = function (a) { if (a.zomb && S.x50 && S.x50.quar && underground(a.x, a.y) && a.caste !== 'queen') { if (goTo(a, (x, y) => y < surf(x) && Math.abs(x - S.home.x) > 14, null, 6000)) { a.goal = 'Kept out of the nest (sick)'; return; } } if (a.zomb && S.t - a.zomb > DAY * 0.5 && a.y < surf(a.x)) { a.goal = 'Climbing, under the fungus\'s control'; if (goTo(a, (x, y) => y < surf(x) - 2, null, 400)) return; } return br.apply(this, arguments); }; })();
-X50.orders.push({ id: 'quar', title: 'Quarantine', show: () => (x50().zTold || 0) > 0, html: () => `Sick ants are kept out of the nest and fungus-killed bodies are carried far away fast. Spreading drops by about five times.<br>${ordBtn('Off', !x50().quar, 'x50().quar=0')}${ordBtn('Quarantine on', !!x50().quar, 'x50().quar=1')}` });
+X50.orders.push({ id: 'quar', title: 'Quarantine', show: () => (x50().zTold || 0) > 0, html: () => `Keeps sick ants out. The fungus spreads about five times less.<span class="seg">${ordBtn('Off', !x50().quar, 'x50().quar=0')}${ordBtn('On', !!x50().quar, 'x50().quar=1')}</span>` });
 X50.draws.push((tx0, tx1, ty0, ty1) => {
   const z = cam.z; if (z < 5) return;
   for (const zb of (S.x50 && S.x50.zomb) || []) if (z >= 8 && S.t - zb.t < DAY * 2 && nearTile(zb.x, zb.y, tx0 - 3, tx1 + 3, ty0 - 3, ty1 + 3)) drawSporeZone(zb, z);

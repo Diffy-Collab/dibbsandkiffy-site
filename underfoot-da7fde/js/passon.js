@@ -42,14 +42,14 @@ async function poUnpack(z) { // stops a broken or huge file from locking up the 
 function olAsk(next) { const m = olMe(); if (m.ok && m.a != null) return true; poGo = next; if (!m.ok) olGate(); else olNameScreen(); return false; }
 function friendsScreen() {
   const m = olMe(), n = ++poShown, l = poGames();
-  modal(`<div class="card olcard pocard"><button class="close" onclick="titleScreen()" aria-label="Back">×</button><div class="sub">Multiplayer</div><h2>Play with friends</h2>
+  modal(`<div class="card pocard chalc"><button class="close" onclick="titleScreen()" aria-label="Back">×</button><div><div class="sub">Multiplayer</div><h2>Play with friends</h2></div>
     ${m.ok ? `<div id="poList">${l.length ? '<p class="oldim">Loading…</p>' : ''}</div>` : ''}
-    <button class="chal" onclick="olAsk(poNewScreen)&&poNewScreen()"><img src="${gIcon('crown')}" alt=""><div><b>Pass the colony</b><br>2 to 4 friends take turns running one nest.</div></button>
-    <button class="chal" onclick="olAsk(shNewScreen)&&shNewScreen()"><img src="${gIcon('share')}" alt=""><div><b>Shared colony</b><br>2 friends run one nest together, at the same time.</div></button>
-    <button class="chal" onclick="olAsk(nbNewScreen)&&nbNewScreen()"><img src="${gIcon('friends')}" alt=""><div><b>Neighbors</b><br>2 to 4 nests on one map, all at once. Be friends or go to war.</div></button>
-    <button class="chal" onclick="olAsk(mtNewScreen)&&mtNewScreen()"><img src="${gIcon('fight')}" alt=""><div><b>Match</b><br>Race a friend through one year. Same map, same dangers.</div></button>
-    <button class="chal" onclick="olAsk(poJoinScreen)&&poJoinScreen()"><img src="${gIcon('play')}" alt=""><div><b>Join a game</b><br>Type the code your friend gave you.</div></button>
-    <button class="chal" onclick="weeklyScreen('friends')"><img src="${gIcon('medal')}" alt=""><div><b>Weekly challenge</b><br>Same world for everyone. Best score wins.</div></button></div>`, { pause: false });
+    <button class="chal" onclick="olAsk(poNewScreen)&&poNewScreen()">${pic('n:pass')}<div><b>Pass the colony</b><br>2 to 4 friends take turns with one nest.</div></button>
+    <button class="chal" onclick="olAsk(shNewScreen)&&shNewScreen()">${pic('n:share')}<div><b>Shared colony</b><br>2 friends, one nest, at the same time.</div></button>
+    <button class="chal" onclick="olAsk(nbNewScreen)&&nbNewScreen()">${pic('n:near')}<div><b>Neighbors</b><br>2 to 4 nests on one map. Be friends or go to war.</div></button>
+    <button class="chal" onclick="olAsk(mtNewScreen)&&mtNewScreen()">${pic('n:match')}<div><b>Match</b><br>Race a friend through one year on the same map.</div></button>
+    <button class="chal" onclick="olAsk(poJoinScreen)&&poJoinScreen()">${pic('n:join')}<div><b>Join a game</b><br>Type the code your friend gave you.</div></button>
+    <button class="chal" onclick="weeklyScreen('friends')">${pic('n:weekly')}<div><b>Weekly challenge</b><br>Same world for everyone. Best score wins.</div></button></div>`, { pause: false });
   if (m.ok && l.length) poRefresh(n);
 }
 async function poRefresh(n) {
@@ -70,12 +70,12 @@ const PO_OFF = 'Can\'t reach the server right now. Try again soon.';
 
 // ---------- starting and joining ----------
 function poNewScreen() {
-  const opt = (k, v, t, d) => `<button class="opt ${poNew[k] === v ? 'on' : ''}" onclick="poNew.${k}=${typeof v === 'string' ? `'${v}'` : v};poNewScreen()"><b>${t}</b>${d || ''}</button>`;
+  const opt = (k, v, t, d) => `<button class="opt ${poNew[k] === v ? 'on' : ''}" onclick="poNew.${k}=${typeof v === 'string' ? `'${v}'` : v};poNewScreen()">${k === 'from' ? pic(v === 'new' ? 't:2' : 't:4', 'sppic') : ''}<b>${t}</b>${d || ''}</button>`;
   const slots = SLOT_IDS.map(id => [id, readLocal(id)]).filter(x => x[1] && x[1].z);
   if (poNew.from !== 'new' && !slots.some(x => x[0] === poNew.from)) poNew.from = 'new';
-  modal(`<div class="card olcard" style="max-width:640px">${poX}<div class="sub">Play with friends</div><h2>Pass the colony</h2><p>You play first, then pass it on.</p>
-    <h3>Colony</h3><div class="opts">${opt('from', 'new', 'New colony', 'Queen, 8 workers, a starter nest')}${slots.map(([id, r]) => opt('from', id, esc(r.meta.colony || 'Colony'), `A copy of your ${id === 'auto' ? 'autosave' : 'save in ' + SLOT_LABEL[id].toLowerCase()}`)).join('')}</div>
-    <h3>Turn length</h3><div class="opts">${opt('days', 2, '2 days', 'About 8 minutes')}${opt('days', 4, '4 days', 'About 16 minutes')}${opt('days', 8, '8 days', 'About 32 minutes')}${opt('days', 0, 'No limit', 'Pass whenever you like')}</div>
+  modal(`<div class="card olcard" style="max-width:640px">${poX}${hero('n:pass', 'Play with friends', 'Pass the colony')}<p>You play first, then pass it on.</p>
+    <h3>Colony</h3><div class="opts spcards">${opt('from', 'new', 'New colony', 'Queen, 8 workers, a starter nest')}${slots.map(([id, r]) => opt('from', id, esc(r.meta.colony || 'Colony'), `A copy of your ${id === 'auto' ? 'autosave' : 'save in ' + SLOT_LABEL[id].toLowerCase()}`)).join('')}</div>
+    <h3>Turn length</h3><div class="opts spcards">${opt('days', 2, '2 days', 'About 8 minutes')}${opt('days', 4, '4 days', 'About 16 minutes')}${opt('days', 8, '8 days', 'About 32 minutes')}${opt('days', 0, 'No limit', 'Pass whenever you like')}</div>
     <p class="oldim">Your friends will see this nest. Names you typed are swapped for made-up ones in the shared copy.</p>
     <div class="row2"><button class="btn sun" onclick="poCreate(this)">Start</button></div></div>`, { pause: false });
 }
@@ -90,8 +90,8 @@ async function poCreate(btn) {
     poBegin(code, g); enterGame(); await poKeep(); poInvite(code);
   } catch (e) { poOops(PO_OFF); } finally { poBusy = false; }
 }
-function poInvite(code) { modal(`<div class="card olcard"><div class="sub">${poCol(S.pass.g)}</div><h2>Invite your friends</h2><p>They tap Play with friends, then Join a game, and type this code.</p><div class="olcode">${code}</div><p class="oldim">You can find the code again under Play with friends.</p><div class="row2"><button class="btn sun" onclick="closeModal()">Play my turn</button></div></div>`); }
-function poJoinScreen(msg) { modal(`<div class="card olcard">${poX}<div class="sub">Play with friends</div><h2>Join a game</h2><p>Game code</p><div class="olin"><input id="poCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code" style="text-transform:uppercase"><button class="btn leaf" onclick="poJoin()">Join</button></div>${msg ? `<p class="olbad">${msg}</p>` : ''}</div>`, { pause: false }); }
+function poInvite(code) { modal(`<div class="card olcard">${hero('n:join', poCol(S.pass.g), 'Invite your friends')}<p>They tap Play with friends, then Join a game, and type this code.</p><div class="olcode">${code}</div><p class="oldim">You can find the code again under Play with friends.</p><div class="row2"><button class="btn sun" onclick="closeModal()">Play my turn</button></div></div>`); }
+function poJoinScreen(msg) { modal(`<div class="card olcard">${poX}${hero('n:join', 'Play with friends', 'Join a game')}<p>Type the code your friend gave you.</p><div class="olin"><input id="poCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code" style="text-transform:uppercase"><button class="btn leaf" onclick="poJoin()">Join</button></div>${msg ? `<p class="olbad">${msg}</p>` : ''}</div>`, { pause: false }); }
 async function poJoin() {
   const c = (document.getElementById('poCode').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!poCodeOk(c)) return poJoinScreen('Codes are 6 letters and numbers.'); if (poBusy) return; poBusy = true; const jb = document.querySelector('.olin .btn'); document.getElementById('poCode').disabled = true; if (jb) { jb.disabled = true; jb.textContent = 'Joining…'; }
   try {

@@ -77,7 +77,7 @@ let olTab = 'world', olShown = 0;
 function weeklyScreen(tab) {
   poGo = null;
   if (tab) olTab = tab; const c = olWeekly(olWeek()), m = olMe(), my = m.best[c.week], n = ++olShown;
-  modal(`<div class="card olcard">${olBack}<div class="sub">Weekly challenge · ${olLeft()}</div><h2>${c.title}</h2><p>${c.desc}</p><p class="olgoal"><b>Goal:</b> ${c.goal} within ${c.limit} days.${my ? ` <b>Your best:</b> ${my.toLocaleString()}` : ''}</p>
+  modal(`<div class="card olcard">${olBack}${hero(CHAL_PIC[(CHALLENGES.find(x => x.title === c.title) || {}).id] || 'n:weekly', `Weekly challenge · ${olLeft()}`, c.title)}<p>${c.desc}</p><p class="olgoal"><b>Goal:</b> ${c.goal} within ${c.limit} days.${my ? ` <b>Your best:</b> ${my.toLocaleString()}` : ''}</p>
     <div class="row2"><button class="btn sun" onclick="olPlay()">Play</button></div>
     <div class="oltabs"><button class="${olTab === 'world' ? 'on' : ''}" onclick="weeklyScreen('world')">Everyone</button><button class="${olTab === 'friends' ? 'on' : ''}" onclick="weeklyScreen('friends')">Friends</button></div>
     <div id="olList">${m.ok ? '<p class="oldim">Loading…</p>' : ''}</div>
@@ -99,18 +99,18 @@ function olRows(l, which) {
 let olSum = null;
 function olGate(msg) {
   const a = 12 + Math.floor(Math.random() * 7), b = 6 + Math.floor(Math.random() * 4); olSum = a * b;
-  modal(`<div class="card olcard">${olBack}<div class="sub">Online play</div><h2>Ask a grown-up</h2><p>Playing online sends a made-up name picked from a list, a friend code, weekly scores, and any colony you choose to share with friends.</p><p>We don't ask for a real name, email, age or location, and there is no chat. It's all stored by Google, which also sees the device's internet address. You can leave at any time, and that deletes your part.</p>
+  modal(`<div class="card olcard">${olBack}${hero('n:grown', 'Online play', 'Ask a grown-up')}<p>Playing online sends a made-up name picked from a list, a friend code, weekly scores, and any colony you choose to share with friends.</p><p>We don't ask for a real name, email, age or location, and there is no chat. It's all stored by Google, which also sees the device's internet address. You can leave at any time, and that deletes your part.</p>
     <p><b>Grown-ups: what is ${a} × ${b}?</b></p><div class="olin"><input id="olAns" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="Answer"><button class="btn leaf" onclick="olGateOk()">I'm a grown-up, join</button></div>${msg ? `<p class="olbad">${msg}</p>` : ''}</div>`, { pause: false });
 }
 function olGateOk() { const v = parseInt(document.getElementById('olAns').value, 10); if (v !== olSum) return olGate('That isn\'t right. Here is a new one.'); const m = olMe(); m.ok = Date.now(); olSave(m); olNameScreen(); }
 function olNameScreen() {
   const m = olMe(), p = []; while (p.length < 6) { const x = [Math.floor(Math.random() * OL_A.length), Math.floor(Math.random() * OL_B.length)]; if (!p.some(y => y[0] === x[0] || y[1] === x[1])) p.push(x); }
-  modal(`<div class="card olcard">${m.a != null ? '<button class="close" onclick="weeklyScreen()" aria-label="Back">×</button>' : olBack}<div class="sub">Online play</div><h2>Pick a name</h2><div class="olnames">${p.map(x => `<button class="btn ghost" onclick="olPick(${x[0]},${x[1]})">${olName(x[0], x[1])}</button>`).join('')}</div><div class="row2"><button class="btn sun" onclick="olNameScreen()">Show me others</button></div></div>`, { pause: false });
+  modal(`<div class="card olcard">${m.a != null ? '<button class="close" onclick="weeklyScreen()" aria-label="Back">×</button>' : olBack}${hero('n:join', 'Online play', 'Pick a name', '', 'sm')}<div class="olnames">${p.map(x => `<button class="btn ghost" onclick="olPick(${x[0]},${x[1]})">${olName(x[0], x[1])}</button>`).join('')}</div><div class="row2"><button class="btn sun" onclick="olNameScreen()">Show me others</button></div></div>`, { pause: false });
 }
 function olPick(a, b) { const m = olMe(); m.a = a; m.b = b; olSave(m); weeklyScreen(); }
 function olFriendScreen(msg, good) {
   const m = olMe();
-  modal(`<div class="card olcard"><button class="close" onclick="weeklyScreen('friends')" aria-label="Back">×</button><div class="sub">Friends</div><h2>Add a friend</h2><p>Your code</p><div class="olcode" id="olCode">${m.code || '······'}</div>
+  modal(`<div class="card olcard"><button class="close" onclick="weeklyScreen('friends')" aria-label="Back">×</button>${hero('n:share', 'Friends', 'Add a friend', '', 'sm')}<p>Your code</p><div class="olcode" id="olCode">${m.code || '······'}</div>
     <p>Friend's code</p><div class="olin"><input id="olF" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Friend's code"><button class="btn leaf" onclick="olAdd()">Add</button></div>${msg ? `<p class="${good ? 'olgood' : 'olbad'}">${msg}</p>` : ''}
     ${m.fr.length ? `<h3>Your friends</h3>${m.fr.map((f, i) => `<div class="olrow"><span class="oln">${olName(f.a, f.b)}</span><button class="btn ghost mini" onclick="olDrop(${i})">Remove</button></div>`).join('')}` : ''}</div>`, { pause: false });
   if (!m.code) olProfile().then(x => { const e = document.getElementById('olCode'); if (e) e.textContent = x.code; }).catch(() => { const e = document.getElementById('olCode'); if (e) e.textContent = 'Offline'; });
@@ -150,7 +150,7 @@ async function olLeave() {
   const cs = window.challengeScreen; window.challengeScreen = function () {
     const r = cs.apply(this, arguments), card = document.querySelector('#modal .card'); if (!card) return r;
     card.querySelectorAll('button.chal').forEach(b => { if ((b.getAttribute('onclick') || '').includes("'weekly'")) b.remove(); });
-    const c = olWeekly(olWeek()), my = olMe().best[c.week], b = document.createElement('button'); b.className = 'chal olweek'; b.innerHTML = `<img src="${gIcon('medal')}" alt=""><div><small>Weekly challenge · ${olLeft()}</small><b>${c.title}</b><br>Everyone gets the same world. Best score wins.</div><span class="st">${my ? my.toLocaleString() : ''}</span>`; b.onclick = () => weeklyScreen();
+    const c = olWeekly(olWeek()), my = olMe().best[c.week], b = document.createElement('button'); b.className = 'chal olweek'; b.innerHTML = `${pic('n:weekly')}<div><small>Weekly challenge · ${olLeft()}</small><b>${c.title}</b><br>Everyone gets the same world. Best score wins.</div><span class="st">${my ? my.toLocaleString() : ''}</span>`; b.onclick = () => weeklyScreen();
     const f = card.querySelector('button.chal'); card.insertBefore(b, f); return r;
   };
   const st = document.createElement('style'); st.textContent = `.olweek{background:linear-gradient(180deg,rgba(255,190,90,.3),rgba(190,110,30,.24))!important;box-shadow:inset 0 0 0 2px rgba(255,190,90,.6)}.olweek img{width:44px;height:44px;flex:none}.olweek small{display:block;font-size:12px;opacity:.85}

@@ -43,7 +43,7 @@ X50.ticks.push(() => {
   for (const a of S.ants) { if (a.dead || a.y - surf(a.x) < X.wt || R() > 0.03) continue; addWater(a.x, a.y, 0.35);
     if ((X.gwYear ?? -1) !== Math.floor(dayOf(S.t) / 24)) { X.gwYear = Math.floor(dayOf(S.t) / 24); toast('Spring groundwater is seeping into your deepest tunnels (below ' + X.wt + ' tiles). Keep brood and food above that.', 'bad', 'groundwater', a); unlock('groundwater'); } }
 });
-X50.orders.push({ id: 'wt', title: 'Water table', show: () => !!x50().gwYear || (S.stats.maxDepth || 0) > 20, html: () => `Here the soil gets soaked about <b>${x50().wt ?? '?'} tiles</b> down. For the first days of each spring, groundwater seeps into tunnels deeper than that.` });
+X50.orders.push({ id: 'wt', title: 'Water table', show: () => !!x50().gwYear || (S.stats.maxDepth || 0) > 20, html: () => `Soil here is soaked below <b>${x50().wt ?? '?'} deep</b>. In early spring, tunnels under that line take in water.` });
 
 // ---------- 16. people: picnics and sprinklers ----------
 X50.ticks.push(() => {

@@ -6,7 +6,7 @@ ROOMS.kitchen = { name: 'Kitchen', col: '#ff9f5a', cap: 6, holds: 'bj', tip: 'An
 ROOM_TIER.kitchen = 3; RREQ.kitchen = [8, 2]; RQ_IDEAL.kitchen = [10, 24, [6, 99]];
 ROOMS.store.holds += 'bj'; ROOMS.queen.holds += 'bj';
 ITEM.b = 'ant bread'; ITEM.j = 'aged meat'; ITEM.r = 'resin'; ICOL.b = '#d9a45c'; ICOL.j = '#a8402f'; ICOL.r = '#e8902a';
-TECH.push({ id: 'tinker', br: 'Castes', name: 'Tinkerers', cost: 40, needs: [], real: false, fact: 'tinker', d: 'A clever caste that runs the Kitchen. They cook twice as fast as haulers, and get faster with practice.' });
+TECH.push({ id: 'tinker', br: 'Castes', name: 'Tinkerers', cost: 40, needs: [], real: false, fact: 'tinker', d: 'Run the Kitchen. They cook twice as fast as haulers.' });
 TECHBY.tinker = TECH[TECH.length - 1]; TECH_TIER.tinker = 3; CASTES.tinker = { name: 'Tinkerer', tech: 'tinker', job: 'haul' };
 x50fact('antbread', 'Food', 'Ant bread', 'Harvester ants chew seeds into a soft dough that people call ant bread. Chewing mixes in spit, which starts turning the starch into sugar, so it is easier to eat.');
 x50fact('resinmed', 'Nest', 'Ant medicine', 'Wood ants carry bits of tree resin into the nest and add their own acid to it. Together they stop harmful fungus much better than resin does alone. It is medicine, made by ants.');

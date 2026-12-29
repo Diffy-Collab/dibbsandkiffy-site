@@ -65,7 +65,7 @@ function colonyLog(tab) {
   L.slice(0, 300).forEach(e => { const i = S.chron.indexOf(e), day = chronDay(e.t);
     if (day !== lastDay) { rows += `<div class="chday">${day}</div>`; lastDay = day; }
     const f = dayOf(e.t) % 1, part = f < 0.25 ? 'morning' : f < 0.5 ? 'midday' : f < 0.68 ? 'evening' : 'night';
-    rows += `<div class="chrow"><i style="background:${CHRON_COL[e.c] || '#ccc'}"></i><div><b>${esc(e.m)}${e.n > 1 && e.k ? ` <small>×${e.n}</small>` : ''}</b><small>${part}</small></div>${e.at ? `<button class="btn ghost" onclick="chronGo(${i})">Go</button>` : ''}</div>`; });
+    rows += `<div class="chrow" style="box-shadow:inset 4px 0 0 ${CHRON_COL[e.c] || '#ccc'}">${pic(CAT_PIC[e.c] || 'n:pip')}<div><b>${esc(e.m)}${e.n > 1 && e.k ? ` <small>×${e.n}</small>` : ''}</b><small>${part}</small></div>${e.at ? `<button class="btn ghost" onclick="chronGo(${i})">Go</button>` : ''}</div>`; });
   modal(`<div class="card chlog"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Colony</div><h2>Formicary Log</h2>
     <div class="tabs">${CHRON_CATS.map(([k, n]) => `<button class="${chronTab === k ? 'on' : ''}" onclick="colonyLog('${k}')">${n}</button>`).join('')}</div>
     <div class="chlist">${rows || '<p>Nothing yet. Everything that happens in your colony is written down here.</p>'}</div></div>`, { dismiss: true });

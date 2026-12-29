@@ -110,12 +110,12 @@ function antMemorial(a, why) {
 function bestSkill(a) { if (!a.xp) return null; let b = null; for (const k in a.xp) if (!b || a.xp[k] > a.xp[b]) b = k; return b && skillLvl(a.xp[b]) ? SKILLS[b] + ' ' + skillLvl(a.xp[b]) : null; }
 function profileScreen(id) {
   const a = S.ants.find(o => o.id === id); if (!a) return;
-  const bars = Object.entries(SKILLS).map(([k, n]) => { const xp = (a.xp && a.xp[k]) || 0, l = skillLvl(xp); return `<div style="display:flex;justify-content:space-between;max-width:340px;padding:3px 0;border-bottom:1px solid #e6f0da"><span>${n}</span><b style="color:#f9a825;letter-spacing:2px">${'★'.repeat(l)}<span style="color:#c5d3b8">${'☆'.repeat(5 - l)}</span></b></div>`; }).join('');
-  const caste = a.caste === 'queen' ? 'Queen' : a.caste === 'alate' ? 'Young queen' : CASTES[a.caste] ? CASTES[a.caste].name : a.caste === 'soldier' ? 'Soldier' : (a.nanitic ? 'Nanitic worker' : 'Worker');
-  modal(`<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">${caste} #${a.id}</div><h2>${esc(antName(a))}</h2>
-    <div class="stat"><div><b>${ageDays(a).toFixed(1)}</b>days old</div><div><b>${a.loads || 0}</b>loads carried</div><div><b>${a.kills || 0}</b>enemies beaten</div><div><b>${Math.round(a.hp)}/${Math.round(a.maxHp)}</b>health</div></div>
-    <h3>Skills</h3><p style="font-size:13px">Ants get better at what they do often. Each star makes that work 6% faster.</p>${bars}
-    <h3>Life story</h3><ul class="story">${(a.log || []).map(l => `<li><b>Day ${l.d}</b> ${esc(l.t)}</li>`).join('') || '<li>Nothing remarkable yet.</li>'}</ul>
+  const SP = { forage: 'n:forage', dig: 'n:dig', nurse: 'p:brood', haul: 'n:haul', fight: 'n:soldier' };
+  const caste = a.caste === 'queen' ? 'Queen' : a.caste === 'alate' ? 'Young queen' : CASTES[a.caste] ? CASTES[a.caste].name : a.caste === 'soldier' ? 'Soldier' : (a.nanitic ? 'Nanitic worker' : 'Worker'), bad = a.hp < a.maxHp * 0.5;
+  modal(`<div class="card cm">${cx()}${hero(antPic(a), `${caste} #${a.id}`, esc(antName(a)))}
+    ${tiles([tile('n:peace', ageDays(a).toFixed(1), 'days old'), tile('g:food', a.loads || 0, 'loads carried'), tile('g:fight', a.kills || 0, 'enemies beaten'), tile('h:Health', `${Math.round(a.hp)}/${Math.round(a.maxHp)}`, 'health', bad ? 'bad' : '')])}
+    <h3>Skills</h3><div class="rws">${Object.entries(SKILLS).map(([k, n]) => { const l = skillLvl((a.xp && a.xp[k]) || 0); return `<div class="rw" style="${l ? '' : 'opacity:.62'}">${pic(SP[k] || 'n:forage')}<div><b>${n}</b><small>${l ? l * 6 + '% faster' : 'Still learning'}</small></div><b style="color:#ffc94d;letter-spacing:2px;font-size:17px">${'★'.repeat(l)}<span style="opacity:.35">${'★'.repeat(5 - l)}</span></b></div>`; }).join('')}</div>
+    ${(a.log || []).length ? `<h3>Life story</h3><ul class="chk now">${a.log.map(l => `<li class="n"><b>Day ${l.d}</b> ${esc(l.t)}</li>`).join('')}</ul>` : ''}
     <div class="row2"><input type="text" maxlength="18" value="${esc(antName(a))}" aria-label="Rename this ant" oninput="renameAnt(${a.id},this.value)"><button class="btn ghost" onclick="closeModal();inspect(S.ants.find(o=>o.id===${a.id}))">Back</button></div>
   </div>`, { dismiss: true });
 }
@@ -136,10 +136,9 @@ const hasTrait = id => !!(S && S.cfg.traits && S.cfg.traits.includes(id));
 function traitsScreen() {
   S.cfg.traits ||= [];
   const free = traitSlots() - S.cfg.traits.length;
-  modal(`<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">The queen's inheritance</div><h2>Queen traits</h2>
-    <p style="font-size:14px">Traits pass from the queen to all her daughters. You get more slots as your colony reaches higher tiers (now ${traitSlots()} of 4). Traits can't be removed.</p>
-    <div class="opts">${Object.entries(TRAITS).map(([k, [n, d]]) => { const on = S.cfg.traits.includes(k); return `<button class="opt ${on ? 'on' : ''}" ${on || free <= 0 ? 'disabled' : ''} onclick="S.cfg.traits.push('${k}');toast('New queen trait: ${n}','good');traitsScreen()"><b>${n}</b>${d}</button>`; }).join('')}</div>
-    <p style="font-size:13px">${free > 0 ? free + ' slot' + (free > 1 ? 's' : '') + ' free.' : 'All slots used. Reach a higher tier for another.'}</p></div>`, { dismiss: true });
+  modal(`<div class="card cw">${cx()}${hero('p:lay', "The queen's inheritance", 'Queen traits', '', 'sm')}
+    <p class="lead">${free > 0 ? `<b class="okk">${free} slot${free > 1 ? 's' : ''} free.</b> A trait passes to every daughter and can't be taken back.` : traitSlots() < 4 ? 'All slots used. A higher tier opens another.' : 'All 4 slots used.'}</p>
+    <div class="pcs">${Object.entries(TRAITS).map(([k, [n, d]]) => { const on = S.cfg.traits.includes(k); return pcd({ p: TRAIT_PIC[k], t: n, d, f: on ? '<span class="okk">✓ Yours</span>' : free > 0 ? '<span class="lkk">Tap to choose</span>' : '', act: `S.cfg.traits.push('${k}');toast('New queen trait: ${n}','good');traitsScreen()`, off: on || free <= 0, cls: on ? 'now' : free <= 0 ? 'dim' : '' }); }).join('')}</div></div>`, { dismiss: true });
 }
 
 // ---------- banner ----------
@@ -182,16 +181,18 @@ function refreshBannerHud() {
 function bannerScreen() {
   S.cfg.banner ||= defaultBanner(); const b = S.cfg.banner;
   const sw = (key, cols) => cols.map(c => `<button class="sw ${b[key] === c ? 'on' : ''}" aria-label="Color" style="background:${c}" onclick="S.cfg.banner.${key}='${c}';bannerScreen()"></button>`).join('');
-  modal(`<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Customize</div><h2>Colony banner</h2>
-    <canvas id="bannerPrev" width="240" height="200" style="display:block;margin:6px auto;max-width:100%"></canvas>
-    <h3>Shape</h3><div class="row2" style="margin-top:0">${[['flag', 'Flag'], ['pennant', 'Pennant'], ['swallow', 'Swallowtail'], ['shield', 'Shield']].map(([k, n]) => `<button class="btn ${b.shape === k ? '' : 'ghost'}" onclick="S.cfg.banner.shape='${k}';bannerScreen()">${n}</button>`).join('')}</div>
-    <h3>Emblem</h3><div class="row2" style="margin-top:0">${EMBLEMS.map(e => `<button class="btn ${b.em === e ? '' : 'ghost'}" onclick="S.cfg.banner.em='${e}';bannerScreen()">${e[0].toUpperCase() + e.slice(1)}</button>`).join('')}</div>
+  const pk = (key, v, n) => `<button class="${b[key] === v ? 'on' : ''}" onclick="S.cfg.banner.${key}='${v}';bannerScreen()"><canvas width="100" height="76" style="width:50px;height:38px" data-k="${key}" data-v="${v}"></canvas>${n}</button>`;
+  modal(`<div class="card cm">${cx()}<div class="sub">Customize</div><h2>Colony banner</h2>
+    <canvas id="bannerPrev" width="1000" height="360" style="display:block;margin:6px 0 4px;width:100%;border-radius:12px;box-shadow:0 0 0 2px #1c0f06,0 0 0 3.5px #a8763a"></canvas>
+    <h3>Shape</h3><div class="bpk">${[['flag', 'Flag'], ['pennant', 'Pennant'], ['swallow', 'Swallowtail'], ['shield', 'Shield']].map(([k, n]) => pk('shape', k, n)).join('')}</div>
+    <h3>Emblem</h3><div class="bpk">${EMBLEMS.map(e => pk('em', e, e[0].toUpperCase() + e.slice(1))).join('')}</div>
     <h3>Background</h3><div class="row2" style="margin-top:0">${sw('bg', BANNER_COLS)}</div>
     <h3>Emblem color</h3><div class="row2" style="margin-top:0">${sw('fg', BANNER_COLS)}</div>
-    <div class="row2"><button class="btn ${b.stripe ? '' : 'ghost'}" onclick="S.cfg.banner.stripe=!S.cfg.banner.stripe;bannerScreen()">Stripe ${b.stripe ? 'on' : 'off'}</button>${b.gold !== undefined ? `<button class="btn ghost" onclick="S.cfg.banner.gold=!S.cfg.banner.gold;bannerScreen()">Golden ${b.gold ? 'on' : 'off'}</button>` : ''}</div>
-    <p style="font-size:13px">Your banner flies over the ant hill and shows next to the colony name.</p></div>`, { dismiss: true });
-  const c = $('bannerPrev'), g = c.getContext('2d');
-  g.fillStyle = '#5d4037'; g.fillRect(40, 10, 6, 185); drawBanner(g, 46, 14, 150, 110, b);
+    <div class="row2"><button class="btn ${b.stripe ? '' : 'ghost'}" onclick="S.cfg.banner.stripe=!S.cfg.banner.stripe;bannerScreen()">Stripe ${b.stripe ? 'on' : 'off'}</button>${b.gold !== undefined ? `<button class="btn ghost" onclick="S.cfg.banner.gold=!S.cfg.banner.gold;bannerScreen()">Golden ${b.gold ? 'on' : 'off'}</button>` : ''}</div></div>`, { dismiss: true });
+  const c = $('bannerPrev'), g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round';
+  g.save(); g.scale(1000 / 312, 1000 / 312); g.translate(0, -62); SCN.field(g, { s: 71, y: 150 }); UPGA.shade(g, 60, 170, 40); UPGA.ant(g, 60, 150, 74, BRN()); UPGA.shade(g, 252, 170, 40); UPGA.ant(g, 254, 150, 74, BRN(), { flip: 1 }); g.restore();
+  g.fillStyle = '#3a2010'; g.fillRect(376, 22, 16, 330); g.fillStyle = '#a8743f'; g.fillRect(380, 22, 7, 330); drawBanner(g, 392, 34, 260, 190, b);
+  document.querySelectorAll('.bpk canvas').forEach(cv => { const q = cv.getContext('2d'); drawBanner(q, 14, 6, 74, 62, { ...b, [cv.dataset.k]: cv.dataset.v }); });
   refreshBannerHud();
 }
 // the banner on a pole over the home hill
@@ -260,12 +261,10 @@ function looksScreen() {
   S.cfg.look ||= { worker: { p: 'plain', a: ACCENTS[0] }, soldier: { p: 'plain', a: ACCENTS[1] }, queen: { p: 'glossy', a: ACCENTS[0] } };
   const L = S.cfg.look;
   const row = c => `<h3>${{ worker: 'Workers and castes', soldier: 'Soldiers', queen: 'Queen' }[c]}</h3>
-    <div class="row2" style="margin-top:0;align-items:center"><canvas class="lookPrev" data-c="${c}" width="120" height="70"></canvas>
-    <div>${Object.entries(PATTERNS).map(([k, n]) => `<button class="btn ${L[c].p === k ? '' : 'ghost'}" style="padding:5px 9px;font-size:13px;margin:2px" onclick="S.cfg.look.${c}.p='${k}';antSpr.clear();looksScreen()">${n}</button>`).join('')}
-    <div style="margin-top:4px">${ACCENTS.map(a => `<button class="sw ${L[c].a === a ? 'on' : ''}" aria-label="Accent color" style="background:${a};width:24px;height:24px" onclick="S.cfg.look.${c}.a='${a}';antSpr.clear();looksScreen()"></button>`).join('')}</div></div></div>`;
-  modal(`<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Customize</div><h2>Ant looks</h2>
-    <p style="font-size:14px">Patterns and accent colors go on top of your colony color.</p>${row('worker')}${row('soldier')}${row('queen')}</div>`, { dismiss: true });
-  document.querySelectorAll('.lookPrev').forEach(cv => { const g = cv.getContext('2d'); g.clearRect(0, 0, 120, 70); g.translate(62, 38); const c = cv.dataset.c; antBody(g, { caste: c }, c === 'queen' ? 80 : 70, antColor({}), 0.5); });
+    <div class="bpk">${Object.entries(PATTERNS).map(([k, n]) => `<button style="width:92px" class="${L[c].p === k ? 'on' : ''}" onclick="S.cfg.look.${c}.p='${k}';antSpr.clear();looksScreen()"><canvas class="lookPrev" data-c="${c}" data-p="${k}" width="168" height="104" style="width:84px;height:52px"></canvas>${n}</button>`).join('')}</div>
+    <div class="row2" style="margin-top:9px">${ACCENTS.map(a => `<button class="sw ${L[c].a === a ? 'on' : ''}" aria-label="Accent color" style="background:${a}" onclick="S.cfg.look.${c}.a='${a}';antSpr.clear();looksScreen()"></button>`).join('')}</div>`;
+  modal(`<div class="card cm">${cx()}<div class="sub">Customize</div><h2>Ant looks</h2>${row('worker')}${row('soldier')}${row('queen')}</div>`, { dismiss: true });
+  document.querySelectorAll('.lookPrev').forEach(cv => { const g = cv.getContext('2d'), c = cv.dataset.c, keep = L[c].p; g.translate(84, 60); L[c].p = cv.dataset.p; try { antBody(g, { caste: c }, c === 'queen' ? 128 : 118, antColor({}), 0.5); } finally { L[c].p = keep; } });
 }
 
 // ---------- the Records screen ----------
@@ -275,26 +274,24 @@ function recordsScreen(tab) {
   const tabs = [['progress', 'Progress'], ['miles', 'Milestones'], ['graphs', 'Graphs'], ['ants', 'Notable ants'], ['curios', 'Curiosities']].map(([k, n]) => `<button class="${recTab === k ? 'on' : ''}" onclick="recordsScreen('${k}')">${n}</button>`).join('');
   let body = '';
   if (recTab === 'progress') {
-    const t = tierOf();
-    body = `<p style="font-size:14px">Your colony grows through ${TIERS.length} tiers. Each one opens the way to new rooms, buildings, discoveries or decorations. Rooms and buildings come one at a time, at least two days apart.</p>` + TIERS.map((T_, i) => {
-      const done = i <= t, cur = i === t + 1;
-      return `<div class="tk ${done ? 'own' : ''}" style="${cur ? 'border-color:var(--leaf)' : ''}"><b>${i + 1}. ${T_.n}${done ? ' ✓' : ''}</b><p>${T_.d}</p>${T_.perk ? `<p><i>Opens the way to: ${T_.perk}</i></p>` : ''}${cur ? '<ul class="story">' + T_.req.map(([n, f]) => `<li>${f() ? '✅' : '⬜'} ${n}</li>`).join('') + '</ul>' : ''}</div>`;
-    }).join('');
+    const t = tierOf(), nx = TIERS[t + 1];
+    body = (nx ? `<h3>Next: ${nx.n}</h3><ul class="chk">${nx.req.map(([n, f]) => `<li class="${f() ? 'ok' : ''}">${n}</li>`).join('')}</ul>${nx.perk ? `<p class="lead" style="margin-top:8px">Opens the way to: ${nx.perk}.</p>` : ''}` : '<p class="lead">You reached the top tier!</p>') +
+      `<div class="pcs" style="margin-top:12px">${TIERS.map((T_, i) => pcd({ p: 't:' + i, t: T_.n, d: i > t + 1 ? '' : T_.d, badge: i + 1, cls: i <= t ? 'own' : i === t + 1 ? 'now' : 'dim', f: i <= t ? '<span class="okk">✓ Reached</span>' : i === t + 1 ? '<span class="lkk">Up next</span>' : T_.perk ? `<span class="lkk">${T_.perk}</span>` : '' })).join('')}</div>`;
   } else if (recTab === 'miles') {
     const got = MILES.filter(m => S.miles && S.miles[m[0]]).length;
-    body = `<p style="font-size:14px">${got} of ${MILES.length} milestones reached. Each one gives research.</p><div class="mgrid">${MILES.map(([id, n, d, , rw]) => { const day = S.miles && S.miles[id]; return `<div class="ms ${day ? 'on' : ''}"><b>${day ? '🏆' : '🔒'} ${n}</b><span>${d}</span><small>${day ? 'Day ' + day : '+' + rw + ' research'}</small></div>`; }).join('')}</div>`;
+    body = `${mbar(got / MILES.length * 100, 'linear-gradient(90deg,#f5c242,#ffe48a)')}<p class="lead" style="margin-top:8px">${got} of ${MILES.length} reached. Each one gives research.</p><div class="pcs sm">${MILES.map(([id, n, d, , rw]) => { const day = S.miles && S.miles[id]; return pcd({ p: MILE_PIC[id] || 'n:weekly', t: n, d, cls: day ? 'own' : 'dim', f: day ? `<span class="okk">✓ Day ${day}</span>` : `<span class="lkk">+${rw} research</span>` }); }).join('')}</div>`;
   } else if (recTab === 'graphs') {
     const st = S.stats;
-    body = `<div class="stat"><div><b>${st.born}</b>ants raised</div><div><b>${st.deaths}</b>ants lost</div><div><b>${st.stored}</b>food brought in</div><div><b>${st.dug}</b>mouthfuls dug</div><div><b>${st.maxDepth}</b>deepest</div><div><b>${st.kills}</b>creatures beaten</div><div><b>${st.honey}</b>honeydew</div><div><b>${S.day + 1}</b>days old</div></div>
-      ${['Population', 'Food stores', 'Daily flow', 'Health and research'].map((n, i) => `<h3>${n}</h3><canvas class="chart" data-i="${i}" width="640" height="190"></canvas>`).join('')}`;
+    body = tiles([tile('g:egg', st.born, 'ants raised'), tile('g:lost', st.deaths, 'ants lost'), tile('g:food', st.stored, 'food brought in'), tile('g:dig', st.dug, 'mouthfuls dug'), tile('g:shovel', st.maxDepth, 'deepest'), tile('g:fight', st.kills, 'creatures beaten'), tile('s:aphids', st.honey, 'honeydew'), tile('n:peace', S.day + 1, 'days old')]) +
+      ['Population', 'Food stores', 'Daily flow', 'Health and research'].map((n, i) => `<h3>${n}</h3><canvas class="chart" data-i="${i}" width="800" height="200"></canvas>`).join('');
   } else if (recTab === 'curios') {
     body = curiosHTML();
   } else {
-    const living = S.ants.filter(a => a.xp).map(a => ({ a, tot: Object.values(a.xp).reduce((n, v) => n + v, 0) })).sort((p, q) => q.tot - p.tot).slice(0, 8);
-    body = `<h3>Living legends</h3>${living.map(({ a }) => `<div class="jrow"><div class="jn"><b>${esc(antName(a))}</b><small>${bestSkill(a) || 'Learning the ropes'} · ${ageDays(a).toFixed(1)} days · ${a.loads || 0} loads · ${a.kills || 0} beaten</small></div><button class="btn ghost" onclick="profileScreen(${a.id})">Profile</button></div>`).join('') || '<p>No standouts yet. Give them time!</p>'}
-      <h3>In memory</h3>${(S.memorial || []).map(m => `<div class="jrow"><div class="jn"><b>${esc(m.name)}</b><small>${m.best || m.caste} · lived ${m.age} days · ${m.why} on day ${m.day}</small></div></div>`).join('') || '<p>No famous ants have died yet.</p>'}`;
+    const living = S.ants.filter(a => a.xp).map(a => ({ a, tot: Object.values(a.xp).reduce((n, v) => n + v, 0) })).sort((p, q) => q.tot - p.tot).slice(0, 8), M = S.memorial || [];
+    body = `<h3>Living legends</h3><div class="pcs">${living.map(({ a }, i) => pcd({ p: antPic(a), t: esc(antName(a)), d: `${bestSkill(a) || 'Learning the ropes'}<br>${a.loads || 0} loads · ${a.kills || 0} beaten`, act: `profileScreen(${a.id})`, badge: i < 3 ? i + 1 : '' })).join('') || '<p class="lead">No standouts yet. Give them time!</p>'}</div>
+      <h3>In memory</h3><div class="rws mem">${M.map(m => `<div class="rw">${pic('g:lost', 'ti')}<div><b>${esc(m.name)}</b><small>${m.best || m.caste} · ${m.age} days<br>${m.why}, day ${m.day}</small></div></div>`).join('') || '<p class="lead">No famous ants have died yet.</p>'}</div>`;
   }
-  modal(`<div class="card wide"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Records</div><h2>${esc(S.colony.name)}: ${TIERS[tierOf()].n}</h2><div class="tabs">${tabs}</div>${body}</div>`, { dismiss: true });
+  modal(`<div class="card cw">${cx()}<div class="sub">Records · ${esc(S.colony.name)}</div><h2>${TIERS[tierOf()].n}</h2><div class="tabs">${tabs}</div>${body}</div>`, { dismiss: true });
   if (recTab === 'graphs') drawCharts();
   if (recTab === 'curios') paintCurios();
 }

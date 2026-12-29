@@ -55,7 +55,8 @@ function ideasTick() {
   bushLeafCheck();
   foodGravity();
   if (S.rain && S.rain.storm && Math.random() < 0.12) { S.flash = { t: S.t, x: Math.random() }; sfx.thunder(0.4 + Math.random() * 1.2); }
-  if (!day && !S.rain && Math.random() < 0.05 && !S.star) { const sh = skyShare(); if (sh > 0.3) S.star = { t0: performance.now(), x: 0.15 + Math.random() * 0.7, y: (0.05 + Math.random() * 0.3) * sh * 0.8, a: 0.2 + Math.random() * 0.3 }; }
+  if (!day) { const n = Math.floor(dayOf(S.t)); if (S.starD !== n) { S.starD = n; S.starAt = Math.random() < 0.4 ? S.t + (0.02 + Math.random() * 0.2) * DAY : Infinity; } // at most one a night, on about 2 nights in 5
+    if (S.t >= S.starAt && !S.star) { S.starAt = Infinity; const sh = skyShare(); if (!S.rain && sh > 0.3) { const l = Math.random() < 0.5, s = Math.random(); S.star = { t0: performance.now(), x: l ? 0.45 + Math.random() * 0.45 : 0.1 + Math.random() * 0.45, y: (0.03 + Math.random() * 0.2) * sh, a: l ? Math.PI - (0.12 + s * s * 1.1) : 0.12 + s * s * 1.1, len: 60 + Math.random() * 90, far: 200 + Math.random() * 240, ms: 700 + Math.random() * 700, w: 1.4 + Math.random() * 1.5 }; } } }
   goalsTick();
   fetchTick();
 }
@@ -170,9 +171,9 @@ function drawAmbientFx() {
   if (!sky) return;
   ctx.save(); clipToSky();
   // shooting star
-  if (S.star) { const s = S.star, k = (performance.now() - s.t0) / 900; if (!(k > -0.2 && k <= 1.4)) S.star = null; else { const x0 = s.x * CW, y0 = s.y * CHh, x = x0 + Math.cos(s.a) * k * 300, y = y0 + Math.sin(s.a) * k * 300, al = Math.min(1, (1.4 - k) * 2);
-    const g = ctx.createLinearGradient(x - Math.cos(s.a) * 90, y - Math.sin(s.a) * 90, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,250,220,${al.toFixed(2)})`);
-    ctx.strokeStyle = g; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x - Math.cos(s.a) * 90, y - Math.sin(s.a) * 90); ctx.lineTo(x, y); ctx.stroke(); s.hx = x; s.hy = y; } }
+  if (S.star) { const s = S.star, k = (performance.now() - s.t0) / (s.ms || 900), D = s.far || 300, Q = s.len || 90; if (!(k > -0.2 && k <= 1.4)) S.star = null; else { const x0 = s.x * CW, y0 = s.y * CHh, x = x0 + Math.cos(s.a) * k * D, y = y0 + Math.sin(s.a) * k * D, al = Math.min(1, (1.4 - k) * 2) * clamp((wsy(surf(Math.round(cam.x))) * 0.4 - y) / 45, 0, 1); // it burns out before it reaches the hills
+    const g = ctx.createLinearGradient(x - Math.cos(s.a) * Q, y - Math.sin(s.a) * Q, x, y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(255,250,220,${al.toFixed(2)})`);
+    ctx.strokeStyle = g; ctx.lineWidth = s.w || 2.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - Math.cos(s.a) * Q, y - Math.sin(s.a) * Q); ctx.lineTo(x, y); ctx.stroke(); s.hx = x; s.hy = y; } }
   // dew sparkles on grass in the early morning
   const t = tod();
   if (t > 0.03 && t < 0.2 && !S.rain && season() < 3 && cam.z >= 8) { const x0 = Math.floor(cam.x - CW / 2 / cam.z), x1 = Math.ceil(cam.x + CW / 2 / cam.z), a = (1 - sstep(0.12, 0.2, t));
@@ -360,13 +361,11 @@ function scoreTick() {
   S.scoreMs = S.scoreMs || 0; while (S.scoreMs < SCORE_MS.length && sc >= SCORE_MS[S.scoreMs]) { if (S.t > 5) toast('Colony score passed ' + SCORE_MS[S.scoreMs].toLocaleString() + '! ★', 'good'); S.scoreMs++; }
 }
 function scoreScreen() {
-  const c = colonyScore();
-  modal(`<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Colony score</div><h2>★ ${c.total.toLocaleString()}</h2>
-    <p style="margin-top:-4px;opacity:.85">Best so far: ${(S.bestScore || c.total).toLocaleString()}</p>
-    <table style="width:100%;border-collapse:collapse;font-size:14px">${c.parts.map(([l, v, p]) => `<tr><td style="padding:3px 0">${l}</td><td style="text-align:right;opacity:.75;padding:3px 10px">${typeof v === 'number' ? v.toLocaleString() : v}</td><td style="text-align:right;font-weight:700">${p.toLocaleString()}</td></tr>`).join('')}
-    <tr style="border-top:1px solid rgba(255,255,255,.15)"><td style="padding:5px 0">Health</td><td style="text-align:right;opacity:.75;padding:5px 10px">${c.health}%</td><td style="text-align:right;font-weight:700">× ${c.mult.toFixed(2)}</td></tr></table>
-    <p style="font-size:13px;opacity:.85">The score grows with your colony: more ants, a deeper and bigger nest, a full larder, discoveries, and every winter you get through. A healthy colony keeps all of it; a sick or hungry one loses up to 40%.</p>
-    <div class="row2"><button class="btn" onclick="closeModal()">Back to the colony</button></div></div>`);
+  const c = colonyScore(), mx = Math.max(...c.parts.map(p => p[2]), 1);
+  modal(`<div class="card cm">${cx()}${hero('n:weekly', 'Colony score', `★ ${c.total.toLocaleString()}`, `<small>Best so far: ${(S.bestScore || c.total).toLocaleString()}</small>`)}
+    <div class="rws">${c.parts.map(([l, v, p]) => `<div class="rw">${pic(SCORE_PIC[l] || 'g:medal', 'ti')}<div><b>${l}</b> <small style="display:inline">${typeof v === 'number' ? v.toLocaleString() : v}</small>${mbar(p / mx * 100, 'linear-gradient(90deg,#f59e0b,#ffd874)')}</div><span class="num">${p.toLocaleString()}</span></div>`).join('')}
+    <div class="rw">${pic('h:Health', 'ti')}<div><b>Health</b> <small style="display:inline">${c.health}%</small><small>A sick or hungry colony loses up to 40%.</small></div><span class="num">× ${c.mult.toFixed(2)}</span></div></div>
+    <div class="row2"><button class="btn sun" onclick="closeModal()">Back to the colony</button></div></div>`);
 }
 // (photo mode: polish.js)
 // ---------- 20. follow ----------

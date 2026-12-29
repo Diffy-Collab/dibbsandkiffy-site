@@ -149,7 +149,7 @@ function updateHud(force) { if (typeof alertBadge === 'function') alertBadge();
   { const db = $('discBadge'), on = lateOn() && uiOK('discover'); $('bDisc').classList.toggle('hidden', !on); db.classList.toggle('hidden', !on || !TECH.some(canBuy)); }
   const pb = $('pediaBadge'); pb.textContent = S.newFacts; pb.classList.toggle('hidden', !S.newFacts);
   const gv = goalsView(), g = $('goals');
-  if (gv) { g.classList.remove('hidden'); const nd = gv.items.filter(i => i.done).length; g.title = g.classList.contains('min') ? 'Show goals' : 'Hide goals'; g.setAttribute('aria-expanded', !g.classList.contains('min')); const gh = `<h3><span class="chev">▾</span><span class="gt">${esc(gv.title)}</span><span class="gc">${nd}/${gv.items.length}</span></h3><ul>${gv.items.map(i => `<li class="${i.done ? 'done' : ''}">${esc(i.t)}</li>`).join('')}</ul>${gv.timer ? `<div class="timer">${esc(gv.timer)}</div>` : ''}${gv.btn ? `<button class="btn ghost gbtn" onclick="event.stopPropagation(); ${gv.btn[1]}">${esc(gv.btn[0])}</button>` : ''}`; if (g._h !== gh) { g._h = gh; g.innerHTML = gh; } }
+  if (gv) { g.classList.remove('hidden'); const nd = gv.items.filter(i => i.done).length; g.title = g.classList.contains('min') ? 'Show goals' : 'Hide goals'; g.setAttribute('aria-expanded', !g.classList.contains('min')); const gh = `<h3><span class="chev">▾</span><span class="gt">${esc(gv.title)}</span><span class="gc">${nd}/${gv.items.length}</span></h3><ul>${(nd < gv.items.length ? gv.items.filter(i => !i.done) : gv.items).map(i => `<li class="${i.done ? 'done' : ''}">${esc(i.t)}</li>`).join('')}</ul>${gv.timer ? `<div class="timer">${esc(gv.timer)}</div>` : ''}${gv.btn ? `<button class="btn ghost gbtn" onclick="event.stopPropagation(); ${gv.btn[1]}">${esc(gv.btn[0])}</button>` : ''}`; if (g._h !== gh) { g._h = gh; g.innerHTML = gh; } }
   else g.classList.add('hidden');
   if (tool === 'room' && $('roompick') && !$('roompick').classList.contains('hidden')) refreshTools();
   if (S.sel) inspect(S.sel, true);
@@ -250,7 +250,7 @@ function inspect(o, refresh) {
   const box = $('inspect');
   if (!o || o.dead) { box.classList.add('hidden'); S.sel = null; return; }
   if (!refresh) S.sel = o.px !== undefined && (o.caste || o.def) ? o : null;
-  let h = '<button class="x" aria-label="Close" onclick="inspect(null)">×</button>';
+  let h = '<button class="x" aria-label="Close" onclick="inspect(null)">×</button>' + inspPic(o);
   const bar = (v, c, n, m) => (barNumsOn() && n !== undefined ? `<span class="barv">${Math.max(0, Math.ceil(n))} / ${Math.round(m)}</span>` : '') + `<div class="bar"><i style="width:${clamp(v, 0, 100)}%;background:${c}"></i></div>`;
   if (o.caste) {
     const nm = o.caste === 'queen' ? 'The queen' : o.caste === 'alate' ? 'Young queen (winged)' : (o.nanitic ? 'Nanitic worker' : o.caste === 'soldier' ? 'Soldier' : CASTES[o.caste] ? CASTES[o.caste].name : 'Worker') + ' #' + o.id;
@@ -267,7 +267,7 @@ function inspect(o, refresh) {
     h += `Hunger${bar(o.hunger, o.hunger > 35 ? '#ffc53d' : '#ff5b5b', o.hunger, 100)}Health${bar(o.hp / o.maxHp * 100, '#5cc94a', o.hp, o.maxHp)}`;
     if (o.caste === 'queen' && S.colony.reserve > 0 && !workers().length) h += `Body reserves${bar(S.colony.reserve, '#c99bff', S.colony.reserve, 100)}`;
     if (o.carry) h += `<div>Carrying: ${ITEM[o.carry]}</div>`;
-    h += `<button class="link" onclick="profileScreen(${o.id})">Profile and life story</button><button class="link" onclick="followSel()">Follow</button><button class="link" onclick="openPedia('${o.caste === 'queen' ? 'queen' : o.caste === 'soldier' ? 'caste' : o.nanitic ? 'nanitic' : o.job === 'forage' ? 'trail' : o.job === 'nurse' ? 'nurse' : 'dig'}')">Learn more</button>`;
+    h += `<button class="link" onclick="profileScreen(${o.id})">Profile</button><button class="link" onclick="followSel()">Follow</button><button class="link" onclick="openPedia('${o.caste === 'queen' ? 'queen' : o.caste === 'soldier' ? 'caste' : o.nanitic ? 'nanitic' : o.job === 'forage' ? 'trail' : o.job === 'nurse' ? 'nurse' : 'dig'}')">Learn more</button>`;
   } else if (o.def) {
     h += `<h4>${o.def.name}</h4><div>${o.def.desc}</div>Health${bar(o.hp / o.maxHp * 100, '#ff5b5b', o.hp, o.maxHp)}`;
     if (o.def.fact) h += `<button class="link" onclick="openPedia('${o.def.fact}')">Learn more</button>`;
@@ -360,17 +360,17 @@ function setupScreen(mode) {
   const s = setup;
   const sp = SPECIES.map(x => `<button class="opt ${s.species === x.id ? 'on' : ''}" onclick="setup.species='${x.id}';setupScreen('${mode}')"><b>${x.name}</b><i>${x.sci}</i><br>${x.perk}</button>`).join('');
   const tints = TINTS.map(t => `<button class="sw ${s.tint === t.id ? 'on' : ''}" aria-label="${t.name}" style="background:${t.c || SPECIES.find(x => x.id === s.species).body}" onclick="setup.tint='${t.id}';setupScreen('${mode}')"></button>`).join('');
-  const diffs = [['relaxed', 'Relaxed', 'Slower hunger, gentler enemies'], ['normal', 'Normal', 'The intended balance'], ['hard', 'Hard', 'Hungry ants, fierce enemies']].map(([id, n, d]) => `<button class="opt ${s.diff === id ? 'on' : ''}" onclick="setup.diff='${id}';setupScreen('${mode}')"><b>${n}</b>${d}</button>`).join('');
-  const starts = mode === 'sandbox' ? `<h3>Start with</h3><div class="opts">${[['colony', 'Small colony', 'Queen, 8 workers, a starter nest'], ['founding', 'Lone queen', 'The real way: found it from scratch']].map(([id, n, d]) => `<button class="opt ${s.start === id ? 'on' : ''}" onclick="setup.start='${id}';setupScreen('${mode}')"><b>${n}</b>${d}</button>`).join('')}
-    <button class="opt ${s.peaceful ? 'on' : ''}" onclick="setup.peaceful=!setup.peaceful;setupScreen('${mode}')"><b>Peaceful</b>No new predators or raids</button>
-    <button class="opt ${s.guided !== false ? 'on' : ''}" onclick="setup.guided=setup.guided===false;setupScreen('${mode}')"><b>Grow as you go</b>Start with a few tools; more unlock as your colony grows</button></div>` : '';
-  modal(`<div class="card"><button class="close" onclick="titleScreen()" aria-label="Back">×</button>
+  const diffs = [['relaxed', 'Relaxed', 'Slower hunger, gentler enemies'], ['normal', 'Normal', 'The intended balance'], ['hard', 'Hard', 'Hungry ants, fierce enemies']].map(([id, n, d]) => `<button class="opt ${s.diff === id ? 'on' : ''}" onclick="setup.diff='${id}';setupScreen('${mode}')">${pic({ relaxed: 'n:peace', normal: 'n:forage', hard: 'n:hard' }[id], 'sppic')}<b>${n}</b>${d}</button>`).join('');
+  const starts = mode === 'sandbox' ? `<h3>Start with</h3><div class="opts spcards">${[['colony', 'Small colony', 'Queen, 8 workers, a starter nest'], ['founding', 'Lone queen', 'The real way: found it from scratch']].map(([id, n, d]) => `<button class="opt ${s.start === id ? 'on' : ''}" onclick="setup.start='${id}';setupScreen('${mode}')">${pic(id === 'colony' ? 't:2' : 'n:lone', 'sppic')}<b>${n}</b>${d}</button>`).join('')}
+    <button class="opt ${s.peaceful ? 'on' : ''}" onclick="setup.peaceful=!setup.peaceful;setupScreen('${mode}')">${pic('n:peace', 'sppic')}<b>Peaceful</b>No new predators or raids</button>
+    <button class="opt ${s.guided !== false ? 'on' : ''}" onclick="setup.guided=setup.guided===false;setupScreen('${mode}')">${pic('n:grow', 'sppic')}<b>Grow as you go</b>Tools unlock as your colony grows</button></div>` : '';
+  modal(`<div class="card cw"><button class="close" onclick="titleScreen()" aria-label="Back">×</button>
     <div class="sub">${mode === 'campaign' ? 'New campaign' : 'New sandbox'}</div><h2>Found your colony</h2>
     <h3>Colony name</h3><input type="text" id="sName" maxlength="28" value="${esc(s.name)}" oninput="setup.name=this.value">
     <h3>Species</h3><div class="opts">${sp}</div>
     <h3>Color</h3><div class="row2" style="margin-top:0">${tints}</div>
-    <h3>Difficulty</h3><div class="opts">${diffs}</div>${starts}
-    ${mode !== 'challenge' ? `<h3>Queen trait</h3><p style="font-size:13px;margin:0 0 6px">She passes it to all her daughters. More slots unlock as your colony grows.</p><div class="opts">${Object.entries(TRAITS).map(([k, [n, d]]) => `<button class="opt ${(s.traits || ['fertile'])[0] === k ? 'on' : ''}" onclick="setup.traits=['${k}'];setupScreen('${mode}')"><b>${n}</b>${d}</button>`).join('')}</div>` : ''}
+    <h3>Difficulty</h3><div class="opts spcards">${diffs}</div>${starts}
+    ${mode !== 'challenge' ? `<h3>Queen trait</h3><div class="opts spcards">${Object.entries(TRAITS).map(([k, [n, d]]) => `<button class="opt ${(s.traits || ['fertile'])[0] === k ? 'on' : ''}" onclick="setup.traits=['${k}'];setupScreen('${mode}')">${pic(TRAIT_PIC[k], 'sppic')}<b>${n}</b>${d}</button>`).join('')}</div>` : ''}
     <h3>World seed</h3><div class="row2" style="margin-top:0;align-items:center"><input type="number" id="sSeed" value="${s.seed}" style="max-width:160px" oninput="setup.seed=+this.value||0"><button class="btn ghost" onclick="setup.seed=Math.floor(Math.random()*99999);setupScreen('${mode}')">New world</button></div>
     <div class="row2"><button class="btn sun" onclick="beginSetup()">Start</button><button class="btn ghost" onclick="titleScreen()">Back</button></div></div>`, { pause: false });
 }
@@ -395,29 +395,29 @@ function continueGame() { continueNewest(); }
 function toastless(m) { modal(`<div class="card"><p>${esc(m)}</p><div class="row2"><button class="btn" onclick="titleScreen()">OK</button></div></div>`); }
 function challengeScreen() {
   const b = bests();
-  modal(`<div class="card"><button class="close" onclick="titleScreen()" aria-label="Back">×</button><div class="sub">Challenges</div><h2>Test your colony</h2>
-    ${CHALLENGES.map(c => `<button class="chal" onclick="playChallenge('${c.id}')"><div><b>${c.title}</b><br>${c.desc}</div><span class="st">${'★'.repeat(b[c.id] || 0)}${'☆'.repeat(3 - (b[c.id] || 0))}</span></button>`).join('')}
+  modal(`<div class="card chalc">${cx('titleScreen()', 'Back')}<div><div class="sub">Challenges</div><h2>Test your colony</h2></div>
+    ${CHALLENGES.map(c => `<button class="chal" onclick="playChallenge('${c.id}')">${pic(CHAL_PIC[c.id] || 'n:make')}<div><b>${c.title}</b><br>${c.desc}</div><span class="st">${'★'.repeat(b[c.id] || 0)}${'☆'.repeat(3 - (b[c.id] || 0))}</span></button>`).join('')}
     </div>`, { pause: false });
 }
 function helpScreen() {
-  modal(`<div class="card"><button class="close" onclick="${S && !S.demo ? 'closeModal()' : 'titleScreen()'}" aria-label="Close">×</button><div class="sub">How to play</div><h2>You are the colony</h2>
-  <p>Ants decide for themselves who goes where. You guide them: mark where to dig, paint rooms, set jobs and rally soldiers.</p>
-  <h3>Moving around</h3><p><b>Phone or tablet:</b> drag with one finger to move, pinch to zoom. With a tool picked, tap marks one space. Turn on <b>Box</b> to drag out a whole block, <b>Draw</b> to mark every space you touch, or <b>Erase</b> to take marks away. Two fingers always move the view.<br><b>Computer:</b> drag with the right mouse button or use WASD or the arrow keys (hold Shift to go fast); scroll to zoom. Space pauses.</p><p><b>Quick actions:</b> right-click anywhere (or press and hold in Look mode on a touch screen) for a menu of what you can do right there: dig, wall, make a room, build, rally soldiers, and more.</p>
-  <h3>Tools</h3><p><b>Dig</b> marks soil for diggers; tap or drag over a marked space to unmark it (works for Wall and Rooms too). <b>Wall</b> fills open space with packed soil, above or below ground: seal off tunnels you don't need, slow floods, block raiders, and brace soaked ceilings so they don't cave in. <b>Rooms</b> paints chambers; paint into solid soil and it gets dug out. <b>Rally</b> sends soldiers to a spot. <b>Build</b> places gates, barricades, chimneys, bridges and more, plus decorations under Decor. <b>Erase</b> removes marks and rooms. <b>Brush</b> switches between 1, 2 and 3 ant wide brushes.</p>
-  <h3>The bottom bar</h3><p>Tools sit on the left of the bar and screens on the right. On smaller screens, whatever doesn't fit folds into <b>More</b>. In a "Grow as you go" sandbox, new tools and screens appear as your colony grows, and the panel at the top left shows what your colony needs to reach its next tier. <b>Colony</b> shows stores and lets you customize your banner, ant looks and queen traits. <b>Jobs</b> sets how many workers forage, dig, nurse and haul, and how many soldiers and other castes to raise. <b>Discover</b> spends research on new abilities. <b>Records</b> shows your tier, milestones, graphs and famous ants. <b>Trails</b> switches map views: trails, traffic, wet soil, danger and room use.</p>
-  <h3>Growing up</h3><p>Your colony climbs 10 tiers, from Founding to Supercolony. Each tier opens the way to new rooms, buildings, discoveries and decorations. Rooms and buildings arrive one at a time, at least two days apart. Milestones along the way give research.</p>
-  <h3>Weather and soil</h3><p>Rain soaks into the soil before it floods. Soaked soil over a tunnel can cave in: build a wall nearby, or a door-head gate at the entrance. Tree roots can't be dug, but tunnels beside them never collapse.</p>
-  <h3>What's what</h3><p>Stored food shows inside rooms as small pictures: ${['s', 'p', 'e', 'f'].map(c => `<img src="${itemIcon(c)}" alt="" style="width:18px;height:18px;vertical-align:-4px"> ${ITEM[c]}`).join(' · ')}. The same pictures sit next to the counters at the top. Tap any room to see exactly what it holds. The royal chamber keeps a small pantry so the queen never goes hungry.</p><h3>Keyboard</h3><p>Space pause · 1, 2, 3, 4 speed (4 is 8×) · L or Esc look · G dig · F wall · R rooms · J jobs · K discover · T map views · H home (the queen) · P photo · WASD or arrows move, Shift to go fast · + and − zoom.</p><h3>Saving</h3><p>Menu → Save game puts your colony in one of 3 slots; the game also autosaves every in-game day. When you're signed in, saves follow you to your other devices. Use Export to keep a backup file.</p>
-  <h3>Keeping ants alive</h3><p>Adults need sugar. Larvae need protein (meat, seeds or fungus). Food spoils, so balance hunting and gathering. Carry the dead to a midden or ants get sick. Winter comes every 24 days: stock up.</p>
-  <h3>Life cycle</h3><p>Egg → larva → pupa → adult. Nurses feed larvae; well-fed larvae can become soldiers. Ants grow old and die, so the queen must keep laying.</p>
-  <div class="row2"><button class="btn sun" onclick="${S && !S.demo ? 'closeModal()' : 'titleScreen()'}">Got it</button></div></div>`, { dismiss: true });
+  const ing = S && !S.demo, back = ing ? 'closeModal()' : 'titleScreen()', touch = matchMedia('(pointer:coarse)').matches, K = (k, t) => `<span><i class="kc" style="font-style:normal">${k}</i>${t}</span>`;
+  const C = (p, t, d) => pcd({ p, t, d });
+  modal(`<div class="card cw">${cx(back)}${hero('p:room', 'How to play', 'You are the colony')}
+  <p class="lead">Ants decide for themselves who goes where. You mark the work and set the priorities.</p>
+  <h3>Your tools</h3><div class="pcs">${C('n:dig', 'Dig', 'Mark soil and diggers clear it. Tap a mark again to remove it.')}${C('r:nursery', 'Rooms', 'Paint a room, even into solid soil. Tap a room to see what it holds.')}${C('n:bricks', 'Wall', 'Fill a gap. Stops floods and raiders, and holds up wet ceilings.')}${C('n:flag', 'Rally', 'Send your soldiers to a spot.')}${C('b:gate', 'Build', 'Gates, bridges, chimneys and decorations.')}${C('b:rm', 'Erase', 'Remove marks and rooms. Brush sets how wide you paint.')}</div>
+  <h3>Keep them alive</h3><div class="pcs">${C('n:diet', 'Feed everyone', 'Adults need sugar. Larvae need meat, seeds or fungus. Food spoils.')}${C('p:brood', 'Raise the brood', 'Egg, larva, pupa, ant. Well-fed larvae can become soldiers.')}${C('r:midden', 'Stay clean', 'Build a midden for the dead, or ants get sick.')}${C('n:storm', 'Mind the rain', 'Wet soil over a tunnel can cave in. A wall nearby holds it.')}${C('n:winter', 'Stock up', 'Winter comes every 24 days, and nothing fresh grows.')}${C('t:4', 'Grow', 'Reach 10 tiers. Each one opens new rooms and buildings.')}</div>
+  <h3>The bottom bar</h3><div class="pcs">${C('n:forage', 'Jobs', 'How many forage, dig, nurse and haul, and which castes to raise.')}${C('p:res', 'Discover', 'Spend research on new abilities.')}${C('t:5', 'Colony', 'Stores, rooms, your banner and queen traits.')}${C('n:weekly', 'Records', 'Tiers, milestones, graphs and famous ants.')}${C('u:scent', 'Trails', 'Map views: trails, traffic, wet soil, danger and room use.')}${C('n:plan', 'More', 'On small screens, buttons that don\'t fit are in here.')}</div>
+  <h3>Moving around</h3><div class="pcs two">${pcd({ p: 'n:photo', t: 'Phone or tablet', d: 'Drag to move, pinch to zoom. With a tool picked, a tap marks one space. <b>Box</b> fills a block, <b>Draw</b> follows your finger, <b>Erase</b> takes marks away. Two fingers always move the view. Press and hold in Look mode for quick actions.', cls: touch ? 'now' : '' })}${pcd({ p: 'n:stream', t: 'Computer', d: 'Drag with the right mouse button or use WASD. Scroll to zoom. Right-click for quick actions.', cls: touch ? '' : 'now' })}</div>
+  <h3>Keys</h3><div class="kys">${K('Space', 'Pause')}${K('1–4', 'Speed')}${K('L', 'Look')}${K('G', 'Dig')}${K('F', 'Wall')}${K('R', 'Rooms')}${K('J', 'Jobs')}${K('K', 'Discover')}${K('T', 'Map views')}${K('M', 'Map')}${K('H', 'Go to the queen')}${K('P', 'Photo')}${K('+ −', 'Zoom')}${K('Shift', 'Move faster')}</div>
+  <h3>Saving</h3><p class="lead">The game saves itself every in-game day. Menu, then Save game, keeps up to 3 more. Back up to a file to be safe.</p>
+  <div class="row2"><button class="btn sun" onclick="${back}">Got it</button></div></div>`, { dismiss: true });
 }
 function showDialog(title, sub, lines) {
-  let i = 0;
-  const pip = `<svg viewBox="0 0 64 64" width="52" height="52"><ellipse cx="22" cy="40" rx="13" ry="10" fill="${antColorCfg()}"/><circle cx="38" cy="34" r="5" fill="${antColorCfg()}"/><circle cx="48" cy="28" r="8" fill="${antColorCfg()}"/><circle cx="51" cy="26" r="2.6" fill="#fff"/><circle cx="52" cy="26" r="1.3" fill="#111"/><path d="M52 20q4-10 9-8M48 20q0-10 4-12" stroke="${antColorCfg()}" stroke-width="2" fill="none"/><path d="M30 44l-4 12M36 40l2 12M24 48l-8 8" stroke="${antColorCfg()}" stroke-width="2.5"/></svg>`;
-  const render = () => modal(`<div class="card"><div class="sub">${esc(sub)}</div><h2>${esc(title)}</h2>
-    <div class="guide" style="margin-top:12px"><div class="av">${pip}</div><div class="bubble">${esc(lines[i])}</div></div>
-    <div class="row2"><button class="btn sun" id="dlgNext">${i < lines.length - 1 ? 'Next' : 'Let\'s go'}</button></div></div>`);
+  let i = 0; const CH = ['n:lone', 'n:forage', 'r:nursery', 's:aphids', 'n:storm', 'n:raid', 'n:grown'];
+  const p = /^Chapter/.test(sub) ? CH[S.chapter] || 't:' + tierOf() : /^Challenge/.test(sub) && S.chal ? CHAL_PIC[S.chal.id] || CHAL_PIC[S.chal.base] || 'n:weekly' : 't:3';
+  const render = () => modal(`<div class="card cm">${hero(p, esc(sub), esc(title))}
+    <p style="font-size:16px;line-height:1.45;margin:4px 2px 0">${esc(lines[i])}</p>
+    <div class="row2" style="align-items:center"><button class="btn sun" id="dlgNext">${i < lines.length - 1 ? 'Next' : 'Let\'s go'}</button>${lines.length > 1 ? `<span style="color:var(--dim);letter-spacing:4px">${lines.map((_, j) => j === i ? '●' : '○').join('')}</span>` : ''}</div></div>`);
   render();
   const bind = () => $('dlgNext').onclick = () => { i++; if (i >= lines.length) closeModal(); else { render(); bind(); } };
   bind();
@@ -425,38 +425,34 @@ function showDialog(title, sub, lines) {
 function antColorCfg() { const t = TINTS.find(t => t.id === S.cfg.tint); return t && t.c ? t.c : S.sp.body; }
 function openPedia(focus) {
   S.newFacts = 0;
-  const cats = [...new Set(FACTS.map(f => f.cat))];
-  let cat = focus ? FACT[focus]?.cat || 'All' : 'All';
-  const render = () => {
-    const list = FACTS.filter(f => cat === 'All' || f.cat === cat);
-    modal(`<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Antpedia · ${S.facts.size} of ${FACTS.length} pages found</div><h2>Real ant science</h2>
-      <div class="tabs">${['All', ...cats].map(c => `<button class="${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
-      ${list.map(f => S.facts.has(f.id) ? `<div class="fact ${f.id === focus ? 'hl' : ''}" id="f-${f.id}"><small>${f.cat}</small><h3 style="margin:2px 0 4px">${f.t}</h3><p>${f.x}</p></div>` : `<div class="fact lock"><small>${f.cat}</small><h3 style="margin:2px 0">Undiscovered page</h3><p>Keep playing to find it.</p></div>`).join('')}</div>`, { dismiss: true });
-    $('modal').querySelectorAll('.tabs button').forEach(b => b.onclick = () => { cat = b.dataset.c; focus = null; render(); });
-    if (focus) { const el = document.getElementById('f-' + focus); if (el) el.scrollIntoView({ block: 'center' }); }
-  };
-  render();
+  const cats = [...new Set(FACTS.map(f => f.cat))], P = f => FACT_PIC[f.id] || 'n:quiz';
+  let cat = 'All';
+  const page = f => { const L = FACTS.filter(o => S.facts.has(o.id) && (cat === 'All' || o.cat === cat)), i = L.indexOf(f);
+    modal(`<div class="card cm fpage">${cx()}${hero(P(f), f.cat, f.t)}<p>${f.x}</p><div class="fnav"><button class="btn sun" data-n="${i + 1}">Next page</button><button class="btn ghost" data-n="all">All pages</button></div></div>`, { dismiss: true });
+    $('modal').querySelectorAll('.fnav button').forEach(b => b.onclick = () => b.dataset.n === 'all' ? grid() : page(L[(+b.dataset.n) % L.length])); };
+  const grid = () => { const list = FACTS.filter(f => cat === 'All' || f.cat === cat), got = list.filter(f => S.facts.has(f.id)), left = list.length - got.length;
+    modal(`<div class="card cw">${cx()}<div class="sub">Antpedia · ${S.facts.size} of ${FACTS.length} pages found</div><h2>Real ant science</h2>${mbar(S.facts.size / FACTS.length * 100, 'linear-gradient(90deg,#7bd389,#cfe86a)')}
+      <div class="tabs scr">${['All', ...cats].map(c => `<button class="${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>
+      <div class="pcs sm">${got.map(f => pcd({ p: P(f), t: f.t, act: '', attr: `data-f="${f.id}" role="button" tabindex="0" style="cursor:pointer"` })).join('')}</div>
+      ${left ? `<p class="lead" style="margin-top:12px">${left} more ${left === 1 ? 'page' : 'pages'} to find${cat === 'All' ? '' : ' here'}. They turn up as you play.</p>` : ''}</div>`, { dismiss: true });
+    const m = $('modal'); m.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { cat = b.dataset.c; grid(); });
+    m.querySelectorAll('[data-f]').forEach(b => { b.onclick = () => page(FACT[b.dataset.f]); b.onkeydown = e => { if (e.key === 'Enter') b.click(); }; }); };
+  focus && FACT[focus] && S.facts.has(focus) ? page(FACT[focus]) : grid();
 }
 function colonyPanel() {
-  const J = S.colony.jobs, t = S.tot, nW = workers().length, nS = fighters().length, y = S.yday;
-  const sl = (k, n) => `<div class="sl"><label for="j-${k}">${n}</label><input type="range" id="j-${k}" min="0" max="100" value="${J[k]}" oninput="S.colony.jobs.${k}=+this.value;this.nextElementSibling.textContent=jobPct('${k}')"><b>${jobPct(k)}</b></div>`;
-  const rc = S.roomCount;
-  modal(`<div class="card"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Colony</div><h2>${esc(S.colony.name)}</h2>
-    <div class="stat">
-      <div><b>${nW}</b>workers</div><div><b>${nS}</b>soldiers</div><div><b>${t.eggs}/${t.larvae}/${t.pupae}</b>eggs / larvae / pupae</div><div><b>${colonyHealthShown()}%</b>health</div>
-      <div><b>${t.s}</b>sugar</div><div><b>${t.p}</b>meat</div><div><b>${t.e}</b>seeds</div><div><b>${t.f}</b>fungus</div>
-    </div>
-    <h3>Jobs and castes</h3><p style="font-size:14px">Choose how many workers forage, dig, nurse and haul, and how many soldiers and other castes to raise.</p>
-    <button class="btn" onclick="jobsScreen()">Open Jobs</button>
-    <h3>Logistics (yesterday)</h3>
-    <div class="stat"><div><b>${y ? y.in : '–'}</b>food brought in</div><div><b>${y ? y.eat : '–'}</b>meals eaten</div><div><b>${y ? y.born : '–'}</b>ants born</div><div><b>${y ? y.died : '–'}</b>ants died</div></div>
-    <h3>Rooms</h3><div class="stat">${Object.entries(ROOMS).filter(([k]) => k !== 'garden' || sm('fungus')).map(([k, r]) => `<div><b>${rc[k] || 0}</b>${r.name} spaces</div>`).join('')}</div>
-    <h3>Young queens</h3><p style="font-size:14px">With 40+ workers you can raise winged queens. They need lots of protein and fly off on a warm spring or summer morning.</p>
-    <button class="btn leaf" ${nW < 40 ? 'disabled' : ''} onclick="S.colony.royals+=4;toast('The next 4 eggs will be raised as young queens.','good');closeModal()">Raise young queens (${S.colony.royals} queued)</button>
-    <h3>Customize</h3><input type="text" maxlength="28" value="${esc(S.colony.name)}" oninput="S.colony.name=this.value||'Colony'" aria-label="Colony name">
-    <div class="row2"><button class="btn" onclick="bannerScreen()">Banner</button><button class="btn" onclick="looksScreen()">Ant looks</button><button class="btn" onclick="traitsScreen()">Queen traits (${(S.cfg.traits || []).length}/${traitSlots()})</button></div>
-    <div class="row2" style="align-items:center"><span style="font-size:14px">Queen's name</span><input type="text" maxlength="18" value="${esc(S.cfg.queenName || '')}" placeholder="The queen" oninput="S.cfg.queenName=this.value.trim()||null;const q=queen();if(q)q.name=S.cfg.queenName||'The queen'" aria-label="Queen's name" style="max-width:200px"></div>
-    <div class="row2">${TINTS.map(tn => `<button class="sw ${S.cfg.tint === tn.id ? 'on' : ''}" aria-label="${tn.name}" style="background:${tn.c || S.sp.body}" onclick="S.cfg.tint='${tn.id}';colonyPanel()"></button>`).join('')}</div>
+  const t = S.tot, nW = workers().length, nS = fighters().length, y = S.yday, rc = S.roomCount, built = Object.entries(ROOMS).filter(([k]) => rc[k] > 0).sort((a, b) => rc[b[0]] - rc[a[0]]), q = S.colony.royals;
+  modal(`<div class="card cw">${cx()}${hero('t:' + tierOf(), TIERS[tierOf()].n, esc(S.colony.name))}
+    ${tiles([tile('h:Workers', nW, 'workers'), tile('h:Soldiers', nS, 'soldiers'), tile('h:Brood', t.eggs + t.larvae + t.pupae, 'brood'), tile('h:Health', colonyHealthShown() + '%', 'health', colonyHealthShown() < 50 ? 'bad' : ''), tile('h:Sugar', t.s, 'sugar'), tile('h:Meat', t.p, 'meat'), tile('h:Seeds', t.e, 'seeds'), tile('h:Fungus', t.f, 'fungus')])}
+    ${y ? `<h3>Yesterday</h3>${tiles([tile('g:food', y.in, 'food brought in'), tile('r:store', y.eat, 'meals eaten'), tile('g:egg', y.born, 'ants born'), tile('g:lost', y.died, 'ants died')])}` : ''}
+    <h3>Manage</h3><div class="pcs five">
+      ${pcd({ p: 'n:forage', t: 'Jobs and castes', d: 'Who does what.', act: 'jobsScreen()' })}
+      ${pcd({ p: 'p:lay', t: 'Queen traits', d: 'Passed to every daughter.', act: 'traitsScreen()', badge: `${(S.cfg.traits || []).length} of ${traitSlots()}` })}
+      ${pcd({ p: 'n:flag', t: 'Banner', d: 'Design your flag.', act: 'bannerScreen()' })}
+      ${pcd({ p: antPic({ caste: 'worker' }), t: 'Ant looks', d: 'Patterns and accents.', act: 'looksScreen()' })}
+      ${pcd({ p: 'n:grown', t: 'Young queens', d: nW < 40 ? 'Needs 40 workers.' : 'They need protein, and fly off on a warm morning.', f: `<button class="btn sun" ${nW < 40 ? 'disabled' : ''} onclick="S.colony.royals+=4;toast('The next 4 eggs will be raised as young queens.','good');closeModal()">Raise 4</button>`, badge: q ? q + ' next' : '', cls: nW < 40 ? 'dim' : '' })}</div>
+    <h3>Rooms</h3><div class="pcs sm">${built.map(([k, r]) => pcd({ p: 'r:' + k, t: r.name, badge: rc[k] })).join('') || '<p class="lead">None yet. Paint one with the Rooms tool.</p>'}</div>
+    <h3>Names and color</h3><div class="row2" style="margin-top:0"><input type="text" maxlength="28" value="${esc(S.colony.name)}" oninput="S.colony.name=this.value||'Colony'" aria-label="Colony name" title="Colony name"><input type="text" maxlength="18" value="${esc(S.cfg.queenName || '')}" placeholder="Queen's name" oninput="S.cfg.queenName=this.value.trim()||null;const q=queen();if(q)q.name=S.cfg.queenName||'The queen'" aria-label="Queen's name"></div>
+    <div class="row2">${TINTS.map(tn => `<button class="sw ${S.cfg.tint === tn.id ? 'on' : ''}" aria-label="${tn.name}" title="${tn.name}" style="background:${tn.c || S.sp.body}" onclick="S.cfg.tint='${tn.id}';colonyPanel()"></button>`).join('')}</div>
   </div>`, { dismiss: true });
 }
 function lockedRoomsCount() { return Object.keys(ROOMS).filter(k => (k !== 'garden' || sm('fungus')) && (k !== 'glow' || hasTech('glow')) && !roomOK(k)).length; }
@@ -482,9 +478,9 @@ function endGame(win, msg, stars) {
   if (win) playSting('goal-complete');
   musicUpdate(true);
   const st = S.stats;
-  modal(`<div class="card"><div class="sub">${win ? 'Victory' : 'Game over'}</div><h2>${win ? 'Well done!' : 'The colony has fallen'}</h2><p>${esc(msg)}</p>
-    ${stars ? `<p style="font-size:40px;color:#e89a00;margin:4px 0">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</p>` : ''}
-    <div class="stat"><div><b>${S.day + 1}</b>days</div><div><b>${st.born}</b>ants born</div><div><b>${st.dug}</b>mouthfuls dug</div><div><b>${st.kills}</b>creatures defeated</div><div><b>${S.facts.size}</b>Antpedia pages</div></div>
+  modal(`<div class="card cm">${hero(win ? 'n:win' : 'n:lose', win ? 'Victory' : 'Game over', win ? 'Well done!' : 'The colony has fallen')}<p class="lead">${esc(msg)}</p>
+    ${stars ? `<p style="margin:2px 0 10px;display:flex;gap:6px;justify-content:center">${[0, 1, 2].map(i => `<img src="${gIcon(i < stars ? 'star' : 'star0')}" alt="" style="width:58px;height:58px">`).join('')}</p>` : ''}
+    ${tiles([tile('n:peace', S.day + 1, 'days'), tile('g:egg', st.born, 'ants born'), tile('g:dig', st.dug, 'mouthfuls dug'), tile('g:fight', st.kills, 'creatures beaten'), tile('g:book', S.facts.size, 'Antpedia pages')])}
     <div class="row2">${S.mode === 'challenge' ? `<button class="btn sun" onclick="playChallenge('${S.chal.id}')">Try again</button><button class="btn ghost" onclick="challengeScreen()">Challenges</button>` : ''}${S.mode !== 'challenge' && !win ? '<button class="btn sun" onclick="S.over=false;slotScreen(\'load\')">Load a save</button>' : ''}<button class="btn ${S.mode === 'challenge' || !win ? 'ghost' : 'sun'}" onclick="titleScreen()">Main menu</button></div></div>`);
 }
 
