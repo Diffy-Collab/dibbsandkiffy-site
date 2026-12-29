@@ -39,3 +39,7 @@ function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 
 // which placed things are mirrored left to right (see flip.js)
 function isFlip(key) { return !!(S && S.x50 && S.x50.flips && S.x50.flips[key]); }
+
+// update a panel in place: only what really changed is touched, so pictures don't reload (that made them flicker) and buttons stay put
+function patchHTML(el, html) { const t = document.createElement('template'); t.innerHTML = html; const names = n => [...n.attributes].map(a => a.name).sort().join();
+  const go = (A, B) => { const a = [...A.childNodes], b = [...B.childNodes]; b.forEach((n, i) => { const o = a[i]; if (!o) return A.appendChild(n); if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName || (n.nodeType === 1 && names(o) !== names(n))) return o.replaceWith(n); if (n.nodeType !== 1) { if (o.data !== n.data) o.data = n.data; return; } for (const x of n.attributes) if (o.getAttribute(x.name) !== x.value) o.setAttribute(x.name, x.value); go(o, n); }); for (let i = b.length; i < a.length; i++) a[i].remove(); }; go(el, t.content); }

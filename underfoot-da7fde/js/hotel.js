@@ -44,7 +44,7 @@ function htTick(h) {
 X50.ticks.push(() => { const X = S.x50; if (!X || !X.hotels || !X.hotels.length) return;
   for (const h of X.hotels) htTick(h);
   for (const e of S.ents) { if (e.kind !== 'flower' || e.dead) continue; let b = 0; for (const h of X.hotels) if (Math.abs(h.x - e.x) < HT_REACH) b = Math.max(b, htBoost(h)); if (b) e.amt = Math.min((e.amt || 0) + b, 7); }
-  if (htSel) { const box = $('inspect'); if (box.classList.contains('hidden') || !box.querySelector('.hotelP')) htSel = null; else if (!box.matches(':hover')) box.innerHTML = htHTML(htSel); }
+  if (htSel) { const box = $('inspect'); if (box.classList.contains('hidden') || !box.querySelector('.hotelP')) htSel = null; else if (!box.matches(':hover')) patchHTML(box, htHTML(htSel)); }
 });
 // ---------- drawing: mud plugs, leaf plugs, a bee peeking out, ladybugs on the cone ----------
 function hotelCap(cx, cy, i, r, z) {

@@ -303,7 +303,7 @@ function inspect(o, refresh) {
   // a live refresh must not rebuild the panel under the player's finger or mouse (that swallowed clicks on its buttons)
   if (refresh && (inspHold || box.matches(':hover'))) { if (inspLast !== h) { const bars = box.querySelectorAll('.bar i'), nb = h.match(/width:[\d.]+%/g) || []; bars.forEach((b, i) => { if (nb[i]) b.style.width = nb[i].slice(6); }); } return; }
   if (refresh && inspLast === h) return;
-  inspLast = h; box.innerHTML = h; box.classList.remove('hidden');
+  inspLast = h; if (refresh) patchHTML(box, h); else box.innerHTML = h; box.classList.remove('hidden');
 }
 // how far (in squares) a point is from a creature as it's drawn on screen: big or lifted animals don't sit on their map square
 function drawnDist(e, tx, ty) { if (e._sx === undefined || !e.def) return null; const sx = wsx(tx), sy = wsy(ty), d = Math.hypot(sx - e._sx, sy - e._sy) / cam.z, r = (e._sr || cam.z * 0.9) / cam.z; return Math.max(0, d - r * 0.85); }
