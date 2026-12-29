@@ -63,39 +63,6 @@ const PERKS = [ // small on purpose: perks stack, adding up each time you take o
   ['room', 'Roomy halls', 'Each growth limit is 3% higher.', { room: 1.03 }],
 ];
 function perkPM() { const X = x50(), pm = {}; for (const [id, n] of Object.entries(X.perks || {})) { const P = PERKS.find(p => p[0] === id); if (!P) continue; for (const [k, v] of Object.entries(P[3])) pm[k] = k === 'scout' ? Math.max(pm[k] || 1, v) : Math.max(0.5, (pm[k] || 1) + (v - 1) * n); } X.pm = pm; X.pmV = 2; } // stacks by adding (3 picks of +5% = +15%), never compounding; taking Watchful scouts again doesn't stretch forecasts further
-function perkIcon(id) {
-  const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round';
-  const ink = '#2a1608', gold = (y0, y1) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, '#fff1a8'); gr.addColorStop(0.45, '#f5c242'); gr.addColorStop(1, '#a86a10'); return gr; };
-  const ant = (x, y, s, col = '#3a2212') => { g.fillStyle = col; g.strokeStyle = col; g.lineWidth = s * 0.06; for (const k of [-1, 0, 1]) { g.beginPath(); g.moveTo(x + k * s * 0.12, y); g.lineTo(x + k * s * 0.28, y + s * 0.22); g.stroke(); }
-    g.beginPath(); g.ellipse(x - s * 0.34, y - s * 0.02, s * 0.2, s * 0.15, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(x, y - s * 0.04, s * 0.15, s * 0.1, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(x + s * 0.3, y - s * 0.08, s * 0.14, s * 0.12, 0, 0, TAU); g.fill();
-    g.beginPath(); g.moveTo(x + s * 0.38, y - s * 0.16); g.quadraticCurveTo(x + s * 0.5, y - s * 0.38, x + s * 0.62, y - s * 0.34); g.stroke(); };
-  g.lineWidth = 3; g.strokeStyle = ink;
-  if (id === 'atk') { g.fillStyle = gold(14, 80); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(48 + s * 6, 80); g.quadraticCurveTo(48 + s * 30, 56, 48 + s * 10, 14); g.quadraticCurveTo(48 + s * 18, 50, 48 + s * 2, 80); g.closePath(); g.fill(); g.stroke(); } }
-  else if (id === 'def') { g.fillStyle = gold(10, 86); g.beginPath(); g.moveTo(48, 10); g.lineTo(80, 22); g.quadraticCurveTo(80, 64, 48, 86); g.quadraticCurveTo(16, 64, 16, 22); g.closePath(); g.fill(); g.stroke(); g.strokeStyle = 'rgba(80,40,10,.6)'; g.beginPath(); g.moveTo(48, 18); g.lineTo(48, 78); g.moveTo(24, 36); g.lineTo(72, 36); g.stroke(); }
-  else if (id === 'spd') { g.strokeStyle = '#f5c242'; g.lineWidth = 5; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(10, 34 + i * 12); g.lineTo(34 - i * 5, 34 + i * 12); g.stroke(); } ant(60, 52, 54); }
-  else if (id === 'hunger') { g.fillStyle = '#7bc043'; g.beginPath(); g.moveTo(16, 74); g.bezierCurveTo(16, 30, 54, 14, 82, 16); g.bezierCurveTo(80, 52, 56, 78, 16, 74); g.fill(); g.stroke(); g.strokeStyle = '#2f5a14'; g.beginPath(); g.moveTo(18, 72); g.quadraticCurveTo(48, 48, 78, 20); g.stroke(); }
-  else if (id === 'brood') { for (const [x, y, r] of [[34, 58, 15], [60, 50, 17], [46, 30, 13]]) { const gr = g.createRadialGradient(x - 4, y - 5, 2, x, y, r); gr.addColorStop(0, '#fffdf2'); gr.addColorStop(1, '#d8cfae'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r * 0.8, r, 0.3, 0, TAU); g.fill(); g.stroke(); } }
-  else if (id === 'lay') { g.fillStyle = gold(14, 52); g.beginPath(); g.moveTo(18, 50); g.lineTo(22, 22); g.lineTo(36, 38); g.lineTo(48, 14); g.lineTo(60, 38); g.lineTo(74, 22); g.lineTo(78, 50); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fffbe8'; g.beginPath(); g.ellipse(48, 70, 12, 15, 0, 0, TAU); g.fill(); g.stroke(); }
-  else if (id === 'heal') { // a leaf poultice tied with silk, and a drop of healing honeydew
-    g.save(); g.translate(46, 52); g.rotate(-0.55);
-    const lg = g.createLinearGradient(0, -20, 0, 20); lg.addColorStop(0, '#a6e06a'); lg.addColorStop(0.5, '#5fae3a'); lg.addColorStop(1, '#2f6a1c'); g.fillStyle = lg;
-    g.beginPath(); g.moveTo(-38, 0); g.bezierCurveTo(-24, -26, 18, -28, 38, 0); g.bezierCurveTo(18, 28, -24, 26, -38, 0); g.closePath(); g.fill(); g.stroke();
-    g.strokeStyle = 'rgba(30,70,15,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-36, 0); g.lineTo(36, 0); for (const u of [-22, -8, 6, 20]) { g.moveTo(u, 0); g.quadraticCurveTo(u + 6, -7, u + 12, -14); g.moveTo(u, 0); g.quadraticCurveTo(u + 6, 7, u + 12, 14); } g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(-8, -10, 18, 4, -0.1, 0, TAU); g.fill();
-    const bg = g.createLinearGradient(-6, 0, 6, 0); bg.addColorStop(0, '#fffbea'); bg.addColorStop(1, '#d8ccaa'); g.fillStyle = bg; g.strokeStyle = ink; g.lineWidth = 2.5;
-    g.beginPath(); g.roundRect(-7, -25, 14, 50, 3); g.fill(); g.stroke(); // the silk band
-    g.strokeStyle = 'rgba(150,130,90,.7)'; g.lineWidth = 1.2; for (let y = -20; y <= 20; y += 6) { g.beginPath(); g.moveTo(-5, y); g.lineTo(5, y + 2); g.stroke(); }
-    g.restore();
-    const dg = g.createRadialGradient(68, 26, 1, 70, 30, 14); dg.addColorStop(0, '#fff8c8'); dg.addColorStop(0.5, '#ffc93a'); dg.addColorStop(1, '#c07a10'); g.fillStyle = dg; g.strokeStyle = ink; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(70, 10); g.bezierCurveTo(78, 22, 82, 28, 82, 34); g.arc(70, 34, 12, 0, Math.PI); g.bezierCurveTo(58, 28, 62, 22, 70, 10); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(66, 32, 3, 5, 0.3, 0, TAU); g.fill();
-    g.fillStyle = '#fff1a8'; for (const [sx, sy, r] of [[20, 20, 5], [84, 62, 4], [30, 84, 3.5]]) { g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? r * 0.35 : r; g.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } g.closePath(); g.fill(); } }
-  else if (id === 'dig') { g.fillStyle = '#8a5a34'; g.beginPath(); g.ellipse(48, 76, 36, 12, 0, 0, TAU); g.fill(); g.strokeStyle = '#6a4024'; g.lineWidth = 6; g.beginPath(); g.moveTo(26, 20); g.lineTo(52, 62); g.stroke(); g.fillStyle = '#c9ced6'; g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.moveTo(46, 56); g.lineTo(66, 48); g.lineTo(70, 72); g.lineTo(54, 78); g.closePath(); g.fill(); g.stroke(); }
-  else if (id === 'res') { g.fillStyle = '#7a3a1c'; g.beginPath(); g.roundRect(14, 22, 68, 54, 6); g.fill(); g.stroke(); g.fillStyle = '#f6ecd4'; g.beginPath(); g.roundRect(20, 18, 28, 52, 3); g.fill(); g.stroke(); g.beginPath(); g.roundRect(48, 18, 28, 52, 3); g.fill(); g.stroke(); g.strokeStyle = 'rgba(80,50,20,.5)'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(25, 30 + i * 9); g.lineTo(43, 30 + i * 9); g.moveTo(53, 30 + i * 9); g.lineTo(71, 30 + i * 9); g.stroke(); } }
-  else if (id === 'scout') { g.fillStyle = '#fffbe8'; g.beginPath(); g.moveTo(10, 48); g.quadraticCurveTo(48, 12, 86, 48); g.quadraticCurveTo(48, 84, 10, 48); g.fill(); g.stroke(); const gr = g.createRadialGradient(44, 44, 2, 48, 48, 16); gr.addColorStop(0, '#9fd0ff'); gr.addColorStop(1, '#2f6fb0'); g.fillStyle = gr; g.beginPath(); g.arc(48, 48, 15, 0, TAU); g.fill(); g.stroke(); g.fillStyle = ink; g.beginPath(); g.arc(48, 48, 6, 0, TAU); g.fill(); }
-  else if (id === 'room') { g.fillStyle = '#5a3a22'; g.beginPath(); g.ellipse(48, 56, 38, 28, 0, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#c99a5c'; g.beginPath(); g.ellipse(48, 60, 28, 16, 0, 0, TAU); g.fill(); ant(34, 60, 26); ant(62, 58, 26); g.fillStyle = gold(10, 30); g.font = '900 26px sans-serif'; g.textAlign = 'center'; g.fillText('+', 48, 30); }
-  return c.toDataURL();
-}
 
 // ---------- readiness: rough, never a number ----------
 const roomN = k => (S.roomCount && S.roomCount[k]) || 0;
@@ -280,7 +247,8 @@ function showPerks() {
   const X = x50(); const own = X.perks || {}; const pool = PERKS.slice(); const pick = [];
   if (performance.now() - (Music.stingT || -1e9) > 15000) playSting('goal-complete'); // once, as the choice opens (the new-tier fanfare may be playing already)
   X.offer ||= null; if (!X.offer) { while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(R() * pool.length), 1)[0][0]); X.offer = pick; }
-  const cards = X.offer.map(id => { const P = PERKS.find(p => p[0] === id); return `<button class="perkc" data-p="${id}"><img src="${perkIcon(id)}" alt=""><b>${esc(P[1])}</b><span>${esc(P[2])}</span>${own[id] ? `<i>You have it ×${own[id]}</i>` : ''}</button>`; }).join('');
+  { const s = X.offer.indexOf('scout'); if (s >= 0 && own.scout) { const left = PERKS.filter(p => !X.offer.includes(p[0])); X.offer[s] = left[Math.floor(R() * left.length)][0]; } } // Watchful scouts does nothing more the second time, so it isn't offered again
+  const cards = X.offer.map(id => { const P = PERKS.find(p => p[0] === id); const n = own[id] || 0, pc = Math.round(Math.abs(Object.values(P[3])[0] - 1) * 100); return `<button class="perkc" data-p="${id}"><span class="pkpic"><img src="${perkIcon(id)}" alt="">${n ? `<em>×${n}</em>` : ''}</span><span class="pktx"><b>${esc(P[1])}</b><span class="pkd">${esc(P[2])}</span>${n ? `<i>${n * pc}% → ${(n + 1) * pc}%</i>` : ''}</span></button>`; }).join('');
   modal(`<div class="card pkcard"><div class="sub">${X.picks > 1 ? X.picks + ' picks waiting' : 'A perk is ready'}</div><h2>Choose a perk</h2><p style="font-size:14px">Pick one. Perks stack, so you can take the same one again later.</p><div class="perks">${cards}</div>
     <div class="row2"><button class="btn ghost" id="pkLater">Decide later</button></div></div>`);
   document.querySelectorAll('.perkc').forEach(b => b.onclick = () => { const X = x50(); X.perks ||= {}; X.perks[b.dataset.p] = (X.perks[b.dataset.p] || 0) + 1; X.picks = Math.max(0, X.picks - 1); X.offer = null; perkPM(); closeModal(); const P = PERKS.find(p => p[0] === b.dataset.p); toast('Perk chosen: ' + P[1] + '. ' + P[2], 'good'); });
@@ -307,11 +275,17 @@ function showPerks() {
 .seal span{font:900 44px Gluten,Fredoka,sans-serif;color:#2a1608;text-shadow:0 2px 0 rgba(255,255,255,.35)}@keyframes stamp{0%{transform:scale(2.2) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(-8deg);opacity:1}}
 .rrows{display:grid;gap:4px;margin:6px 0}.rrows div{display:flex;justify-content:space-between;background:rgba(0,0,0,.2);border-radius:8px;padding:5px 10px;font-size:14px}
 .rreward{margin:8px 0 4px;font-weight:700;color:#cfe86a}.rtip{font-size:14px;margin:6px 0}
-.pkcard{max-width:640px}.perks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
-.perkc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 10px 14px;border-radius:14px;border:1px solid rgba(232,186,110,.45);background:var(--tex-grain) 0 0/300px,linear-gradient(180deg,rgba(255,236,200,.1),rgba(0,0,0,.25)),#2c1d12;color:var(--txt);font:inherit;cursor:pointer;box-shadow:inset 0 0 0 3px rgba(0,0,0,.3),0 6px 16px rgba(0,0,0,.4);transition:transform .15s}
-.perkc:hover{transform:translateY(-4px);box-shadow:inset 0 0 0 3px rgba(0,0,0,.3),0 0 0 2px var(--amber),0 10px 22px rgba(0,0,0,.5)}
-.perkc img{width:72px;height:72px}.perkc b{font:700 17px Gluten,Fredoka,sans-serif;color:var(--sun)}.perkc span{font-size:13px;text-align:center;line-height:1.3}.perkc i{font-size:12px;color:#9be29b;font-style:normal}
-@media (max-width:560px){.perks{grid-template-columns:1fr}.perkc{flex-direction:row;text-align:left}.perkc img{width:52px;height:52px}}`;
+.card.pkcard{width:min(780px,100%);max-width:780px}.perks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0 14px}
+.perkc{position:relative;display:flex;flex-direction:column;padding:7px;border-radius:16px;border:2px solid #1c0f06;background:linear-gradient(180deg,#5d3d23,#38220f 55%,#24150a);color:var(--txt);font:inherit;cursor:pointer;text-align:center;overflow:hidden;box-shadow:inset 0 0 0 1.5px #c9964a,inset 0 0 0 4px rgba(0,0,0,.35),0 5px 0 #150a04,0 12px 22px rgba(0,0,0,.5);transition:transform .16s,box-shadow .16s,filter .16s;animation:pkin .38s cubic-bezier(.2,1.3,.4,1) backwards}
+.perkc:nth-child(2){animation-delay:.07s}.perkc:nth-child(3){animation-delay:.14s}@keyframes pkin{0%{transform:translateY(26px) scale(.94);opacity:0}}
+.perkc:hover,.perkc:focus-visible{transform:translateY(-5px);outline:none;filter:brightness(1.08);box-shadow:inset 0 0 0 2.5px #ffd874,inset 0 0 0 5px rgba(0,0,0,.3),0 5px 0 #150a04,0 0 26px rgba(255,196,80,.5),0 16px 26px rgba(0,0,0,.55)}.perkc:active{transform:translateY(2px)}
+.pkpic{position:relative;display:block;border-radius:11px;box-shadow:0 0 0 2px #1c0f06,0 0 0 3.5px #a8763a;flex:none}.pkpic img{display:block;width:100%;aspect-ratio:312/216;object-fit:cover;border-radius:11px}.pkpic::after{content:'';position:absolute;inset:0;border-radius:11px;box-shadow:inset 0 2px 8px rgba(0,0,0,.55),inset 0 -1px 0 rgba(255,230,170,.25);pointer-events:none}
+.pkpic em{position:absolute;right:-1px;bottom:-11px;z-index:1;min-width:34px;height:34px;padding:0 5px;box-sizing:border-box;border-radius:17px;display:grid;place-items:center;font:800 16px Fredoka,sans-serif;color:#3a1f06;background:radial-gradient(circle at 38% 28%,#fff6c4,#f7c948 50%,#b87714);border:2px solid #2a1406;box-shadow:0 3px 7px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.7)}
+.pktx{display:flex;flex-direction:column;align-items:center;gap:6px;padding:15px 6px 8px;flex:1}.perkc b{font:700 19px/1.15 Gluten,Fredoka,sans-serif;color:#ffd968;text-shadow:0 2px 0 #1c0f06}.pkd{font-size:14px;line-height:1.35;color:#f6e9d2}
+.perkc i{margin-top:auto;font-style:normal;font-weight:700;font-size:12.5px;color:#cdf5a4;background:rgba(0,0,0,.36);border-radius:999px;padding:4px 11px}
+@media (max-width:640px){.perks{grid-template-columns:1fr;gap:11px}.perkc{flex-direction:row;text-align:left;align-items:stretch}.pkpic{width:44%;max-width:200px;align-self:center}.pkpic em{bottom:-3px;right:-3px}.pktx{align-items:flex-start;justify-content:center;padding:4px 4px 4px 13px;gap:5px}.perkc b{font-size:18px}.pkd{font-size:13.5px}.perkc i{margin-top:2px}}
+@media (max-height:470px) and (min-width:641px){.pkcard{padding:12px 20px}.pkcard h2+p{display:none}.perks{margin:6px 0 8px}.pkpic img{aspect-ratio:312/140}.pktx{padding:11px 4px 4px;gap:3px}.perkc b{font-size:16px}.pkd{font-size:12.5px;line-height:1.25}.perkc i{padding:2px 9px}}
+@media (prefers-reduced-motion:reduce){.perkc{animation:none;transition:none}}`;
   document.head.appendChild(css);
   const el = document.createElement('div'); el.id = 'trials'; el.className = 'panel hidden'; document.body.appendChild(el);
   el.addEventListener('click', e => {
