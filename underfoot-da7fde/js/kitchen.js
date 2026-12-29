@@ -31,7 +31,7 @@ const inKitchen = (x, y, k) => roomOf(k) === 'kitchen';
 function kitTrunk(x, y) { return y < surf(x) && y >= surf(x) - 3 && tAt(x, y) === T.WOOD && tAt(x, y + 1) !== T.WATER; }
 function kitchenWork(a) { if (!kitReady() || S.demo || a.carry || a.hunger < 35) return false; const Q = kit(), tk = a.caste === 'tinker', here = roomOf(K(a.x, a.y)) === 'kitchen';
   // cook
-  if (Q.job) { const cooks = S.ants.filter(o => o.cook > S.t && o !== a).length; if (cooks >= 3) return false; if (here) { a.cook = S.t + 2.2; a.goal = 'Making ' + RECIPES[Q.job.r].n.toLowerCase(); a.act = { t: 1.6 }; const sp = (tk ? 2 + Math.min(1.5, (a.craft || 0) / 60) : 1) * 1.6 * perkM('cook'); Q.job.t += sp; if (tk) a.craft = (a.craft || 0) + 1; if (Q.job.t >= Q.job.T) kitDone(a); return true; }
+  if (Q.job) { const cooks = S.ants.filter(o => o.cook > S.t && o !== a).length; if (cooks >= 3) return false; if (here) { a.cook = S.t + 2.2; a.goal = 'Making ' + RECIPES[Q.job.r].n.toLowerCase(); a.act = { t: 1.6 }; const sp = (tk ? 2 + Math.min(1.5, (a.craft || 0) / 60) : 1) * 1.6 * perkM('cook') * openR('kitchen'); Q.job.t += sp; if (tk) a.craft = (a.craft || 0) + 1; if (Q.job.t >= Q.job.T) kitDone(a); return true; }
     if (goTo(a, (x, y, k) => inKitchen(x, y, k) && standsFree(x, y), null, 9000)) { a.cook = S.t + 12; a.goal = 'Off to the kitchen'; return true; } return false; }
   if (Q.lost > S.t) return false; const r = Q.pick && Q.on[Q.pick] && RECIPES[Q.pick] ? Q.pick : (Q.pick = kitWants()); if (!r) return false; const c = needOf(r);
   if (!c) { if (Q.coming && Q.coming.until > S.t) return false; for (const i in RECIPES[r].in) Q.have[i] -= RECIPES[r].in[i]; Q.job = { r, t: 0, T: RECIPES[r].w }; Q.pick = null; return kitchenWork(a); }

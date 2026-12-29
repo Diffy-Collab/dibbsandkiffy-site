@@ -5,7 +5,7 @@
 const UPGS = [
   { id: 'chute', name: 'Silk parachutes', cost: 60, fact: 'gliders',
     perk: 'Ants that fall, or that are high in trees and bushes with a load, float home on a silk thread. No daze, no dropped food.',
-    catch: 'Floating ants draw dragonflies, which snatch ants out of the air. Two or more soldiers under the tree keep them away.', real: 'Gliding ants steer their falls back to the tree trunk.' },
+    catch: 'Floating ants draw dragonflies, which snatch ants out of the air. Two soldiers standing under the tree keep them away: plant a squad flag there. On windy days ants wait for a lull, then drift.', real: 'Gliding ants steer their falls back to the tree trunk.' },
   { id: 'raft', name: 'Flood rafts', cost: 70, fact: 'raft',
     perk: 'Flooded ants link into a floating raft instead of drowning, the queen included.',
     catch: 'Rafting ants can\'t dig or forage, and frogs pick them off the edges.', real: 'Fire ants do exactly this.' },
@@ -50,9 +50,9 @@ for (const f of [
 ]) if (!FACT[f.id]) { FACTS.push(f); FACT[f.id] = f; }
 
 // the dragonfly: hunts floating ants
-CDEF.dragonfly = { name: 'Dragonfly', hp: 30, atk: 0, spd: 4.6, zone: 'air', fly: true, hostile: false, meat: 3, fact: 'dragonfly', desc: 'A fast flying hunter. It snatches ants that float on silk parachutes, and sometimes ants high in the trees. It stays away from ants with two or more soldiers waiting below.' };
+CDEF.dragonfly = { name: 'Dragonfly', hp: 30, atk: 0, spd: 4.6, zone: 'air', fly: true, hostile: false, meat: 3, fact: 'dragonfly', desc: 'A fast flying hunter. It snatches ants that float on silk parachutes, and sometimes ants high in the trees. It stays away when two soldiers stand on the ground below. Plant a squad\'s flag under the tree to post them there.' };
 // your answer to dragonflies: soldiers standing under the landing spot (a rally flag does it) scare them off
-function dflyGuarded(a) { let n = 0; for (const s of S.ants) if (!s.dead && s.caste === 'soldier' && !s.falling && Math.abs(s.px - a.px) <= 9 && s.y <= surf(s.x) + 2 && ++n >= 2) return true; return false; }
+function dflyGuarded(a) { let n = 0; for (const s of S.ants) if (!s.dead && s.caste === 'soldier' && !s.falling && Math.abs(s.px - a.px) <= 12 && s.y <= surf(s.x) + 2 && ++n >= 2) return true; return false; }
 CSIZE.dragonfly = [2.4, 0];
 AI.dragonfly = c => {
   if (c.leave) { c.path = [K(c.x + (c.dir || 1), c.y - 1)]; c.pi = 0; if (c.y < surf(c.x) - 45) { c.dead = true; c.gone = true; } return; }
@@ -63,7 +63,7 @@ AI.dragonfly = c => {
     if (!air && !high) continue;
     const d = dist(a.px, a.py, c.px, c.py); if (d < bd && !dflyGuarded(a)) { bd = d; tg = a; }
   }
-  if (tg && bd < 1.6) { killAnt(tg, 'eaten'); S.fx.push({ bird: true, x: tg.px, y: tg.py, t: 0.8 }); c.full = S.t + 18; unlock('dragonfly'); if (!S.flyWarn) { S.flyWarn = 1; toast('A dragonfly snatched a parachuting ant! Rally two soldiers under the tree to keep dragonflies away.', 'bad', 'dragonfly', c); } }
+  if (tg && bd < 1.6) { killAnt(tg, 'eaten'); S.fx.push({ bird: true, x: tg.px, y: tg.py, t: 0.8 }); c.full = S.t + 18; unlock('dragonfly'); if (!S.flyWarn) { S.flyWarn = 1; toast('A dragonfly snatched a parachuting ant! Tap the dragonfly to post soldiers under the tree.', 'bad', 'dragonfly', c); } }
   const to = tg ? { x: tg.px, y: tg.py } : { x: c.patrol ?? (c.patrol = S.home.x + (R() - 0.5) * 70), y: landTop(Math.round(c.patrol)) - 13 };
   if (!tg && Math.abs(c.x - to.x) < 2) c.patrol = S.home.x + (R() - 0.5) * 70;
   let dx = Math.sign(Math.round(to.x) - c.x), dy = Math.sign(Math.round(to.y) - c.y); if (!tg && R() < 0.25) dy = R() < 0.5 ? -1 : 1; if (dx) c.dir = dx;
@@ -148,7 +148,7 @@ function upgTick() {
   // parachutes: loaded ants high up jump and float home; dragonflies come while parachutes are in use
   const flies = S.ents.filter(e => e.kind === 'dragonfly' && !e.dead);
   if (upgOn('chute')) {
-    for (const a of S.ants) if (!a.dead && a.carry && !a.falling && a.caste !== 'queen' && a.y < surf(a.x) - 7 && (tAt(a.x, a.y) === T.LEAF || tAt(a.x, a.y) === T.WOOD) && R() < 0.12) antFall(a, Math.sign(S.home.x - a.x) || 1, 'Parachuting home');
+    for (const a of S.ants) if (!a.dead && a.carry && !a.falling && a.caste !== 'queen' && a.y < surf(a.x) - 7 && (tAt(a.x, a.y) === T.LEAF || tAt(a.x, a.y) === T.WOOD) && R() < 0.12 && chuteCalm(a)) antFall(a, Math.sign(S.home.x - a.x) || 1, 'Parachuting home');
     const floating = S.ants.filter(a => a.falling && a.falling.chute).length, want = season() === 3 || nightK() > 0.5 ? 0 : Math.min(3, 1 + Math.floor(floating / 2));
     if (flies.filter(f => !f.leave).length < want && R() < 0.06) { const x = S.home.x + (R() < 0.5 ? -1 : 1) * (30 + R() * 25); mkCreature('dragonfly', Math.round(x), surf(Math.round(x)) - 16, { found: true }); }
     else if (flies.length > want) { const f = flies.find(f => !f.leave); if (f && R() < 0.05) f.leave = true; }
@@ -208,13 +208,7 @@ function drawUpgrades(tx0, tx1, ty0, ty1) {
   const z = cam.z, vis = (x, y) => x >= tx0 - 2 && x <= tx1 + 2 && y >= ty0 - 3 && y <= ty1 + 2;
   for (const a of S.ants) {
     if (a.dead || a.hidden || !vis(a.px, a.py)) continue;
-    if (a.falling && a.falling.chute) { // a little silk canopy on threads
-      const x = wsx(a.px + 0.5), y = wsy(a.py + 0.5), top = y - z * 1.25, w = z * 0.62, sway = Math.sin(S.t * 2 + a.id) * z * 0.06;
-      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = Math.max(0.6, z * 0.02); ctx.beginPath(); ctx.moveTo(x, y - z * 0.1); ctx.lineTo(x - w * 0.85 + sway, top + z * 0.08); ctx.moveTo(x, y - z * 0.1); ctx.lineTo(x + w * 0.85 + sway, top + z * 0.08); ctx.moveTo(x, y - z * 0.1); ctx.lineTo(x + sway, top + z * 0.1); ctx.stroke();
-      const g = ctx.createRadialGradient(x + sway, top + z * 0.1, z * 0.05, x + sway, top + z * 0.1, w); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(220,230,240,.75)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x + sway, top + z * 0.1, w, z * 0.36, 0, Math.PI, 0); ctx.quadraticCurveTo(x + sway + w * 0.5, top + z * 0.02, x + sway, top + z * 0.1); ctx.quadraticCurveTo(x + sway - w * 0.5, top + z * 0.02, x + sway - w, top + z * 0.1); ctx.fill();
-      ctx.strokeStyle = 'rgba(150,160,175,.6)'; ctx.lineWidth = Math.max(0.5, z * 0.012); for (const s of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.moveTo(x + sway + s * w, top + z * 0.1); ctx.quadraticCurveTo(x + sway + s * w * 0.6, top - z * 0.2, x + sway, top - z * 0.26); ctx.stroke(); }
-    }
+    if (a.falling && a.falling.chute) drawChute(a, z);
     if (a.replete && z >= 5) { // a honeypot ant: small head and thorax in front, a swollen see-through amber belly behind with its dark plates stretched apart
       const dir = Math.cos(a.ang || 0) < 0 ? 1 : -1, cx = wsx(a.px + 0.5), cy = wsy(a.py + 0.6), full = Math.min(10, a.belly || 0) / 10, r = z * (0.2 + full * 0.14), bx = cx + dir * (z * 0.12 + r * 0.95), by = cy - r * 0.15;
       ctx.save(); ctx.lineCap = 'round';

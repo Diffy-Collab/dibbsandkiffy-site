@@ -153,7 +153,7 @@ function lateTick() {
     if (r !== 'glow' || !roomOf(k)) continue;
     const x = KX(k), y = KY(k);
     const damp = Math.max(wetAt(x, y + 1), wetAt(x - 1, y), wetAt(x + 1, y), wetAt(x, y - 1));
-    if (itemTotal(k) < ROOMS.glow.cap && R() < 0.006 * (1 + damp * 3)) { itemAdd(k, 'f'); unlock('foxfire'); }
+    if (itemTotal(k) < ROOMS.glow.cap && R() < 0.006 * openF(k) * (1 + damp * 3)) { itemAdd(k, 'f'); unlock('foxfire'); }
   }
   // tree root sap refills slowly
   for (const [k, v] of S.sap) { if (v >= 3) S.sap.delete(k); else S.sap.set(k, v + 0.025); }

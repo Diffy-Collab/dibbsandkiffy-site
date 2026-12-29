@@ -37,7 +37,7 @@ X50.ticks.push(() => { if (!S.home || S.demo || !S.x50 || !S.x50.herds) return; 
     const D = HERDS[h.kind], cap = herdCap(h), fed = h.food > 0, gold = h.coat === 6 ? 1.25 : 1, dt = 1 / BIO; h.food = Math.max(0, h.food - h.n * 1.6 * dt);
     if (h.sick) { if (Q.med > 0) { Q.med--; h.sick = 0; toast('Resin medicine cured the sick ' + D.n.toLowerCase() + '.', 'good', 'resinmed'); } else { h.n = Math.max(1.5, h.n - h.n * 0.35 * dt); if (S.t > h.sick) { h.sick = 0; toast('The ' + D.n.toLowerCase() + ' got better by themselves.', 'fact'); } } continue; }
     if (fed && h.n < cap) h.n = Math.min(cap, h.n + h.n * D.breed * (0.5 + h.g.quick * 0.12) * warm * dt); if (!fed) h.n = Math.max(1.5, h.n - h.n * 0.25 * dt);
-    const keep = Math.max(3, cap * h.keep), m = (0.5 + h.g.plump * 0.16) * gold;
+    const keep = Math.max(3, cap * h.keep), m = (0.5 + h.g.plump * 0.16) * gold * openF(L.keys[0]);
     if (h.kind === 'spring') { if (h.n > keep + 1) { h.n--; h.acc += m; } } else if (fed) h.acc += h.n * D.yield * m * warm * dt;
     while (h.acc >= 1) { h.acc--; h.tot = (h.tot || 0) + 1; if (h.kind === 'worm') Q.comp = Math.min(60, Q.comp + 1); else if (h.kind === 'pill') Q.shell = Math.min(60, Q.shell + 1); else { const c = h.kind === 'spring' ? 'p' : 's', F = L.keys.filter(k => solid(KX(k), KY(k) + 1) && itemTotal(k) < ROOMS.ranch.cap); if (F.length) itemAdd(F[Math.floor(R() * F.length)], c); else h.acc = 0; } }
     if (h.n > cap * 0.9 && R() < 0.06 * dt * (11 - h.g.hardy) * (1 + h.inb * 0.12)) { h.sick = S.t + BIO * 1.2; toast(`The ${D.n.toLowerCase()} are crowded and got sick! ${Q.med ? '' : 'Resin medicine from the Kitchen cures them. '}Keep fewer, or breed them hardier.`, 'bad', undefined, { x: L.x, y: L.y }); }

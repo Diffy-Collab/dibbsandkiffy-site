@@ -100,7 +100,7 @@ function curRaw(u, a, b) { // what a block of the old, crowded world would hold:
   return [pickCurio(CUR_U, hash(a, b, W.seed + 504), d).id, hash(a, b, W.seed + 501) < 0.21 ? 1 : 0, hash(a, b, W.seed + 509)]; }
 let curGotM = null; function curGotAt(k) { const G = (S && S.curioGot) || []; if (!curGotM || curGotM.S !== S || curGotM.n !== G.length) curGotM = { S, n: G.length, m: new Map(G.map((q, i) => [q, i])) }; return curGotM.m.get(k); }
 function curHere(u, a, b) { const me = curRaw(u, a, b); if (!me) return false; const g = curGotAt(CUR_KEY(u, a, b)); if (g === undefined && !me[1]) return false;
-  const ra = u === 'u' ? 6 : 7, rb = u === 'u' ? 5 : 0; for (let i = a - ra; i <= a + ra; i++) for (let j = b - rb; j <= b + rb; j++) { if (i === a && j === b) continue; const o = curRaw(u, i, j); if (!o || o[0] !== me[0]) continue; const h = curGotAt(CUR_KEY(u, i, j));
+  const ra = u === 'u' ? 6 : 7, rb = u === 'u' ? 5 : 0; for (let i = a - ra; i <= a + ra; i++) for (let j = b - rb; j <= b + rb; j++) { if (i === a && j === b) continue; const o = curRaw(u, i, j); if (!o) continue; const h = curGotAt(CUR_KEY(u, i, j)); if (o[0] !== me[0]) { if (u === 'u' && g === undefined && Math.abs(i - a) < 2 && Math.abs(j - b) < 2 && (h !== undefined || (o[1] && o[2] > me[2]))) return false; continue; } // no two treasures side by side, whatever they are
     if (h !== undefined ? g === undefined || h < g : g === undefined && o[1] && o[2] > me[2]) return false; } return true; }
 function curiosIn(tx0, tx1, ty0, ty1) {
   const out = [];

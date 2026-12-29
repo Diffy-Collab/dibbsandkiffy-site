@@ -1,0 +1,34 @@
+// parachute.js — silk parachutes ride the wind. Gusts push the canopy first and the ant swings after it; warm air slows the fall.
+// An ant can only steer a little: she leans toward home, keeps away from water, and slows down just before she lands.
+'use strict';
+const CH_FALL = 1.05, CH_STEER = 0.75, CH_MAX = 2.6;
+// the wind at a spot: stronger high up, coming in slow waves of gusts and lulls. Calm days still have a light breeze.
+function windAt(x, y) { const t = S.t, up = clamp((landTop(Math.round(x)) - y) / 14, 0.12, 1), g = Math.sin(t * 0.9 - x * 0.12) * 0.55 + Math.sin(t * 2.3 - x * 0.31 + 1.7) * 0.3 + Math.sin(t * 0.37) * 0.35;
+  if (S.wind) return [S.wind.dir * Math.max(0.1, 1.25 + g * 0.95) * up, g * 0.28 * up]; const d = Math.sin(t * 0.021 + (W.seed % 97)) ; return [(d * 0.45 + g * 0.16) * up, g * 0.1 * up]; }
+const chuteCalm = a => !S.wind || Math.abs(windAt(a.px, a.py)[0]) < 1.25; // she waits for a lull before she jumps
+// which way would she like to go? Home, but never into a pond
+function chuteWish(a, f) { const left = Math.max(1, (landTop(Math.round(a.px)) - a.py) / CH_FALL), at = a.px + f.vx * left, wet = x => tAt(Math.round(x), landTop(Math.round(x))) === T.WATER || surf(Math.round(x)) >= WL; if (wet(at)) { for (let d = 2; d < 26; d += 2) for (const s of [Math.sign(S.home.x - at) || 1, -(Math.sign(S.home.x - at) || 1)]) if (!wet(at + s * d)) return s; }
+  const far = S.home.x - at; return clamp(far / 6, -1, 1); }
+function chuteStep(a, f, dt) {
+  if (f.th === undefined) { f.th = 0; f.w = 0; f.wish = 0; f.wt = 0; } if (S.t >= f.wt || f.wt > S.t + 2) { f.wish = chuteWish(a, f); f.wt = S.t + 0.5; }
+  const [wx, wy] = windAt(a.px, a.py), low = landTop(Math.round(a.px)) - a.py, far = Math.abs(a.px - S.home.x) > 70 ? 1.6 : 1, tx = clamp(wx + f.wish * CH_STEER * far, -CH_MAX, CH_MAX), ax = (tx - f.vx) * 1.5; f.vx += ax * dt;
+  const fall = CH_FALL + Math.abs(f.wish) * 0.12 + Math.abs(f.th) * 0.5 - wy, tv = clamp(low < 2.5 ? Math.min(fall, 0.75) : fall, 0.45, 1.7); f.vy += (tv - f.vy) * Math.min(1, dt * 4);
+  f.w += (-7.5 * f.th - 1.9 * f.w + ((wx - f.vx) * 0.9 + ax * 0.6)) * dt; f.th = clamp(f.th + f.w * dt, -0.75, 0.75); f.puff = clamp(1 + (tv - f.vy) * 0.25 + Math.abs(wx - f.vx) * 0.12, 0.85, 1.25); }
+{ const cs = window.canopyStep; window.canopyStep = function (dt) { if (!(typeof upgOn === 'function' && upgOn('chute'))) return cs.apply(this, arguments);
+    for (const a of S.ants) { const f = a.falling; if (!f || a.dead) continue; f.chute = true; for (let q = dt; q > 1e-6; q -= 0.05) chuteStep(a, f, Math.min(q, 0.05));
+      let nx = a.px + f.vx * dt; const ny = a.py + f.vy * dt; if (SOLID[tAt(Math.round(nx), Math.round(ny))] && !SOLID[tAt(Math.round(a.px), Math.round(ny))]) { nx = a.px; f.vx *= -0.25; } // a trunk or a bank: she bumps off it
+      const tx = Math.round(nx), ty = Math.round(ny), below = tAt(tx, ty + 1);
+      if (SOLID[below] || below === T.WATER || SOLID[tAt(tx, ty)] || ty > surf(tx) + 40 || (tAt(tx, ty) === T.LEAF && ny - f.from > 3 && Math.random() < 0.15)) { const y = SOLID[tAt(tx, ty)] ? a.y : ty, x = SOLID[tAt(tx, ty)] ? a.x : tx; a.x = a.px = x; a.y = a.py = y; a.falling = null; a.ang = 0; a.goal = 'Landed by parachute'; unlock('gliders', 0.5); const X = x50(); if (y >= surf(x) - 3) X.chX = X.chX === undefined ? x : X.chX * 0.7 + x * 0.3; emitCrumbs(x, y, 3, '#c8b89a'); }
+      else { a.px = nx; a.py = ny; a.x = tx; a.y = ty; a.ang = -f.th * 0.9; } } }; }
+// the canopy: five silk panels on threads, leaning with the wind, edges rippling
+function drawChute(a, z) { const f = a.falling, th = f.th || 0, x = wsx(a.px + 0.5), y = wsy(a.py + 0.5), w = z * 0.68 * (0.9 + (f.puff || 1) * 0.1), h = z * 0.4 * (f.puff || 1), L = z * 1.22, rip = i => Math.sin(S.t * 9 + i * 1.9 + a.id) * z * 0.022 * (1 + Math.abs(f.vx || 0) * 0.5), c = ctx;
+  c.save(); c.translate(x, y - z * 0.08); c.rotate(th); c.lineCap = c.lineJoin = 'round'; const P = [-1, -0.6, -0.2, 0.2, 0.6, 1], ex = i => P[i] * w, ey = i => -L + (1 - Math.abs(P[i])) * -z * 0.03 + rip(i), curl = -th * z * 0.18;
+  c.strokeStyle = 'rgba(245,248,255,.65)'; c.lineWidth = Math.max(0.5, z * 0.014); c.beginPath(); for (let i = 0; i < 6; i++) { c.moveTo(0, 0); c.quadraticCurveTo(ex(i) * 0.45 + curl, -L * 0.5, ex(i), ey(i)); } c.stroke();
+  for (let i = 0; i < 5; i++) { const g = c.createLinearGradient(0, -L - h, 0, -L); const s = i % 2; g.addColorStop(0, s ? '#fffdf4' : '#f4f1e4'); g.addColorStop(1, s ? 'rgba(226,226,214,.92)' : 'rgba(205,210,206,.92)'); c.fillStyle = g; c.beginPath(); c.moveTo(0, -L - h); c.quadraticCurveTo(ex(i) * 1.02, -L - h * 0.9, ex(i), ey(i)); c.quadraticCurveTo((ex(i) + ex(i + 1)) / 2, -L - z * 0.09, ex(i + 1), ey(i + 1)); c.quadraticCurveTo(ex(i + 1) * 1.02, -L - h * 0.9, 0, -L - h); c.fill(); }
+  c.strokeStyle = 'rgba(120,124,122,.55)'; c.lineWidth = Math.max(0.5, z * 0.012); for (let i = 1; i < 5; i++) { c.beginPath(); c.moveTo(0, -L - h); c.quadraticCurveTo(ex(i) * 1.02, -L - h * 0.9, ex(i), ey(i)); c.stroke(); }
+  c.strokeStyle = 'rgba(92,92,88,.75)'; c.lineWidth = Math.max(0.7, z * 0.022); c.beginPath(); c.moveTo(ex(0), ey(0)); c.quadraticCurveTo(-w * 1.02, -L - h * 0.9, 0, -L - h); c.quadraticCurveTo(w * 1.02, -L - h * 0.9, ex(5), ey(5)); c.stroke(); c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.ellipse(-w * 0.35, -L - h * 0.55, w * 0.2, h * 0.13, -0.5, 0, TAU); c.fill(); c.restore(); }
+// ---------- standing guard against dragonflies ----------
+const chuteSpot = () => { const X = x50(), up = S.ants.find(a => a.falling && !a.dead); return Math.round(up ? up.px : X.chX ?? S.home.x); };
+const chuteGuards = x => S.ants.filter(s => !s.dead && s.caste === 'soldier' && !s.falling && Math.abs(s.px - x) <= 12 && s.y <= surf(s.x) + 2).length;
+function chuteGuard() { const n = S.ants.filter(a => !a.dead && a.caste === 'soldier').length; if (n < 2) return toast('You need two soldiers for that. Raise more in Jobs.', 'bad'); sqInit(); const C = sqCounts(), i = [S.sqSel, ...S.squads.map((q, j) => j)].find(j => j >= 0 && C[j] >= 2); if (i === undefined || i === SQ_ALL) return toast('No squad has two soldiers. Tap Even out in Squads, or move one over.', 'bad'); const x = chuteSpot(); plantFlag(x, landTop(x) - 1, null, i); inspect(null); }
+{ const ins = window.inspect; window.inspect = function (o, refresh) { const r = ins.apply(this, arguments); if (!o || o.kind !== 'dragonfly' || o.dead || refresh) return r; const n = chuteGuards(chuteSpot()), box = $('inspect'); box.insertAdjacentHTML('beforeend', `<div style="margin-top:8px">${n >= 2 ? 'Your soldiers are guarding the landing spot.' : `Guarding the landing spot: ${n} of 2 soldiers.`}</div>${n >= 2 ? '' : '<button class="btn sun" style="width:100%;min-height:44px;margin-top:6px" onclick="chuteGuard()">Send a squad to guard it</button>'}`); return r; }; }

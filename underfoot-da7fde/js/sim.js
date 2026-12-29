@@ -196,7 +196,7 @@ function updateAnts(dt) {
     if (a.dead) continue;
     // needs
     const rmA = S.rooms.get(K(a.x, a.y));
-    const fat = (typeof upgOn === 'function' && upgOn('fat')), hungerRate = 100 / (2.3 * BIO) * dmod() * (hasTrait('thrifty') ? 0.85 : 1) * (winter() ? (fat ? 0.7 : 0.4) * BIO / DAY : 1) * (fat ? 1.25 : 1) * (a.caste === 'queen' ? 0.6 : 1) * (winter() && rmA === 'winterhall' ? 0.5 : 1) * (a.caste === 'alate' && rmA === 'court' ? 0.4 : 1);
+    const fat = (typeof upgOn === 'function' && upgOn('fat')), hungerRate = 100 / (2.3 * BIO) * dmod() * (hasTrait('thrifty') ? 0.85 : 1) * (winter() ? (fat ? 0.7 : 0.4) * BIO / DAY : 1) * (fat ? 1.25 : 1) * (a.caste === 'queen' ? 0.6 : 1) * (winter() && rmA === 'winterhall' ? (openR('winterhall') < 1 ? 0.6 : 0.5) : 1) * (a.caste === 'alate' && rmA === 'court' ? (openR('court') < 1 ? 0.5 : 0.4) : 1);
     if (!(a.caste === 'queen' && S.colony.reserve > 0 && nW === 0)) a.hunger -= hungerRate * dt * perkM('hunger');
     a.age += dt / (a.caste === 'queen' || winter() ? DAY : BIO) * (S.colony.health < 40 ? 1.6 : 1);
     if (a.hunger <= 0) { a.hunger = 0; a.hp -= dt * 0.25; if (a.hp <= 0) { killAnt(a, 'starved'); continue; } }
@@ -607,7 +607,7 @@ function queenBrain(a) {
   if (a.layT0 === undefined) a.layT0 = S.t;
   const el = S.t - a.layT0; a.layT0 = S.t;
   if (a.y >= surf(a.x) && (!winter() || (typeof upgOn === 'function' && upgOn('fat')))) {
-    a.lay -= el * 5 / BIO * (winter() ? 0.5 : 1) * (sm('lay') || 1) * (hasTrait('fertile') ? 1.25 : 1) * (qroom ? 1.3 : 1) * (S.cfg.layMul || 1) * perkM('lay');
+    a.lay -= el * 5 / BIO * (winter() ? 0.5 : 1) * (sm('lay') || 1) * (hasTrait('fertile') ? 1.25 : 1) * (qroom ? 1.3 : 1) * openR('queen') * (S.cfg.layMul || 1) * perkM('lay');
     const cap = 6 + S.nurseryCap + Math.floor(workers().length / 4);
     const founding = workers().length === 0 && S.colony.reserve > 0;
     const famine = !founding && workers().length > 6 && S.tot.food < Math.max(3, S.ants.length * 0.15);
@@ -735,7 +735,7 @@ function colonyTick() {
     // spoilage of meat
     if (o.p && R() < 0.0015 * o.p) { o.p--; o.w = (o.w || 0) + 1; if (!o.p) delete o.p; unlock('spoil'); }
     // fungus gardens turn leaves into fungus
-    if (r === 'garden' && o.l && R() < 0.02) { o.l--; if (!o.l) delete o.l; o.f = (o.f || 0) + 2; unlock('fungus'); }
+    if (r === 'garden' && o.l && R() < 0.02 * openF(k)) { o.l--; if (!o.l) delete o.l; o.f = (o.f || 0) + 2; unlock('fungus'); }
   }
   tot.food = tot.s + tot.p + tot.e + tot.f + (tot.b || 0) * 1.5 + (tot.j || 0) * 1.5; tot.food = Math.round(tot.food);
   tot.eggs = S.brood.filter(b => b.stage === 'egg').length;

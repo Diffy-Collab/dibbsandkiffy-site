@@ -8,6 +8,7 @@ function queenLayInfo(a) {
   const sp = (S.sp && S.sp.m && S.sp.m.lay) || 1; if (sp !== 1) parts.push([S.sp.name ? S.sp.name + ' queen' : 'Her species', pct(sp), sp]);
   if (hasTrait('fertile')) parts.push(['Fertile trait', '+25%', 1.25]);
   parts.push(qroom ? ['Royal chamber', '+30%', 1.3] : ['No royal chamber', 'build one for +30%', 1]);
+  if (openR('queen') < 1) parts.push(['No wall beside the royal chamber', pct(openR('queen')), openR('queen')]);
   const pk = perkM('lay'); if (pk !== 1) parts.push(['Perks', pct(pk), pk]);
   const dm = S.cfg.layMul || 1; if (dm !== 1) parts.push(['Difficulty', pct(dm), dm]);
   if (winter()) parts.push(fat ? ['Winter (Winter fat upgrade)', 'half speed', 0.5] : ['Winter', 'she rests', 0]);
