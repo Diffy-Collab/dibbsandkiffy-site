@@ -107,7 +107,7 @@ const SCN = (() => { const { lin, rad, E, path, ant, shade, leaf, drop, glow } =
     for (let i = 0; i < 2 + n * 2; i++) { const r = L[i % L.length]; ant(g, r[0] + (h(i, n, 51) - 0.5) * r[2], r[1] + r[3] * 0.28, 15 + (i % 3) * 2, i % 4 ? BR : DK, { id: i, flip: i % 2, ph: 0.5 }); } ant(g, 158, 126, 38, '#94502a', { c: 'queen' });
     mound(g, 156, y + 3, 16 + n * 5.4, 8 + n * 4.6); for (let i = 0; i < Math.min(9, n + 1); i++) ant(g, 24 + i * 32 + (i > 4 ? 14 : 0), y + 1, 17, BR, { id: i, flip: i % 2, ph: i % 2 ? 0.6 : -0.6 });
     if (n >= 3) flag(g, 156, y - 4 - n * 4.4, 24 + n, n === 9 ? '#e8b23a' : '#3f9a4a', 1); if (n >= 7) { mound(g, 34, y + 3, 24, 18); mound(g, 280, y + 3, 24, 18); } if (n >= 8) { flag(g, 34, y - 14, 20, '#3f9a4a'); flag(g, 280, y - 14, 20, '#3f9a4a'); } if (n === 9) conf(g, 30); }
-  return { P, tier, bug, field, beast, W, H }; })();
+  return { P, tier, bug, field, beast, beastCut, W, H }; })();
 // ---------- getting a picture by name ----------
 const PIC_URL = new Map();
 function picSrc(key) { if (PIC_URL.has(key)) return PIC_URL.get(key); const i = key.indexOf(':'), t = key.slice(0, i), k = key.slice(i + 1); let u = '';

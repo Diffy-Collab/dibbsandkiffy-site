@@ -102,8 +102,8 @@ X50.draws.push((tx0, tx1) => { const m = (S.memorial || []).filter(e => (e.kills
 
 // ---------- the Journal screen ----------
 let jTab = 'diary';
-function journalScreen(tab) { if (tab) jTab = tab; const X = x50(), tabs = [['diary', "Queen's diary"], ['sketch', 'Sketchbook'], ['family', 'Family tree'], ['memorial', 'Memorial']];
-  let body = '';
+function journalScreen(tab) { if (tab) jTab = tab; const X = x50(), tabs = [['diary', "Queen's diary"], ['sketch', 'Sketchbook'], ['family', 'Family tree'], ['memorial', 'Memorial'], ['rare', 'Rare colors']];
+  let body = jTab === 'rare' ? rareTab() : '';
   if (jTab === 'diary') body = (X.diary || []).length ? X.diary.slice().reverse().map(p => diaryPage(p)).join('') : '<p class="jempty">The queen writes a page at the end of every season. Check back when this one ends.</p>';
   if (jTab === 'sketch') { const got = SKETCH.filter(s => S.facts.has(s[0])).length; body = `<p style="margin:0 0 8px">${got} of ${SKETCH.length} behaviors sketched. Watch your colony to fill the book.</p><div class="sketchgrid">${SKETCH.map(([id, n, sym]) => { const on = S.facts.has(id); return `<button class="sk ${on ? '' : 'off'}" ${on ? `onclick="closeModal();openPedia('${id}')"` : 'disabled'}><img src="${sketchImg(sym, on)}" alt=""><span>${on ? n : '???'}</span></button>`; }).join('')}</div>`; }
   if (jTab === 'family') { const q = queen(), fam = X.family || []; body = `<div class="ftree"><div class="fq"><b>${esc((q && q.name) || S.cfg.queenName || 'The queen')}</b><small>Founder · ${(S.day / 24).toFixed(1)} years</small></div>${fam.length ? `<div class="fkids">${fam.map(d => { const [txt, n] = daughterFate(d); return `<div class="fk ${n === 0 ? 'lost' : ''}"><b>${esc(d.n)}</b><small>Flew ${d.dir}, year ${Math.floor(dayOf(d.t) / 24) + 1}</small><p>${txt}</p>${n > 2 ? `<i>${'●'.repeat(Math.min(6, n - 2))}</i>` : ''}</div>`; }).join('')}</div>` : '<p class="jempty">No daughter colonies yet. Raise winged young queens (a royal court helps) and let them fly in spring or summer.</p>'}</div>`; }

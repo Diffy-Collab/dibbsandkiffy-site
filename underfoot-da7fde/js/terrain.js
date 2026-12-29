@@ -184,10 +184,11 @@ function soilFields(c) {
   const RS = rootShapesIn(x0 - 1, y0 - 1, x0 + CH + 1, y0 + CH + 1), anyRoot = RS.c.length + RS.l.length > 0;
   const sIx = new Float32Array(CH + 2); for (let i = 0; i < CH + 2; i++) sIx[i] = groundLine(x0 + i - 1); // the ground as it is now, so no stripe is left where it used to be, and hollows under it look like tunnels
   const hIx = new Float32Array(CH + 2); for (let i = 0; i < CH + 2; i++) { const x = x0 + i - 1; hIx[i] = 1e9; for (let y = sIx[i] + 1; y < surf(x); y++) if (!SOLID[getT(x, y)]) { hIx[i] = y; break; } } // where a covered hollow starts: no grass on its floor
-  return { x0, y0, N, Sd, sol, vis, mat, rm, rmv, wt, dy, anyWet, anyDye, RS: { c: RS.c.map(o => ({ x: o.x, y: o.y, r: o.r, sd: o.sd })), l: RS.l.map(o => ({ x0: o.x0, y0: o.y0, x1: o.x1, y1: o.y1, th: o.th })) }, anyRoot, sIx, hIx };
+  const bt = typeof soilTint === 'function' ? soilTint(x0 - 1, N) : new Float32Array(N * 4).fill(1); // each land's own soil: red, green and blue strength, and how strongly it is layered (places.js)
+  return { bt, x0, y0, N, Sd, sol, vis, mat, rm, rmv, wt, dy, anyWet, anyDye, RS: { c: RS.c.map(o => ({ x: o.x, y: o.y, r: o.r, sd: o.sd })), l: RS.l.map(o => ({ x0: o.x0, y0: o.y0, x1: o.x1, y1: o.y1, th: o.th })) }, anyRoot, sIx, hIx };
 }
 function soilPixels(F, P, px0, py0, px1, py1, d, dB) {
-  const { x0, y0, N, Sd, sol, vis, mat, rm, rmv, wt, dy, anyWet, anyDye, RS, anyRoot, sIx, hIx } = F, rw = px1 - px0;
+  const { x0, y0, N, Sd, sol, vis, mat, rm, rmv, wt, dy, anyWet, anyDye, RS, anyRoot, sIx, hIx, bt } = F, rw = px1 - px0;
   const col = [0, 0, 0], col2 = [0, 0, 0];
   const bil = (a, i0, j0, tx, ty) => { const q = j0 * N + i0; return (a[q] * (1 - tx) + a[q + 1] * tx) * (1 - ty) + (a[q + N] * (1 - tx) + a[q + N + 1] * tx) * ty; };
   for (let py = py0; py < py1; py++) {
@@ -235,6 +236,7 @@ function soilPixels(F, P, px0, py0, px1, py1, d, dB) {
           if (och) { r += (158 - r) * och; gg += (104 - gg) * och; b += (60 - b) * och; }
           if (gry) { r += (112 - r) * gry; gg += (98 - gg) * gry; b += (90 - b) * gry; }
           const band = 1 + 0.045 * Math.sin(dd * 0.85 + vn1(X * 0.05, Sd + 45) * 5); r *= band; gg *= band; b *= band;
+          { const q4 = (Math.floor(X - x0) + 1) * 4, st4 = bt[q4 + 3], w4 = st4 ? 1 + st4 * (Math.sin(dd * 2.1 + vn1(X * 0.09, Sd + 47) * 5) * 0.5 + (vn2(X * 0.12, Y * 0.9, Sd + 48) - 0.5)) : 1; r *= bt[q4] * w4; gg *= bt[q4 + 1] * w4; b *= bt[q4 + 2] * w4; }
           if (buriedDetail(X, Y, dd, Sd, BD)) { r = BD[0]; gg = BD[1]; b = BD[2]; }
         }
         if (anyRoot && under) { // tree roots: cut ends show bark and growth rings, side roots show long bark
@@ -252,7 +254,7 @@ function soilPixels(F, P, px0, py0, px1, py1, d, dB) {
                 const hx = rc.x + Math.cos(sd * 6.28) * rc.r * 0.18, hy = rc.y + Math.sin(sd * 6.28) * rc.r * 0.18, hd = Math.hypot(X - hx, Y - hy);
                 const ring = Math.sin(hd * 9 + Math.sin(an * 4 + sd * 9) * 0.6), sap = 1 - Math.min(1, (edge - bark - dd) / 0.35) * 0.12;
                 const k = (1 + ring * 0.035) * (0.95 + n * 0.07) * (1.04 - dd / edge * 0.16) * sap;
-                r = 214 * k; gg = 172 * k; b = 118 * k;
+                { const rt = Math.floor(sd * 997) % 5, RT = rt === 0 ? [1, 1, 1] : rt === 1 ? [0.95, 0.78, 0.66] : rt === 2 ? [0.82, 0.74, 0.7] : rt === 3 ? [1.06, 1.08, 1.14] : [0.98, 0.9, 0.62]; r = 214 * k * RT[0]; gg = 172 * k * RT[1]; b = 118 * k * RT[2]; }
                 if (hd < 0.12 + rc.r * 0.03) { r = 150; gg = 104; b = 62; }
               }
               break;
@@ -283,7 +285,7 @@ function soilPixels(F, P, px0, py0, px1, py1, d, dB) {
         const fyF = Y + 0.35 - y0 + 0.5, jF = Math.floor(fyF), floorS = bil(sol, i0, jF, tx, fyF - jF), fyC = Y - 0.35 - y0 + 0.5, jC = Math.floor(fyC), ceilS = bil(sol, i0, jC, tx, fyC - jC);
         if (floorS > 0.5 && ceilS < 0.5) k *= 1.16; else if (ceilS > 0.5 && floorS < 0.5) k *= 0.82;
         const pc = fineW ? hash(GR.cx, GR.cy, 15) : hash(Math.floor(wx / 3), Math.floor(wy / 3), 15); if (pc > 0.9) k *= 1.18; else if (pc < 0.05) k *= 0.78; // pellets pressed into the walls
-        r = C_.back[0] * k; gg = C_.back[1] * k; b = C_.back[2] * k;
+        { const q4 = (Math.floor(X - x0) + 1) * 4; r = C_.back[0] * k * bt[q4]; gg = C_.back[1] * k * bt[q4 + 1]; b = C_.back[2] * k * bt[q4 + 2]; }
         const rv = bil(rmv, i0, j0, tx, ty);
         if (rv > 0.05) {
           const q0 = j0 * N + i0, ro = rm[(fy | 0) * N + (fx | 0)] || rm[q0] || rm[q0 + 1] || rm[q0 + N] || rm[q0 + N + 1];
@@ -510,16 +512,17 @@ function treeSprite(t, sea, P) {
       if (sk >= 2) { g.fillStyle = 'rgba(236,244,255,.8)'; g.beginPath(); g.arc(X(tx), Y(ty) - rr * 0.35, rr * 0.75, Math.PI, 0); g.fill(); }
       else if (P > 14 && j % 2) { g.fillStyle = 'rgba(200,230,140,.5)'; g.beginPath(); g.arc(X(tx) - rr * 0.3, Y(ty) - rr * 0.35, rr * 0.3, 0, 7); g.fill(); } } }
   // a knot hole
-  { const up = t.H * (0.3 + rnd(6) * 0.3), hw = trunkHalf(t, up); // sized to the trunk where it sits, so a thin tree gets a small hole or none
+  { const up = Math.min(t.H * (0.3 + rnd(6) * 0.3), t.fork * 0.8), hw = trunkHalf(t, up); // sized to the trunk where it sits, so a thin tree gets a small hole or none
     if (hw > 0.45) { const rx = Math.min(0.9, hw * 0.4), ry = rx * 1.5, hx = cx + (rnd(5) - 0.5) * 2 * Math.max(0, hw - rx) * 0.55, hy = t.s - up;
       barkHole(g, X(hx), Y(hy), rx * P, ry * P, P, t.g); } }
   const dead = stg === 'snag' || stg === 'falling';
   trunkVolume(g, X(cx), trunkHalf(t, 0.01) * P, Y(top), Y(t.s + below), LC, !dead && f > 0.3 && t.sp !== 'pine');
   drawSkel(g, t, X, Y, P, sea, f < 0.9 || dead || (t.grow ?? 1) < 0.85 || t.sp === 'pine', dead ? 5 - shed : 9);
+  if (typeof floraBark === 'function') floraBark(g, t); // its own bark color, and from here on its own leaf color (flora.js)
   if (dead) {
     // gray, weathered wood with bark peeling off in patches, and shelf fungus on the trunk
     g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(150,146,138,${TREELIE ? TREELIE.gr : 0.5})`; g.fillRect(0, 0, cv.width, cv.height); g.restore();
-    { const ku = t.H * (0.3 + rnd(6) * 0.3), kh = trunkHalf(t, ku), kr = Math.min(0.9, kh * 0.4), put = [[(rnd(5) - 0.5) * 2 * Math.max(0, kh - kr) * 0.55, ku, kr + 0.1, kr * 1.5]]; for (let k = 0; k < 22 + shed * 8 && put.length < 8 + shed * 2; k++) { const up = 0.8 + rnd(300 + k) * t.fork * 0.9, hw = trunkHalf(t, up), h = 0.9 + rnd(360 + k) * 1.7, w = Math.min(hw * 0.42, 0.28 + rnd(340 + k) * 0.5), px = (rnd(320 + k) - 0.5) * 1.5 * hw; if (put.some(p => Math.abs(p[0] - px) < p[2] + w + 0.12 && Math.abs(p[1] - up) < p[3] + h + 0.2)) continue; put.push([px, up, w, h]); barePatch(g, X(cx + px), Y(t.s - up), w * P, h * P, 700 + k * 11, rnd); } }
+    { const ku = Math.min(t.H * (0.3 + rnd(6) * 0.3), t.fork * 0.8), kh = trunkHalf(t, ku), kr = Math.min(0.9, kh * 0.4), put = [[(rnd(5) - 0.5) * 2 * Math.max(0, kh - kr) * 0.55, ku, kr + 0.1, kr * 1.5]]; for (let k = 0; k < 22 + shed * 8 && put.length < 8 + shed * 2; k++) { const up = 0.8 + rnd(300 + k) * t.fork * 0.9, hw = trunkHalf(t, up), h = 0.9 + rnd(360 + k) * 1.7, w = Math.min(hw * 0.42, 0.28 + rnd(340 + k) * 0.5), px = (rnd(320 + k) - 0.5) * 1.5 * hw; if (put.some(p => Math.abs(p[0] - px) < p[2] + w + 0.12 && Math.abs(p[1] - up) < p[3] + h + 0.2)) continue; put.push([px, up, w, h]); barePatch(g, X(cx + px), Y(t.s - up), w * P, h * P, 700 + k * 11, rnd); } }
     { const pal = SHELF_PAL[Math.floor(rnd(399) * SHELF_PAL.length)], L = []; // one kind per tree, growing in tiers, the way they do on real dead wood
       for (let k = 0; k < 3 + shed; k++) { const up = 2 + rnd(400 + k) * t.fork * 0.6, side = rnd(420 + k) < 0.5 ? -1 : 1, w = 1.05 + rnd(440 + k) * 0.95, n = 1 + Math.floor(rnd(460 + k) * 3); for (let q = 0; q < n; q++) L.push([up - q * w * 0.62, side, w * (1 - q * 0.24), k * 7 + q]); }
       const put = []; for (const [up, side, w, sd] of L.sort((p, q) => q[2] - p[2])) { if (up < 0.8 || put.some(p => p[1] === side && Math.abs(p[0] - up) < (p[2] + w) * 0.24)) continue; put.push([up, side, w, sd]); }

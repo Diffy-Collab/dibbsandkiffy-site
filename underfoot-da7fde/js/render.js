@@ -95,7 +95,8 @@ function drawSky() {
   landOver(); drawMist();
   if (dk > 0.02) { // warm low sunlight washing over the far landscape at sunrise and sunset
     const wg = ctx.createLinearGradient(0, 0, 0, CHh); const a = dk * (1 - nk * 0.6);
-    wg.addColorStop(0, `rgba(255,150,90,${(0.05 * a).toFixed(3)})`); wg.addColorStop(0.55, `rgba(255,135,70,${(0.2 * a).toFixed(3)})`); wg.addColorStop(1, `rgba(255,120,60,${(0.1 * a).toFixed(3)})`);
+    const dc = typeof skyToday === 'function' ? skyToday().dusk.map(q => hex(q).join(',')) : ['255,150,90', '255,135,70', '255,135,70', '255,120,60'];
+    wg.addColorStop(0, `rgba(${dc[1]},${(0.05 * a).toFixed(3)})`); wg.addColorStop(0.55, `rgba(${dc[2]},${(0.2 * a).toFixed(3)})`); wg.addColorStop(1, `rgba(${dc[2]},${(0.1 * a).toFixed(3)})`);
     ctx.fillStyle = wg; ctx.fillRect(0, 0, CW, CHh); }
   if (!S.rain && t > 0.04 && t < 0.62) sunBeams(CW * (0.1 + 0.8 * t / 0.66), CHh * 0.42 - Math.sin(t / 0.66 * Math.PI) * CHh * 0.34, Math.min(1, (t - 0.04) / 0.08, (0.62 - t) / 0.08) * (1 - sK * 0.4)); // sunbeams (skylight.js)
 }

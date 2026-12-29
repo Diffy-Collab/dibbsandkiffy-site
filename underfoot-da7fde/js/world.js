@@ -109,6 +109,7 @@ function treeBase(g, gen = 0, ptx) {
       }
       const lats = []; // side roots removed: only end-on round roots
       out = { g, gen, tx, s, H, w: w * Math.sqrt(sv), rx, ry, cx, cy, blobs, br, roots, lats, flare: 4.5 * SP.flare * Math.sqrt(sv), sp, taper: SP.taper, vr, giant };
+      if (typeof treeForm === 'function') treeForm(out, hs); // its own shape (flora.js)
       treeSkel(out);
     }
   }
@@ -155,7 +156,7 @@ function treeSkel(t) {
   if (t.sp === 'pine') return pineSkel(t);
   if (t.sp === 'palm') { t.fork = t.H - 0.6; t.skel = []; t.skelWood = []; return; } // a palm has no branches, just fronds at the top
   const R = rng((Math.floor(t.g * 2) * 977 + W.seed * 31 + (t.gen || 0) * 7) >>> 0), segs = [];
-  t.fork = t.H - t.ry * 0.95;
+  t.fork = t.forkK ? t.H * t.forkK : t.H - t.ry * 0.95;
   const fy = t.s - t.fork, hw = trunkHalf(t, t.fork);
   const grow = (x, y, a, len, w, d) => {
     const steps = 3; let ang = a;
@@ -174,7 +175,7 @@ function treeSkel(t) {
   const nL = 3 + (R() < 0.4 ? 1 : 0);
   for (let i = 0; i < nL; i++) {
     const a = -Math.PI / 2 + (i - (nL - 1) / 2) * (1.7 / Math.max(1, nL - 1)) + (R() - 0.5) * 0.2;
-    grow(t.cx + (i - (nL - 1) / 2) / Math.max(1, nL - 1) * hw * 1.1, fy + 1.6, a, (Math.abs(Math.cos(a)) * t.rx * 0.34 + Math.abs(Math.sin(a)) * t.ry * 0.62) * (0.9 + R() * 0.15), hw * 0.74, 0);
+    grow(t.cx + (i - (nL - 1) / 2) / Math.max(1, nL - 1) * hw * 1.1, fy + 1.6, a, (Math.abs(Math.cos(a)) * t.rx * 0.34 + Math.abs(Math.sin(a)) * (t.forkK ? (t.H - t.fork) * 0.5 : t.ry * 0.62)) * (0.9 + R() * 0.15), hw * 0.74, 0);
   }
   t.skel = segs; t.skelWood = segs.filter(b => b.d <= 1);
 }

@@ -41,7 +41,7 @@ function buildTools() {
   const rpHTML = rooms.filter(([k]) => roomOK(k)).map(([k, r]) => `<button class="pcard" data-r="${k}">${artImg('r:' + k)}<span><i style="background:${r.col}"></i>${r.name}</span></button>`).join('') + ulLock('r') + '<div class="tip" id="roomTip"></div>';
   if ($('roompick')._h !== rpHTML) { $('roompick')._h = rpHTML; $('roompick').innerHTML = rpHTML; } // unchanged menus are left alone, so a click never lands on a card being replaced
   $('roompick').querySelectorAll('button[data-r]').forEach(b => b.onclick = () => { roomType = b.dataset.r; refreshTools(); });
-  const sp = [['flower', 'Flower'], ['carcass', 'Dead beetle'], ['seeds', 'Seeds'], ['aphids', 'Aphids'], ['caterpillar', 'Caterpillar'], ['spider', 'Spider'], ['ladybug', 'Ladybug'], ['butterfly', 'Butterfly'], ['centipede', 'Centipede'], ['antlion', 'Antlion'], ['raider', 'Red raiders'], ['anteater', 'Anteater'], ['water', 'Water'], ['rock', 'Rock']];
+  const sp = [['flower', 'Flower'], ['carcass', 'Dead beetle'], ['seeds', 'Seeds'], ['aphids', 'Aphids'], ['caterpillar', 'Caterpillar'], ['spider', 'Spider'], ['ladybug', 'Ladybug'], ['butterfly', 'Butterfly'], ['centipede', 'Centipede'], ['antlion', 'Antlion'], ['raider', 'Red raiders'], ['anteater', 'Anteater'], ...(typeof WILD !== 'undefined' ? Object.keys(WILD).map(k => [k, CDEF[k].name]) : []), ['water', 'Water'], ['rock', 'Rock']];
   const spHTML = sp.map(([k, n]) => `<button class="pcard" data-p="${k}">${artImg('s:' + k)}<span>${n}</span></button>`).join('');
   if ($('spawnpick')._h !== spHTML) { $('spawnpick')._h = spHTML; $('spawnpick').innerHTML = spHTML; }
   $('spawnpick').querySelectorAll('button').forEach(b => b.onclick = () => { spawnType = b.dataset.p; refreshTools(); });
