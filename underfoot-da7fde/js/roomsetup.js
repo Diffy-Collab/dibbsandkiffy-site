@@ -54,10 +54,10 @@ function planHeal() { const X = S.x50; let ch = false; for (const ks in X.rplan)
 let FLOATS = new Map(), FLOAT_S = null;
 function crumbleTick() { if (FLOAT_S !== S) { FLOAT_S = S; FLOATS.clear(); } if (!S.digs.size) { FLOATS.clear(); return; } const held = new Set(), loose = new Set();
   for (const k0 of S.digs) { const x0 = KX(k0), y0 = KY(k0); if (held.has(k0) || loose.has(k0) || !DIGT[getT(x0, y0)] || !seen(x0, y0)) continue; const c = new Set([k0]), q = [k0]; let hold = false;
-    while (q.length && !hold) { const k = q.pop(), x = KX(k), y = KY(k); for (const [dx, dy] of N8) { const nk = K(x + dx, y + dy); if (c.has(nk) || !SOLID[getT(x + dx, y + dy)]) continue; if (held.has(nk) || c.size > 48) { hold = true; break; } c.add(nk); q.push(nk); } }
+    while (q.length && !hold) { const k = q.pop(), x = KX(k), y = KY(k); for (const [dx, dy] of N8) { const nk = K(x + dx, y + dy); if (c.has(nk) || !SOLID[getT(x + dx, y + dy)]) continue; if (held.has(nk) || c.size > 1500) { hold = true; break; } c.add(nk); q.push(nk); } }
     for (const k of c) (hold ? held : loose).add(k); }
   for (const k of FLOATS.keys()) if (!loose.has(k) || !S.digs.has(k)) FLOATS.delete(k);
-  let n = 0; for (const k of loose) { if (!S.digs.has(k)) continue; if (!FLOATS.has(k)) { FLOATS.set(k, S.t); continue; } if (S.t - FLOATS.get(k) < 6 || (S.busy.get(k) || 0) > S.t || n >= 3) continue;
+  let n = 0; const most = Math.max(3, Math.ceil(loose.size / 20)); for (const k of loose) { if (!S.digs.has(k)) continue; if (!FLOATS.has(k)) { FLOATS.set(k, S.t); continue; } if (S.t - FLOATS.get(k) < 6 || (S.busy.get(k) || 0) > S.t || n >= most) continue;
     const x = KX(k), y = KY(k); n++; emitCrumbs(x, y, 9, crumbCol(x, y)); setT(x, y, T.AIR); S.digs.delete(k); S.stats.dug++; FLOATS.delete(k); } if (n) computeDigReach(); }
 // once a second: count the ants working in each plan, and finish rooms that are done
 X50.ticks.push(() => {
