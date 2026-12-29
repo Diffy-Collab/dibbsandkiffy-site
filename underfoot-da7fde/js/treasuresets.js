@@ -33,7 +33,7 @@ function tsTrade(id) { const t = TS_OF[id]; if (!t || tsHas(id) || TS_FIXED.has(
     if (fresh && n) toast(`Treasures now belong to sets, and yours already give ${n} lasting ${n === 1 ? 'bonus' : 'bonuses'}. See Records, Curiosities.`, 'good'); };
   X50.ticks.push(() => tsCheck()); }
 // the panel on a find says which set it's part of
-{ const bi = window.bigInfo; window.bigInfo = function (o) { const r = bi.apply(this, arguments), id = o.kind === 'giant' ? 'g:' + o.q.k : o.id, t = TS_OF[id]; if (t && tsHas(id)) r.desc += ` Part of a set: ${t[1]}, ${tsCount(t)} of ${t[5].length}.`; return r; }; }
+{ const bi = window.bigInfo; window.bigInfo = function (o) { const r = bi.apply(this, arguments), id = o.kind === 'giant' ? 'g:' + o.q.k : o.id, t = TS_OF[id]; if (t && r.find && tsHas(id)) r.extra = findSet(t, id) + (r.extra || ''); return r; }; }
 // ---------- the collection page, one shelf per set ----------
 { const where = id => { if (id[1] === ':') { const g = ((S.x50 && S.x50.giants) || []).find(q => q.k === id.slice(2)); return g && g.hint ? 'Look for the ! marker' : 'Somewhere far below'; } if (['idol', 'crystal'].includes(id)) return 'At the heart of a maze'; if (TS_FIXED.has(id)) return 'Guarded in a monster lair'; const c = tsC(id); return c.where === 'u' ? (c.d >= 14 ? 'Buried very deep' : c.d >= 6 ? 'Buried deep' : 'Buried in the soil') : 'Somewhere above ground'; };
   const note = id => { if (id[1] !== ':') return tsC(id).note; const g = S.x50.giants.find(q => q.k === id.slice(2)); return (g.st >= 4 ? 'All dug out! ' : g.st ? `Over ${g.st * 25}% dug out. ` : '') + GIANTS[g.k][4]; };
