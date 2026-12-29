@@ -278,11 +278,12 @@ function showReport(r) {
 }
 function showPerks() {
   const X = x50(); const own = X.perks || {}; const pool = PERKS.slice(); const pick = [];
+  if (performance.now() - (Music.stingT || -1e9) > 15000) playSting('goal-complete'); // once, as the choice opens (the new-tier fanfare may be playing already)
   X.offer ||= null; if (!X.offer) { while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(R() * pool.length), 1)[0][0]); X.offer = pick; }
   const cards = X.offer.map(id => { const P = PERKS.find(p => p[0] === id); return `<button class="perkc" data-p="${id}"><img src="${perkIcon(id)}" alt=""><b>${esc(P[1])}</b><span>${esc(P[2])}</span>${own[id] ? `<i>You have it ×${own[id]}</i>` : ''}</button>`; }).join('');
   modal(`<div class="card pkcard"><div class="sub">${X.picks > 1 ? X.picks + ' picks waiting' : 'A perk is ready'}</div><h2>Choose a perk</h2><p style="font-size:14px">Pick one. Perks stack, so you can take the same one again later.</p><div class="perks">${cards}</div>
     <div class="row2"><button class="btn ghost" id="pkLater">Decide later</button></div></div>`);
-  document.querySelectorAll('.perkc').forEach(b => b.onclick = () => { const X = x50(); X.perks ||= {}; X.perks[b.dataset.p] = (X.perks[b.dataset.p] || 0) + 1; X.picks = Math.max(0, X.picks - 1); X.offer = null; perkPM(); closeModal(); const P = PERKS.find(p => p[0] === b.dataset.p); toast('Perk chosen: ' + P[1] + '. ' + P[2], 'good'); try { playSting && playSting('goal-complete'); } catch (e) { } });
+  document.querySelectorAll('.perkc').forEach(b => b.onclick = () => { const X = x50(); X.perks ||= {}; X.perks[b.dataset.p] = (X.perks[b.dataset.p] || 0) + 1; X.picks = Math.max(0, X.picks - 1); X.offer = null; perkPM(); closeModal(); const P = PERKS.find(p => p[0] === b.dataset.p); toast('Perk chosen: ' + P[1] + '. ' + P[2], 'good'); });
   $('pkLater').onclick = () => { x50().pickLater = 1; closeModal(); };
 }
 

@@ -23,7 +23,7 @@ function siteInfo(x) {
     if (t === T.ROCK) rock++; else if (t === T.TROOT) roots++; else if (t === T.CLAY) clay++; else if (t === T.SAND) sand++;
     if (t === T.WATER || (typeof waterAt === 'function' && waterAt(x, y) > 0.3)) wet++;
   }
-  if (rock) add(rockAt <= 3 ? 'Rock just ' + rockAt + ' tiles down' : 'Rock ' + rockAt + ' tiles down', false, rockAt <= 3 ? -6 : -2);
+  if (rock) add(rockAt <= 3 ? 'Rock just ' + rockAt + ' ants down' : 'Rock ' + rockAt + ' ants down', false, rockAt <= 3 ? -6 : -2);
   else add('Deep, diggable soil', true, 2);
   if (roots) add('Tree roots below (they block digging)', false, -2 * Math.min(roots, 2));
   if (clay >= 3) add('Firm clay: slow to dig, stays dry', true, 1);

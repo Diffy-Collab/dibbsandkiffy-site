@@ -116,7 +116,7 @@ function yearStory(d, best, stars) {
     : P(['A hard year. The colony bent but it didn\'t break, and that counts for a lot.', 'Lean times. Even the oldest colonies have years like this one. Spring is coming.', 'A tough season underground. Rest up; the next year can only be kinder.']));
   if (d.food > 600) out.push(P([`Foragers hauled in ${d.food} loads of food. The larders have never smelled so sweet.`, `${d.food} loads of food came home. Somewhere a flower patch is wondering where its nectar went.`]));
   else if (d.food < 60) out.push('Food was scarce. More foragers or a bigger larder would help next year.');
-  if (d.dug > 400) out.push(P([`Diggers moved ${d.dug} squares of soil. The nest is a city now.`, `${d.dug} squares dug. The tunnels go deeper than the oldest roots.`]));
+  if (d.dug > 400) out.push(P([`Diggers carried out ${d.dug} mouthfuls of soil. The nest is a city now.`, `${d.dug} mouthfuls of soil dug. The tunnels go deeper than the oldest roots.`]));
   if (d.kills > 10) out.push(P([`Soldiers saw off ${d.kills} intruders. Spiders now give your mound a wide berth.`, `${d.kills} creatures beaten back. The colony knows how to look after itself.`]));
   if (d.lost > d.born * 0.7 && d.lost > 10) out.push(`It cost ${d.lost} ants along the way. The midden keeps a quiet count.`);
   if (d.cur > 0) out.push(d.cur === 1 ? 'And one strange treasure was dug up and carried home.' : `And ${d.cur} strange treasures were dug up and carried home.`);

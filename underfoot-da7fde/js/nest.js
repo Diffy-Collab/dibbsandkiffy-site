@@ -107,7 +107,7 @@ function nestTap(x, y) {
   const t = getT(x, y), s = landTop(x);
   if (buildType === 'gate') {
     if (t !== T.AIR && t !== T.WATER) { toast('Tap an open tunnel or entrance.'); return; }
-    if (S.gates.has(K(x, y))) return; const span = gateSpan(x, y); if (!span) { toast('This opening is too wide to guard. Pick a spot 3 squares wide or less.'); return; }
+    if (S.gates.has(K(x, y))) return; const span = gateSpan(x, y); if (!span) { toast('This opening is too wide to guard. Pick a spot no more than 3 ants wide.'); return; }
     if (!spendFood(4)) { toast('A door-head gate needs 4 food from your stores.', 'bad'); return; }
     for (const k of span) S.gates.add(k); toast('Door-head gate built. It shuts when rain or enemies come. Tap it to take control.', 'good'); unlock('doorhead');
   } else if (buildType === 'thatch') {

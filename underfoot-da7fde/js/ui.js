@@ -76,24 +76,24 @@ function roomAdvice(r) {
   const n = S.ants.filter(a => !a.dead).length, nb = S.brood.length, nS = S.ants.filter(a => a.caste === 'soldier').length, have = S.roomCount[r] || 0;
   const A = {
     queen: [4, 'Room for the queen, her pantry and the newest eggs.'],
-    nursery: [Math.max(4, Math.ceil(nb / 2) + 2), 'About one square for every 2 eggs, larvae or pupae, plus a little spare.'],
-    eggs: [Math.max(3, Math.ceil(S.brood.filter(b => b.stage === 'egg').length / 3) + 1), 'One square for every 3 eggs.'],
-    pupae: [Math.max(3, Math.ceil(S.brood.filter(b => b.stage === 'pupa').length / 3) + 1), 'One square for every 3 cocoons.'],
-    sun: [Math.max(3, Math.ceil(nb / 4)), 'One square for every 4 brood. Keep it near the surface.'],
-    store: [Math.max(4, Math.ceil(n * 1.5 / ROOMS.store.cap)), 'Enough to keep about 1½ food per ant for winter. Each square holds ' + ROOMS.store.cap + '.'],
-    granary: [Math.max(3, Math.ceil(n / ROOMS.granary.cap)), 'About one seed per ant. Each square holds ' + ROOMS.granary.cap + '.'],
-    honey: [Math.max(3, Math.ceil(n / ROOMS.honey.cap)), 'About one sugar per ant. Each square holds ' + ROOMS.honey.cap + '.'],
-    midden: [Math.max(3, Math.ceil(n / 8) + 1), 'One square for every 8 ants or so. Watch its fill bar, and make it bigger at 70%.'],
-    spoil: [Math.max(3, Math.ceil(n / 15) + 1), 'A few squares near where you dig most.'],
-    garden: [Math.max(3, Math.ceil(n / 10)), 'One square for every 10 ants to keep fungus coming.'],
-    glow: [Math.max(3, Math.ceil(n / 10)), 'One square for every 10 ants. Damp soil grows it faster.'],
-    barn: [Math.max(3, Math.ceil(n / 12)), 'One square for every 12 ants.'],
+    nursery: [Math.max(4, Math.ceil(nb / 2) + 2), 'About one space for every 2 eggs, larvae or pupae, plus a little spare.'],
+    eggs: [Math.max(3, Math.ceil(S.brood.filter(b => b.stage === 'egg').length / 3) + 1), 'One space for every 3 eggs.'],
+    pupae: [Math.max(3, Math.ceil(S.brood.filter(b => b.stage === 'pupa').length / 3) + 1), 'One space for every 3 cocoons.'],
+    sun: [Math.max(3, Math.ceil(nb / 4)), 'One space for every 4 brood. Keep it near the surface.'],
+    store: [Math.max(4, Math.ceil(n * 1.5 / ROOMS.store.cap)), 'Enough to keep about 1½ food per ant for winter. Each space holds ' + ROOMS.store.cap + '.'],
+    granary: [Math.max(3, Math.ceil(n / ROOMS.granary.cap)), 'About one seed per ant. Each space holds ' + ROOMS.granary.cap + '.'],
+    honey: [Math.max(3, Math.ceil(n / ROOMS.honey.cap)), 'About one sugar per ant. Each space holds ' + ROOMS.honey.cap + '.'],
+    midden: [Math.max(3, Math.ceil(n / 8) + 1), 'One space for every 8 ants or so. Watch its fill bar, and make it bigger at 70%.'],
+    spoil: [Math.max(3, Math.ceil(n / 15) + 1), 'A few spaces near where you dig most.'],
+    garden: [Math.max(3, Math.ceil(n / 10)), 'One space for every 10 ants to keep fungus coming.'],
+    glow: [Math.max(3, Math.ceil(n / 10)), 'One space for every 10 ants. Damp soil grows it faster.'],
+    barn: [Math.max(3, Math.ceil(n / 12)), 'One space for every 12 ants.'],
     kitchen: [10, 'One kitchen is plenty. Deep and cool ages food faster.'],
-    ranch: [Math.max(12, Math.min(30, Math.ceil(n / 4))), 'About one animal fits on each square.'],
-    winterhall: [Math.max(4, Math.ceil(n / 3)), 'Room for most of the colony to rest in winter: one square for every 3 ants.'],
-    rest: [Math.max(2, Math.ceil(n / 15)), 'One square for every 15 ants.'],
-    court: [Math.max(2, Math.ceil(S.ants.filter(a => a.caste === 'alate').length / 2) + 1), 'One square for every 2 young queens.'],
-    barracks: [Math.max(2, Math.ceil(nS / 2)), 'One square for every 2 soldiers.'],
+    ranch: [Math.max(12, Math.min(30, Math.ceil(n / 4))), 'About one animal fits in each space.'],
+    winterhall: [Math.max(4, Math.ceil(n / 3)), 'Room for most of the colony to rest in winter: one space for every 3 ants.'],
+    rest: [Math.max(2, Math.ceil(n / 15)), 'One space for every 15 ants.'],
+    court: [Math.max(2, Math.ceil(S.ants.filter(a => a.caste === 'alate').length / 2) + 1), 'One space for every 2 young queens.'],
+    barracks: [Math.max(2, Math.ceil(nS / 2)), 'One space for every 2 soldiers.'],
   }[r];
   if (!A) return null;
   const want = A[0], col = have >= want ? '#7fd36a' : have >= want * 0.6 ? '#ffb547' : '#ff8a7a';
@@ -129,7 +129,7 @@ function refreshTools() {
   const bt = $('buildTip'); if (bt && BUILDS[buildType]) bt.textContent = BUILDS[buildType][2];
   $('roompick').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.r === roomType));
   $('spawnpick').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === spawnType));
-  const tip = $('roomTip'); if (tip) { const ad = roomAdvice(roomType); tip.innerHTML = esc(ROOMS[roomType].tip) + ' Paint it into soil and diggers will clear it.' + (ad ? `<div style="margin-top:6px"><b style="color:${ad.col}">Size: ${ad.have} of about ${ad.want} squares</b>. ${esc(ad.why)}</div>` : ''); }
+  const tip = $('roomTip'); if (tip) { const ad = roomAdvice(roomType); tip.innerHTML = esc(ROOMS[roomType].tip) + ' Paint it into soil and diggers will clear it.' + (ad ? `<div style="margin-top:6px"><b style="color:${ad.col}">Size: ${ad.have} of about ${ad.want} spaces</b>. ${esc(ad.why)}</div>` : ''); }
   $('roompick').querySelectorAll('button[data-r]').forEach(b => { const ad = roomAdvice(b.dataset.r); let s = b.querySelector('.rsz'); if (!ad) { if (s) s.remove(); return; } if (!s) { s = document.createElement('small'); s.className = 'rsz'; b.appendChild(s); } s.textContent = ad.have + '/' + ad.want; s.style.color = ad.col; });
   if (tool !== 'look') $('inspect').classList.add('hidden');
 }
@@ -285,11 +285,11 @@ function inspect(o, refresh) {
     if (o.stage === 'larva') h += `Hunger${bar(o.hunger, '#ffc53d', o.hunger, 100)}<div>Meals of protein: ${o.fed}</div>`;
     h += `<button class="link" onclick="openPedia('${o.stage === 'egg' ? 'egg' : o.stage}')">Learn more</button>`;
   } else if (o.tile !== undefined) {
-    if (o.plan) { planRegions(); const g = RPLAN.find(p => p.set.has(K(o.x, o.y))); if (g) h += `<h4>${ROOMS[o.plan].name} plan</h4><div><b>${planWord(g)}</b></div><div>${g.tot} square${g.tot === 1 ? '' : 's'}. Needs ${g.mn}${g.mh > 1 ? `, at least ${g.mh} tall` : ''}.</div>${typeof shIsB === 'function' && !shIsB() ? '' : `<button class="btn ghost" style="margin-top:8px;min-height:44px" onclick="planRemove(${K(o.x, o.y)})">Remove this plan</button>`}`; }
+    if (o.plan) { planRegions(); const g = RPLAN.find(p => p.set.has(K(o.x, o.y))); if (g) h += `<h4>${ROOMS[o.plan].name} plan</h4><div><b>${planWord(g)}</b></div><div>${g.tot} space${g.tot === 1 ? '' : 's'}. Needs ${g.mn}${g.mh > 1 ? `, at least ${g.mh} tall` : ''}.</div>${typeof shIsB === 'function' && !shIsB() ? '' : `<button class="btn ghost" style="margin-top:8px;min-height:44px" onclick="planRemove(${K(o.x, o.y)})">Remove this plan</button>`}`; }
     else h += `<h4>${o.room ? ROOMS[o.room].name : TNAME[o.tile]}</h4>`;
     if (o.room) h += `<div>${ROOMS[o.room].tip}</div>`; if (o.room && typeof roomExtra === 'function') h += roomExtra(o);
     const it = S.items.get(K(o.x, o.y)); if (it && Object.values(it).some(n => n > 0)) h += '<div style="margin-top:4px">Stored here: ' + itemList(it) + '</div>';
-    if (o.room && ROOMS[o.room].holds) { const tot = {}, tiles = roomTiles(o.x, o.y, o.room); let nT = tiles.length; for (const k of tiles) { const i2 = S.items.get(k); if (i2) for (const c in i2) tot[c] = (tot[c] || 0) + i2[c]; } if (nT > 1 && Object.keys(tot).length) h += '<div>Whole room: ' + itemList(tot) + '</div>'; const used = Object.values(tot).reduce((a, b) => a + b, 0), cap = ROOMS[o.room].cap * nT; if (cap) { const p = Math.round(100 * used / cap); h += `<div style="margin-top:4px"><b>${p}% full</b> (${used} of ${cap})${o.room === 'midden' ? (p >= 80 ? '. Nearly full: paint more Midden next to it.' : '. Each square holds ' + ROOMS.midden.cap + ' bits of trash.') : p >= 90 ? '. Full: make it bigger.' : ''}</div><div class="bar"><i style="width:${Math.min(100, p)}%;background:${p >= 90 ? '#ff5b5b' : p >= 70 ? '#ffb547' : '#7fd36a'}"></i></div>`; } }
+    if (o.room && ROOMS[o.room].holds) { const tot = {}, tiles = roomTiles(o.x, o.y, o.room); let nT = tiles.length; for (const k of tiles) { const i2 = S.items.get(k); if (i2) for (const c in i2) tot[c] = (tot[c] || 0) + i2[c]; } if (nT > 1 && Object.keys(tot).length) h += '<div>Whole room: ' + itemList(tot) + '</div>'; const used = Object.values(tot).reduce((a, b) => a + b, 0), cap = ROOMS[o.room].cap * nT; if (cap) { const p = Math.round(100 * used / cap); h += `<div style="margin-top:4px"><b>${p}% full</b> (${used} of ${cap})${o.room === 'midden' ? (p >= 80 ? '. Nearly full: paint more Midden next to it.' : '. Each space holds ' + ROOMS.midden.cap + ' bits of trash.') : p >= 90 ? '. Full: make it bigger.' : ''}</div><div class="bar"><i style="width:${Math.min(100, p)}%;background:${p >= 90 ? '#ff5b5b' : p >= 70 ? '#ffb547' : '#7fd36a'}"></i></div>`; } }
     const wv = wetAt(o.x, o.y); if (wv > 0.05 && SOLID[o.tile]) h += `<div>${wv > 0.82 ? 'Soaked' : wv > 0.45 ? 'Damp' : 'A little damp'}${S.silk.has(K(o.x, o.y)) ? ', braced with silk' : ''}${soakedCeiling(o.x, o.y) ? '. Could cave in! Build a wall nearby to brace it.' : ''}</div><button class="link" onclick="openPedia('wetsoil')">Learn more</button>`;
     if (o.tile === T.TROOT) h += `<div>A big tree root. Ants can't dig through it, and tunnels beside it never cave in.${hasTech('tapper') ? ' Root tappers drink its sap.' : ''}${hasTech('chewer') ? ' Rock-chewers can chew through it.' : ''}</div><button class="link" onclick="openPedia('roots')">Learn more</button>`;
     if (o.tile === T.ROCK && hasTech('chewer')) h += '<div>Rock-chewers can chew through this. Mark it with Dig.</div>';
@@ -382,7 +382,7 @@ function beginSetup() {
   if (s.mode === 'sandbox' && S.site !== 'pick') sandboxWelcome();
 }
 function sandboxWelcome() {
-  showDialog('Welcome to your sandbox', 'Sandbox', [...(S.cfg.guided ? ['Every colony starts small. You begin with Look, Dig and Spawn. New tools and screens appear as your colony grows, and the panel at the top left shows what to aim for next.'] : []), 'Dig, build and explore an endless world. Use Spawn to drop in food, critters or water and see what happens.', 'Tap any ant, creature or tile with Look to learn about it.']);
+  showDialog('Welcome to your sandbox', 'Sandbox', [...(S.cfg.guided ? ['Every colony starts small. You begin with Look, Dig and Spawn. New tools and screens appear as your colony grows, and the panel at the top left shows what to aim for next.'] : []), 'Dig, build and explore an endless world. Use Spawn to drop in food, critters or water and see what happens.', 'Tap any ant, creature or bit of ground with Look to learn about it.']);
 }
 function enterGame() {
   if (typeof bushTidyFlowers === 'function') bushTidyFlowers();
@@ -402,8 +402,8 @@ function challengeScreen() {
 function helpScreen() {
   modal(`<div class="card"><button class="close" onclick="${S && !S.demo ? 'closeModal()' : 'titleScreen()'}" aria-label="Close">×</button><div class="sub">How to play</div><h2>You are the colony</h2>
   <p>Ants decide for themselves who goes where. You guide them: mark where to dig, paint rooms, set jobs and rally soldiers.</p>
-  <h3>Moving around</h3><p><b>Phone or tablet:</b> drag with one finger to move, pinch to zoom. With a tool picked, tap marks one square. Turn on <b>Box</b> to drag out a whole block, <b>Draw</b> to mark every square you touch, or <b>Erase</b> to take marks away. Two fingers always move the view.<br><b>Computer:</b> drag with the right mouse button or use WASD or the arrow keys (hold Shift to go fast); scroll to zoom. Space pauses.</p><p><b>Quick actions:</b> right-click anywhere (or press and hold in Look mode on a touch screen) for a menu of what you can do right there: dig, wall, make a room, build, rally soldiers, and more.</p>
-  <h3>Tools</h3><p><b>Dig</b> marks soil for diggers; tap or drag over a marked square to unmark it (works for Wall and Rooms too). <b>Wall</b> fills open space with packed soil, above or below ground: seal off tunnels you don't need, slow floods, block raiders, and brace soaked ceilings so they don't cave in. <b>Rooms</b> paints chambers; paint into solid soil and it gets dug out. <b>Rally</b> sends soldiers to a spot. <b>Build</b> places gates, barricades, chimneys, bridges and more, plus decorations under Decor. <b>Erase</b> removes marks and rooms. <b>Brush</b> switches between 1, 2 and 3 tile brushes.</p>
+  <h3>Moving around</h3><p><b>Phone or tablet:</b> drag with one finger to move, pinch to zoom. With a tool picked, tap marks one space. Turn on <b>Box</b> to drag out a whole block, <b>Draw</b> to mark every space you touch, or <b>Erase</b> to take marks away. Two fingers always move the view.<br><b>Computer:</b> drag with the right mouse button or use WASD or the arrow keys (hold Shift to go fast); scroll to zoom. Space pauses.</p><p><b>Quick actions:</b> right-click anywhere (or press and hold in Look mode on a touch screen) for a menu of what you can do right there: dig, wall, make a room, build, rally soldiers, and more.</p>
+  <h3>Tools</h3><p><b>Dig</b> marks soil for diggers; tap or drag over a marked space to unmark it (works for Wall and Rooms too). <b>Wall</b> fills open space with packed soil, above or below ground: seal off tunnels you don't need, slow floods, block raiders, and brace soaked ceilings so they don't cave in. <b>Rooms</b> paints chambers; paint into solid soil and it gets dug out. <b>Rally</b> sends soldiers to a spot. <b>Build</b> places gates, barricades, chimneys, bridges and more, plus decorations under Decor. <b>Erase</b> removes marks and rooms. <b>Brush</b> switches between 1, 2 and 3 ant wide brushes.</p>
   <h3>The bottom bar</h3><p>Tools sit on the left of the bar and screens on the right. On smaller screens, whatever doesn't fit folds into <b>More</b>. In a "Grow as you go" sandbox, new tools and screens appear as your colony grows, and the panel at the top left shows what your colony needs to reach its next tier. <b>Colony</b> shows stores and lets you customize your banner, ant looks and queen traits. <b>Jobs</b> sets how many workers forage, dig, nurse and haul, and how many soldiers and other castes to raise. <b>Discover</b> spends research on new abilities. <b>Records</b> shows your tier, milestones, graphs and famous ants. <b>Trails</b> switches map views: trails, traffic, wet soil, danger and room use.</p>
   <h3>Growing up</h3><p>Your colony climbs 10 tiers, from Founding to Supercolony. Each tier opens the way to new rooms, buildings, discoveries and decorations. Rooms and buildings arrive one at a time, at least two days apart. Milestones along the way give research.</p>
   <h3>Weather and soil</h3><p>Rain soaks into the soil before it floods. Soaked soil over a tunnel can cave in: build a wall nearby, or a door-head gate at the entrance. Tree roots can't be dug, but tunnels beside them never collapse.</p>
@@ -450,7 +450,7 @@ function colonyPanel() {
     <button class="btn" onclick="jobsScreen()">Open Jobs</button>
     <h3>Logistics (yesterday)</h3>
     <div class="stat"><div><b>${y ? y.in : '–'}</b>food brought in</div><div><b>${y ? y.eat : '–'}</b>meals eaten</div><div><b>${y ? y.born : '–'}</b>ants born</div><div><b>${y ? y.died : '–'}</b>ants died</div></div>
-    <h3>Rooms</h3><div class="stat">${Object.entries(ROOMS).filter(([k]) => k !== 'garden' || sm('fungus')).map(([k, r]) => `<div><b>${rc[k] || 0}</b>${r.name} tiles</div>`).join('')}</div>
+    <h3>Rooms</h3><div class="stat">${Object.entries(ROOMS).filter(([k]) => k !== 'garden' || sm('fungus')).map(([k, r]) => `<div><b>${rc[k] || 0}</b>${r.name} spaces</div>`).join('')}</div>
     <h3>Young queens</h3><p style="font-size:14px">With 40+ workers you can raise winged queens. They need lots of protein and fly off on a warm spring or summer morning.</p>
     <button class="btn leaf" ${nW < 40 ? 'disabled' : ''} onclick="S.colony.royals+=4;toast('The next 4 eggs will be raised as young queens.','good');closeModal()">Raise young queens (${S.colony.royals} queued)</button>
     <h3>Customize</h3><input type="text" maxlength="28" value="${esc(S.colony.name)}" oninput="S.colony.name=this.value||'Colony'" aria-label="Colony name">
@@ -484,7 +484,7 @@ function endGame(win, msg, stars) {
   const st = S.stats;
   modal(`<div class="card"><div class="sub">${win ? 'Victory' : 'Game over'}</div><h2>${win ? 'Well done!' : 'The colony has fallen'}</h2><p>${esc(msg)}</p>
     ${stars ? `<p style="font-size:40px;color:#e89a00;margin:4px 0">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</p>` : ''}
-    <div class="stat"><div><b>${S.day + 1}</b>days</div><div><b>${st.born}</b>ants born</div><div><b>${st.dug}</b>tiles dug</div><div><b>${st.kills}</b>creatures defeated</div><div><b>${S.facts.size}</b>Antpedia pages</div></div>
+    <div class="stat"><div><b>${S.day + 1}</b>days</div><div><b>${st.born}</b>ants born</div><div><b>${st.dug}</b>mouthfuls dug</div><div><b>${st.kills}</b>creatures defeated</div><div><b>${S.facts.size}</b>Antpedia pages</div></div>
     <div class="row2">${S.mode === 'challenge' ? `<button class="btn sun" onclick="playChallenge('${S.chal.id}')">Try again</button><button class="btn ghost" onclick="challengeScreen()">Challenges</button>` : ''}${S.mode !== 'challenge' && !win ? '<button class="btn sun" onclick="S.over=false;slotScreen(\'load\')">Load a save</button>' : ''}<button class="btn ${S.mode === 'challenge' || !win ? 'ghost' : 'sun'}" onclick="titleScreen()">Main menu</button></div></div>`);
 }
 

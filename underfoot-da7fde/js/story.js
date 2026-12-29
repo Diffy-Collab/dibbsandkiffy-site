@@ -55,7 +55,7 @@ X50.ticks.push(() => { const X = x50(), se = season(), yr = Math.floor(S.day / 2
   if (d('stored') > 0) lines.push(`My foragers carried home ${d('stored')} loads of food${d('stored') > 80 ? '. The larders are bursting' : ''}.`);
   if (d('deaths') > 0) lines.push(`We lost ${d('deaths')}. The workers carried them to the trash heap, as ants always have.`);
   if (d('kills') > 0) lines.push(`Our soldiers won ${d('kills')} fight${d('kills') === 1 ? '' : 's'}.`);
-  if (d('dug') > 20) lines.push(`The tunnels grew by ${d('dug')} squares. Our home is a city now.`);
+  if (d('dug') > 20) lines.push(`The tunnels grew by ${d('dug')} mouthfuls of soil. Our home is a city now.`);
   if (d('flights') > 0) lines.push(`${d('flights')} of my daughters flew away to start colonies of their own. Fly well, little queens.`);
   lines.push(pick(se === 3 ? ['Winter comes. We will huddle deep and wait.', 'The cold is coming. I can feel it in the soil.'] : se === 0 ? ['Spring at last. Time to lay.', 'The ground is warm again. Let the eggs come.'] : ['There is work to do.', 'The colony hums. I am content.', 'I wonder what tomorrow brings.']));
   X.diary.push({ y: yr - (X.diarySe === 3 ? 1 : 0) || 1, se: last, text: lines.join(' '), ants: S.ants.length }); X.diarySe = se; X.diaryBase = { ...S.stats, ants: S.ants.length };

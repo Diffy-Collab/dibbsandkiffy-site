@@ -47,10 +47,10 @@ function starterNest(hx, nW, foodMul) {
 const CHAPTERS = [
   { t: 'The founding queen', guide: [
       'Hi! I\'m Pip, a scout. Well... I will be, once I hatch. Right now it\'s just our queen, fresh from her mating flight.',
-      'She needs a safe chamber underground. Pick the Dig tool and mark a tunnel going straight down from where she stands, about 8 tiles deep.',
+      'She needs a safe chamber underground. Pick the Dig tool and mark a tunnel going straight down from where she stands, about 8 ants deep.',
       'She\'ll dig it herself, then seal herself in and live off her own body fat while she raises her first tiny workers.'],
     goals: [
-      { t: 'Dig 8 tiles of tunnel', f: b => S.stats.dug - b.dug >= 8 },
+      { t: 'Dig a tunnel 8 ants long', f: b => S.stats.dug - b.dug >= 8 },
       { t: 'The queen lays eggs', f: b => S.stats.eggs >= 3 },
       { t: 'Raise your first worker', f: b => S.stats.born >= 1 },
       { t: 'Have 3 workers', f: () => workers().length >= 3 }] },
@@ -67,10 +67,10 @@ const CHAPTERS = [
       'Royal chamber for the queen, a Nursery so brood grows faster, a Larder for food and a Midden for trash and the dead.',
       'Keep the midden away from the nursery. A dirty nest makes ants sick.'],
     goals: [
-      { t: 'Royal chamber: 4 tiles', f: () => S.roomCount.queen >= 4 },
-      { t: 'Nursery: 4 tiles', f: () => S.roomCount.nursery >= 4 },
-      { t: 'Larder: 6 tiles', f: () => S.roomCount.store >= 6 },
-      { t: 'Midden: 3 tiles', f: () => S.roomCount.midden >= 3 },
+      { t: 'Royal chamber: 4 spaces', f: () => S.roomCount.queen >= 4 },
+      { t: 'Nursery: 4 spaces', f: () => S.roomCount.nursery >= 4 },
+      { t: 'Larder: 6 spaces', f: () => S.roomCount.store >= 6 },
+      { t: 'Midden: 3 spaces', f: () => S.roomCount.midden >= 3 },
       { t: 'Have 15 workers', f: () => workers().length >= 15 }] },
   { t: 'Aphid ranchers', setup() { const x = S.home.x + 18, s = surf(x); mkFood('aphids', x, s - 1, { name: 'Aphids on a thistle', n: 8, found: true }); mkCreature('ladybug', x + 6, s - 6); },
     guide: [
@@ -138,7 +138,7 @@ function goalsView() {
 
 // ---------- challenges ----------
 const CHALLENGES = [
-  { id: 'dig', title: 'Speed dig', desc: 'Your nest needs to go deep, fast. Reach 45 tiles below the surface.', goal: 'Reach 45 tiles deep', limit: 3, stars: [1, 1.6],
+  { id: 'dig', title: 'Speed dig', desc: 'Your nest needs to go deep, fast. Reach 45 ants deep below the surface.', goal: 'Reach 45 ants deep', limit: 3, stars: [1, 1.6],
     cfg: { start: 'colony', workers: 14, peaceful: true }, setup() { S.colony.jobs = { forage: 15, dig: 70, nurse: 10, haul: 5 }; },
     win: () => S.stats.maxDepth >= 45, lose: () => !queen(), loseMsg: 'The queen died.' },
   { id: 'famine', title: 'Famine', desc: 'Nothing grows on the surface. Survive 4 days by hunting underground and rationing the larder.', goal: 'Survive 4 days with 10+ workers', limit: 5, stars: [4.1, 4.5],

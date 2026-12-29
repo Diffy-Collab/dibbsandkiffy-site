@@ -6,7 +6,7 @@ const nW_ = () => workers().length, nS_ = () => S.ants.filter(a => a.caste === '
 const TIERS = [
   { n: 'Founding', d: 'A lone queen and her first brood.', req: [] },
   { n: 'Hatchling nest', d: 'The first workers take over the chores.', req: [['Have 6 workers', () => nW_() >= 6], ['Build a larder', () => S.roomCount.store >= 1]], perk: 'Pebble barricades and the scent beacon' },
-  { n: 'Young colony', d: 'Tunnels spread and scouts range wide.', req: [['Have 15 workers', () => nW_() >= 15], ['Dig 60 tiles', () => S.stats.dug >= 60], ['Find 5 food sources', () => S.stats.found >= 5]], perk: 'Barracks, rest hall, leaf canopies and Discoveries' },
+  { n: 'Young colony', d: 'Tunnels spread and scouts range wide.', req: [['Have 15 workers', () => nW_() >= 15], ['Dig 60 mouthfuls', () => S.stats.dug >= 60], ['Find 5 food sources', () => S.stats.found >= 5]], perk: 'Barracks, rest hall, leaf canopies and Discoveries' },
   { n: 'Growing colony', d: 'Soldiers guard the halls.', req: [['Have 25 workers', () => nW_() >= 25], ['Have 3 soldiers', () => nS_() >= 3], ['Survive a storm', () => S.stats.rainSurvived >= 1]], perk: 'Granary, egg and pupa rooms, door-head gates, a 2nd queen trait' },
   { n: 'Established colony', d: 'A deep, busy nest.', req: [['Have 40 workers', () => nW_() >= 40], ['Dig 20 deep', () => S.stats.maxDepth >= 20], ['Store 60 food at once', () => S.tot.food >= 60]], perk: 'Honeypot vault, sun chamber and air chimneys' },
   { n: 'Thriving colony', d: 'It has seen a winter and fought for its home.', req: [['Have 55 workers', () => nW_() >= 55], ['Survive a winter', () => S.stats.winters >= 1], ['Defeat 15 enemies or prey', () => S.stats.kills >= 15]], perk: 'Winter hall, aphid barn and thatch domes' },
@@ -29,9 +29,9 @@ const MILES = [
   ['egg', 'First egg', 'The queen lays her first egg', () => S.stats.eggs >= 1, 3],
   ['worker1', 'First worker', 'Raise your first worker', () => S.stats.born >= 1, 3],
   ['food10', 'Full bellies', 'Bring home 10 food', () => S.stats.stored >= 10, 4],
-  ['dig50', 'Tunnel rats', 'Dig 50 tiles', () => S.stats.dug >= 50, 4],
-  ['dig500', 'Underground city', 'Dig 500 tiles', () => S.stats.dug >= 500, 10],
-  ['dig2000', 'Mole envy', 'Dig 2,000 tiles', () => S.stats.dug >= 2000, 20],
+  ['dig50', 'Tunnel rats', 'Dig 50 mouthfuls', () => S.stats.dug >= 50, 4],
+  ['dig500', 'Underground city', 'Dig 500 mouthfuls', () => S.stats.dug >= 500, 10],
+  ['dig2000', 'Mole envy', 'Dig 2,000 mouthfuls', () => S.stats.dug >= 2000, 20],
   ['deep15', 'Going down', 'Dig 15 deep', () => S.stats.maxDepth >= 15, 5],
   ['deep40', 'The deep dark', 'Dig 40 deep', () => S.stats.maxDepth >= 40, 12],
   ['pop25', 'Busy halls', 'Have 25 ants at once', () => S.ants.length >= 25, 6],
@@ -285,7 +285,7 @@ function recordsScreen(tab) {
     body = `<p style="font-size:14px">${got} of ${MILES.length} milestones reached. Each one gives research.</p><div class="mgrid">${MILES.map(([id, n, d, , rw]) => { const day = S.miles && S.miles[id]; return `<div class="ms ${day ? 'on' : ''}"><b>${day ? '🏆' : '🔒'} ${n}</b><span>${d}</span><small>${day ? 'Day ' + day : '+' + rw + ' research'}</small></div>`; }).join('')}</div>`;
   } else if (recTab === 'graphs') {
     const st = S.stats;
-    body = `<div class="stat"><div><b>${st.born}</b>ants raised</div><div><b>${st.deaths}</b>ants lost</div><div><b>${st.stored}</b>food brought in</div><div><b>${st.dug}</b>tiles dug</div><div><b>${st.maxDepth}</b>deepest</div><div><b>${st.kills}</b>creatures beaten</div><div><b>${st.honey}</b>honeydew</div><div><b>${S.day + 1}</b>days old</div></div>
+    body = `<div class="stat"><div><b>${st.born}</b>ants raised</div><div><b>${st.deaths}</b>ants lost</div><div><b>${st.stored}</b>food brought in</div><div><b>${st.dug}</b>mouthfuls dug</div><div><b>${st.maxDepth}</b>deepest</div><div><b>${st.kills}</b>creatures beaten</div><div><b>${st.honey}</b>honeydew</div><div><b>${S.day + 1}</b>days old</div></div>
       ${['Population', 'Food stores', 'Daily flow', 'Health and research'].map((n, i) => `<h3>${n}</h3><canvas class="chart" data-i="${i}" width="640" height="190"></canvas>`).join('')}`;
   } else if (recTab === 'curios') {
     body = curiosHTML();

@@ -11,7 +11,7 @@ const RREQ = { queen: [12, 3], court: [10, 2], nursery: [8, 2], eggs: [6, 2], pu
 const RMAT = r => ({ nursery: 'l', eggs: 'l', pupae: 'l', rest: 'l', queen: 'l', court: 'l', sun: 'l' })[r] || 'd';
 const RMATN = { l: 'soft leaf bits', d: 'soil pellets' };
 let RPLAN = [], RPLAN_T = -1;
-for (const r in RREQ) if (ROOMS[r] && !ROOMS[r]._req) { ROOMS[r]._req = 1; ROOMS[r].tip += ` Needs at least ${RREQ[r][0]} tiles${RREQ[r][1] > 1 ? `, ${RREQ[r][1]} tall` : ''}, then a little setting up.`; }
+for (const r in RREQ) if (ROOMS[r] && !ROOMS[r]._req) { ROOMS[r]._req = 1; ROOMS[r].tip += ` Needs at least ${RREQ[r][0]} spaces${RREQ[r][1] > 1 ? `, ${RREQ[r][1]} ants tall` : ''}, then a little setting up.`; }
 function rplanX() { const X = x50(); X.rplan ||= {}; X.rrec ||= {}; return X; }
 function planAt(k) { const X = S && S.x50; return X && X.rplan ? X.rplan[k] : undefined; }
 function planSet(k, r) { rplanX().rplan[k] = r; RPLAN_T = -1; }
@@ -43,8 +43,8 @@ function planRegions() {
   RPLAN = out; RPLAN_T = S.t; return out;
 }
 function planWord(g) {
-  if (g.tot < g.mn) return `Too small: add ${g.mn - g.tot}`; if (g.ph < g.mh) return `Make it ${g.mh} tall`; if (g.st === 'dig' && g.cut) return 'Dig a tunnel to it';
-  return g.st === 'dig' ? `Digging out: ${g.undug} tile${g.undug > 1 ? 's' : ''} left` : g.st === 'door' ? 'Needs a way in' : g.st === 'small' ? `Needs ${g.mn - g.n} more tile${g.mn - g.n > 1 ? 's' : ''}` : g.st === 'short' ? `Needs to be ${g.mh} tiles tall`
+  if (g.tot < g.mn) return `Too small: add ${g.mn - g.tot}`; if (g.ph < g.mh) return `Make it ${g.mh} ants tall`; if (g.st === 'dig' && g.cut) return 'Dig a tunnel to it';
+  return g.st === 'dig' ? `Digging out: ${g.undug} space${g.undug > 1 ? 's' : ''} left` : g.st === 'door' ? 'Needs a way in' : g.st === 'small' ? `Needs ${g.mn - g.n} more space${g.mn - g.n > 1 ? 's' : ''}` : g.st === 'short' ? `Needs to be ${g.mh} ants tall`
     : g.st === 'mat' ? `Bringing ${RMATN[g.mat]}: ${g.rec.m}/${g.M}` : `Setting up: ${Math.floor(g.rec.w / g.W * 100)}%`;
 }
 // a planned square and its dig mark belong together: soil without a mark gets one, rock drops out of the plan

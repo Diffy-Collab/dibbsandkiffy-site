@@ -8,7 +8,7 @@ ITEM.k = 'chewed wood'; ICOL.k = '#a08a6a';
 Object.assign(RECIPES, {
   acid: { n: 'Acid jars', in: { r: 1, s: 2 }, out: '2 jars', w: 12, tech: 'wargear', real: false, fact: 'jarwar', d: 'Soldiers carry one each and throw it. It splashes, then burns whatever stands in the puddle.' },
   ration: { n: 'War rations', in: { b: 1, j: 1 }, out: '3 packs', w: 10, tech: 'wargear', real: false, d: 'A badly hurt soldier eats hers and gets almost half her health back.' },
-  paste: { n: 'Wood paste', in: { k: 3 }, out: '8 lumps', w: 12, tech: 'wargear', real: true, fact: 'papernest', d: 'For paper walls (Build menu). Each square takes one lump. Workers patch damage with it too.' },
+  paste: { n: 'Wood paste', in: { k: 3 }, out: '8 lumps', w: 12, tech: 'wargear', real: true, fact: 'papernest', d: 'For paper walls (Build menu). Each space takes one lump. Workers patch damage with it too.' },
 });
 Object.assign(KIT_MAX, { acid: 10, ration: 12, paste: 32 }); JAR.acid = ['#7a9a10', '#d4f03a', '#56700a'];
 const GEAR_OUT = { acid: 2, ration: 3, paste: 8 };

@@ -13,8 +13,8 @@ function caveReveal(x0, y0) {
   for (const [x, y] of tiles) if (!seen(x, y)) newly++;
   for (const [x, y] of tiles) caveDone.add(K(x, y)); // all marked first, so revealing one tile never starts another flood
   for (const [x, y] of tiles) caveRv(x, y, 1); // radius 1 shows the walls around it too: the cavern's outline
-  if (newly >= 25 && !S.demo) { const X = x50(); X.caves = (X.caves || 0) + 1; toast(`Your ants broke into a cavern ${tiles.length >= 4000 ? 'so big they can\'t see the end of it' : 'about ' + tiles.length + ' tiles big'}!`, 'good', undefined, { x: x0, y: y0 });
-    if (typeof chron === 'function') chron('find', `Found a cavern (${tiles.length} tiles)`, { x: x0, y: y0 }); }
+  if (newly >= 25 && !S.demo) { const X = x50(); X.caves = (X.caves || 0) + 1; toast(`Your ants broke into a cavern ${tiles.length >= 4000 ? 'so big they can\'t see the end of it' : 'about ' + tiles.length + ' spaces big'}!`, 'good', undefined, { x: x0, y: y0 });
+    if (typeof chron === 'function') chron('find', `Found a cavern (${tiles.length} spaces)`, { x: x0, y: y0 }); }
   return newly;
 }
 // check around every ant's view and every dug tile for natural open space next to it

@@ -130,7 +130,7 @@ X50.draws.push((tx0, tx1) => { const X = S.x50, z = cam.z; if (!X || !X.giants |
 
 // "Dig it out": marks every square of it still under soil
 function bigDig(key, x, y) { const o = bigThings(x, x, y, y).find(q => q.key === key); if (!o) return; const M = bigMask(o.id); let n = 0; for (let b = 0; b < o.h; b++) for (let a = 0; a < o.w; a++) { const X = o.x0 + a, Y = o.y0 + b, k = K(X, Y); if (!M[b * o.w + a] || !(DIGT[getT(X, Y)] > 0) || S.digs.has(k)) continue; S.digs.add(k); if (S.fills) S.fills.delete(k); n++; }
-  if (typeof computeDigReach === 'function') computeDigReach(); inspect(null); if (!n) return toast('It\'s already marked. Diggers are on it.'); toast(bigTouched(o) ? `Marked ${n} squares. Diggers will uncover the ${bigLow(o.name).replace(/^the /, '')}.` : `Marked ${n} squares. Dig a tunnel to it so your ants can reach.`, 'fact'); }
+  if (typeof computeDigReach === 'function') computeDigReach(); inspect(null); if (!n) return toast('It\'s already marked. Diggers are on it.'); toast(bigTouched(o) ? `Marked ${n} spaces. Diggers will uncover the ${bigLow(o.name).replace(/^the /, '')}.` : `Marked ${n} spaces. Dig a tunnel to it so your ants can reach.`, 'fact'); }
 
 // ---------- tapping ----------
 function bigInfo(o, x, y) { const [w, h] = [o.w, o.h], got = o.kind !== 'cur' || (S.curioGot || []).includes(o.key), p = bigOpen(o), out = p >= 0.97, note = o.kind === 'giant' ? GIANTS[o.q.k][4] : o.kind === 'radio' ? 'It still crackles out the weather, so you hear when bad weather is coming. It works anywhere.' : CUR[o.id] ? CUR[o.id].note : '';

@@ -104,7 +104,7 @@ function stopMusic(fade = 1.5) {
 // a short piece over the music, which dips while it plays
 function playSting(name) {
   if (!Music.started || !musicOn() || document.hidden) return;
-  const t = Music.ctx.currentTime;
+  Music.stingT = performance.now(); const t = Music.ctx.currentTime;
   Music.music.gain.cancelScheduledValues(t); Music.music.gain.setTargetAtTime(0.2, t, 0.25);
   Music.sting.src = 'music/' + name + '.mp3'; Music.sting.currentTime = 0; Music.sting.play().catch(() => {});
 }

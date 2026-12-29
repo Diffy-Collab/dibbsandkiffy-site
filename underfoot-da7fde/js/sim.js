@@ -777,7 +777,7 @@ function colonyTick() {
   for (const [k, v] of S.pher) { const nv = v * phd; if (nv < 0.03) S.pher.delete(k); else S.pher.set(k, nv); }
   // food adjacency for foragers
   S.foodAdj = new Map(); S.foodAdjP = new Map();
-  S.stems = new Set(); for (const e of S.ents) if (e.kind === 'flower' && !e.dead && e.h > 1) for (let y = e.y + 1; y <= e.base; y++) S.stems.add(K(e.x, y));
+  S.stems = new Set(); for (const e of S.ents) if (e.kind === 'flower' && !e.dead && e.h > 1) { const g = flState(e).g || 0; for (let y = Math.max(e.y + 1, Math.ceil(e.base + 1 - (e.base - e.y + 0.65) * g)); y <= e.base && g > 0.2; y++) S.stems.add(K(e.x, y)); } // only as high as the stem has grown
   for (const e of S.ents) {
     if (!e.food || !e.found || e.dead || e.amt < 1) continue;
     if (e.kind === 'tree' && !sm('fungus')) continue;

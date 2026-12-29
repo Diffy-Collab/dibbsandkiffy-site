@@ -60,11 +60,11 @@ function ideasTick() {
   fetchTick();
 }
 // ---------- 17 + 11. daily task and seasonal goals ----------
-const DAILY = [['Dig 15 tiles', b => S.stats.dug - b.dug >= 15], ['Bring home 20 food', b => S.stats.stored - b.stored >= 20], ['Raise 2 ants', b => S.stats.born - b.born >= 2],
+const DAILY = [['Dig 15 mouthfuls', b => S.stats.dug - b.dug >= 15], ['Bring home 20 food', b => S.stats.stored - b.stored >= 20], ['Raise 2 ants', b => S.stats.born - b.born >= 2],
   ['Find a new food source', b => S.stats.found - b.found >= 1], ['Defeat a creature', b => S.stats.kills - b.kills >= 1], ['Collect 5 honeydew', b => (S.stats.honey || 0) - (b.honey || 0) >= 5]];
 const curCount = () => Object.keys(S.curios || {}).length;
 const SEASON_GOALS = [
-  [['Raise 6 ants', b => S.stats.born - b.born >= 6], ['Find 3 kinds of flower', () => new Set(S.ents.filter(e => e.kind === 'flower' && e.found && e.ft !== undefined).map(e => e.ft)).size >= 3], ['Watch a butterfly come out', b => (S.stats.bfly || 0) - (b.bfly || 0) >= 1], ['Dig 40 tiles', b => S.stats.dug - b.dug >= 40]],
+  [['Raise 6 ants', b => S.stats.born - b.born >= 6], ['Find 3 kinds of flower', () => new Set(S.ents.filter(e => e.kind === 'flower' && e.found && e.ft !== undefined).map(e => e.ft)).size >= 3], ['Watch a butterfly come out', b => (S.stats.bfly || 0) - (b.bfly || 0) >= 1], ['Dig 40 mouthfuls', b => S.stats.dug - b.dug >= 40]],
   [['Bring home 80 food', b => S.stats.stored - b.stored >= 80], ['Collect 20 honeydew', b => (S.stats.honey || 0) - (b.honey || 0) >= 20], ['Defeat 2 creatures', b => S.stats.kills - b.kills >= 2], ['Weather a storm', b => (S.stats.rainSurvived || 0) - (b.rainSurvived || 0) >= 1]],
   [['Bring home 60 food', b => S.stats.stored - b.stored >= 60], ['Find a curiosity', b => curCount() - (b.cur || 0) >= 1], ['Have 20 workers', () => workers().length >= 20], ['Keep 30 food in store', () => (S.tot.food || 0) >= 30]],
   [['Keep 25 food in store', () => (S.tot.food || 0) >= 25], ['Keep the nest clean', () => S.colony.health >= 80], ['Keep the queen well', () => { const q = queen(); return q && q.hp > q.maxHp * 0.8; }], ['No ant starves all winter', b => S.day % 24 === 23 && (S.stats.starve || 0) === (b.starve || 0)]],
@@ -103,8 +103,8 @@ function yearReview() {
     <div class="j-ribbon"><span>Year ${y} in review</span></div>
     <h2>${esc(S.cfg.name || 'Your colony')}</h2>
     <div class="j-stars">${[0, 1, 2].map(i => `<img src="${gIcon(i < stars ? 'star' : 'star0')}" alt="${i < stars ? '★' : '☆'}" style="animation-delay:${0.15 + i * 0.22}s">`).join('')}</div>
-    <div class="j-stamps">${stamp('egg', d.born, 'ants raised')}${stamp('lost', d.lost, 'ants lost')}${stamp('food', d.food, 'food brought home')}${stamp('dig', d.dug, 'squares dug')}${stamp('fight', d.kills, 'creatures beaten')}${stamp('curio', d.cur, 'treasures found')}${stamp('crowd', S.maxW || workers().length, 'most workers at once')}${stamp('flag', TIERS[tierOf()].n, 'colony tier')}</div>
-    ${best ? `<div class="j-hero"><div class="j-medal"><img src="${hudIcon(best.caste === 'soldier' ? 'Soldiers' : 'Workers')}" alt=""></div><div><div class="j-hl">Ant of the year</div><div class="j-name">${esc(antName(best))}</div><div class="j-feat">${(best.loads || 0).toLocaleString('en-US')} loads carried${best.kills ? ' · ' + best.kills + ' creatures beaten' : ''}${best.dug ? ' · ' + best.dug + ' squares dug' : ''}</div></div></div>` : ''}
+    <div class="j-stamps">${stamp('egg', d.born, 'ants raised')}${stamp('lost', d.lost, 'ants lost')}${stamp('food', d.food, 'food brought home')}${stamp('dig', d.dug, 'mouthfuls dug')}${stamp('fight', d.kills, 'creatures beaten')}${stamp('curio', d.cur, 'treasures found')}${stamp('crowd', S.maxW || workers().length, 'most workers at once')}${stamp('flag', TIERS[tierOf()].n, 'colony tier')}</div>
+    ${best ? `<div class="j-hero"><div class="j-medal"><img src="${hudIcon(best.caste === 'soldier' ? 'Soldiers' : 'Workers')}" alt=""></div><div><div class="j-hl">Ant of the year</div><div class="j-name">${esc(antName(best))}</div><div class="j-feat">${(best.loads || 0).toLocaleString('en-US')} loads carried${best.kills ? ' · ' + best.kills + ' creatures beaten' : ''}${best.dug ? ' · ' + best.dug + ' mouthfuls dug' : ''}</div></div></div>` : ''}
     <div class="j-story">${story.map(s => `<p>${esc(s)}</p>`).join('')}</div>
     <div class="row2"><button class="btn plank" onclick="closeModal()">On to Year ${y + 1} <span class="arr">➜</span></button></div></div>`);
   S.yearBase = snap(); S.maxW = workers().length; sfx.good();
@@ -343,7 +343,7 @@ function colonyScore() {
   const curios = Object.keys(S.curios || {}).length, facts = S.facts ? S.facts.size : 0, techs = Object.keys(S.tech || {}).length, health = colonyHealthShown();
   const parts = [
     ['Ants', live.length, live.length * 10], ['Brood growing', S.brood.length, S.brood.length * 3], ['Queen alive', q ? 'yes' : 'no', q ? 100 : 0],
-    ['Food in store', food, food], ['Room squares', roomSq, roomSq * 2], ['Tunnels dug', st.dug, Math.round(st.dug * 0.25)], ['Deepest dig', st.maxDepth || 0, (st.maxDepth || 0) * 2],
+    ['Food in store', food, food], ['Room spaces', roomSq, roomSq * 2], ['Tunnels dug', st.dug, Math.round(st.dug * 0.25)], ['Deepest dig', st.maxDepth || 0, (st.maxDepth || 0) * 2],
     ['Discoveries bought', techs, techs * 25], ['Antpedia pages', facts, facts * 5], ['Curiosities found', curios, curios * 15], ['Creatures beaten', st.kills, st.kills * 6],
     ['Winters survived', st.winters, st.winters * 200], ['Days lived', S.day, S.day * 5],
   ];
@@ -507,7 +507,7 @@ function drawBrushPreview() {
     ctx.setLineDash(unmark ? [4, 3] : []); ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},.95)`; ctx.beginPath(); ctx.roundRect(sx + 1.5, sy + 1.5, z - 3, z - 3, z * 0.18); ctx.stroke();
     if (unmark && z >= 14) { ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(sx + z * 0.32, sy + z / 2); ctx.lineTo(sx + z * 0.68, sy + z / 2); ctx.stroke(); }
   }
-  if (tool === 'room' && typeof roomAdvice === 'function') { const ad = roomAdvice(roomType); if (ad) { const txt = (ROOMS[roomType].name) + ': ' + ad.have + ' of ~' + ad.want + ' squares', sx = wsx(x0 + brush) + 8, sy = wsy(y0) + 2;
+  if (tool === 'room' && typeof roomAdvice === 'function') { const ad = roomAdvice(roomType); if (ad) { const txt = (ROOMS[roomType].name) + ': ' + ad.have + ' of ~' + ad.want + ' spaces', sx = wsx(x0 + brush) + 8, sy = wsy(y0) + 2;
     ctx.font = '700 12px Nunito, sans-serif'; const w = ctx.measureText(txt).width + 14; ctx.setLineDash([]); ctx.fillStyle = 'rgba(20,13,8,.85)'; ctx.beginPath(); ctx.roundRect(sx, sy, w, 22, 8); ctx.fill(); ctx.fillStyle = ad.col; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, sx + 7, sy + 11.5); } }
   ctx.restore();
 }
@@ -579,7 +579,7 @@ function buildPlan(x, y) {
   if (bt === 'dew') return P([x - 0.65, s - 2.3, 2.3, 2.3], s >= WL ? 'Pick dry ground' : cost(8), 8, 'dew');
   if (bt === 'thatch') { let m = 0; for (let dx = -4; dx <= 4; dx++) m += S.mounds[x + dx] || 0; return P([x - 1.6, s - 2.6, 4.2, 2.8], !m ? 'Point at an ant hill' : thatchAt(x) ? 'This hill already has one' : cost(12), 12, 'dome'); }
   if (bt === 'beacon') return P([x, s - 3.2, 1, 3.2], y >= s ? 'Place it above ground' : null, 0, 'plume');
-  if (bt === 'gate') { const sp = gateSpan(x, y), xs = (sp || [K(x, y)]).map(KX), ys = (sp || [K(x, y)]).map(KY), bx = Math.min(...xs), by = Math.min(...ys); return P([bx, by, Math.max(...xs) - bx + 1, Math.max(...ys) - by + 1], tt !== T.AIR && tt !== T.WATER ? 'Point at an open tunnel' : !sp ? 'Too wide: 3 squares at most' : S.gates.has(K(x, y)) ? 'Already a gate here' : cost(4), 4, 'ring'); }
+  if (bt === 'gate') { const sp = gateSpan(x, y), xs = (sp || [K(x, y)]).map(KX), ys = (sp || [K(x, y)]).map(KY), bx = Math.min(...xs), by = Math.min(...ys); return P([bx, by, Math.max(...xs) - bx + 1, Math.max(...ys) - by + 1], tt !== T.AIR && tt !== T.WATER ? 'Point at an open tunnel' : !sp ? 'Too wide: 3 ants at most' : S.gates.has(K(x, y)) ? 'Already a gate here' : cost(4), 4, 'ring'); }
   if (bt === 'wheel') return P([x - 0.35, y - 0.35, 1.7, 1.7], !openTile(x, y) && tt !== T.WATER ? 'Pick an open spot' : S.wheels.length >= 8 ? 'You have 8 wheels already' : S.wheels.some(w => Math.abs(w.x - x) < 2 && Math.abs(w.y - y) < 2) ? 'Too close to another wheel' : cost(6), 6, 'ring');
   if (bt === 'sat') { const hx = S.home.x; return P([x - 2, s - 1, 5, 4], Math.abs(x - hx) < 24 ? 'At least 24 steps from home' : Math.abs(x - hx) > 170 ? 'Too far from home' : s >= WL ? 'Pick dry ground' : S.sats.some(o => Math.abs(o.x - x) < 20) ? 'Too close to another satellite nest' : S.sats.length >= 4 ? 'You have 4 already' : cost(25), 25, 'box'); }
   if (bt.startsWith('decor:')) { let yy = y; while (yy < y + 30 && !solid(x, yy + 1)) yy++; return P([x, yy, 1, 1], tt !== T.AIR ? 'Pick an open spot' : null, 0, 'box'); }
