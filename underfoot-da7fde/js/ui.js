@@ -146,7 +146,7 @@ function updateHud(force) { if (typeof alertBadge === 'function') alertBadge();
   const nW = workers().length, nS = fighters().length, t = S.tot; // supermajors fight too, so this matches the squads
   renderStats(nW, nS, t);
   $('speed').querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', (S.paused ? 0 : S.speed) === +b.dataset.s));
-  { const db = $('discBadge'), on = lateOn() && uiOK('discover'); $('bDisc').classList.toggle('hidden', !on); db.classList.toggle('hidden', !on || !(TECH.some(canBuy) || (typeof legCan === 'function' && legCan()))); }
+  { const db = $('discBadge'), on = lateOn() && uiOK('discover'); $('bDisc').classList.toggle('hidden', !on); db.classList.toggle('hidden', !on || !(typeof skCan === 'function' ? skCan() : TECH.some(canBuy))); }
   const pb = $('pediaBadge'); pb.textContent = S.newFacts; pb.classList.toggle('hidden', !S.newFacts);
   const gv = goalsView(), g = $('goals');
   if (gv) { g.classList.remove('hidden'); const nd = gv.items.filter(i => i.done).length; g.title = g.classList.contains('min') ? 'Show goals' : 'Hide goals'; g.setAttribute('aria-expanded', !g.classList.contains('min')); const gh = `<h3><span class="chev">▾</span><span class="gt">${esc(gv.title)}</span><span class="gc">${nd}/${gv.items.length}</span></h3><ul>${(nd < gv.items.length && gv.items.length > 5 ? gv.items.filter(i => !i.done) : gv.items.slice().sort((a, b) => !!a.done - !!b.done)).map(i => `<li class="${i.done ? 'done' : ''}">${esc(i.t)}</li>`).join('')}${nd && nd < gv.items.length && gv.items.length > 5 ? `<li class="done" style="text-decoration:none">${nd} finished</li>` : ''}</ul>${gv.timer ? `<div class="timer">${esc(gv.timer)}</div>` : ''}${gv.btn ? `<button class="btn ghost gbtn" onclick="event.stopPropagation(); ${gv.btn[1]}">${esc(gv.btn[0])}</button>` : ''}`; if (g._h !== gh) { g._h = gh; g.innerHTML = gh; } }
@@ -214,6 +214,7 @@ function goAlert(e) {
   if (e.fact && !e.at) { openPedia(e.fact); return; }
   const at = e.at; if (!at) return;
   if (at === 'records') { recordsScreen(); return; }
+  if (at === 'stars') { recordsScreen('stars'); return; }
   if (at === 'discover') { discoverScreen(); return; }
   closeModal();
   let x = at.x, y = at.y, ent = null;

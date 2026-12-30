@@ -271,12 +271,13 @@ function looksScreen() {
 let recTab = 'progress';
 function recordsScreen(tab) {
   if (tab) recTab = tab;
-  const tabs = [['progress', 'Progress'], ['miles', 'Milestones'], ['graphs', 'Graphs'], ['ants', 'Notable ants'], ['curios', 'Curiosities']].map(([k, n]) => `<button class="${recTab === k ? 'on' : ''}" onclick="recordsScreen('${k}')">${n}</button>`).join('');
+  const tabs = [['progress', 'Progress'], ['miles', 'Milestones'], ['graphs', 'Graphs'], ['ants', 'Notable ants'], ['curios', 'Curiosities'], ['stars', 'Star chart']].map(([k, n]) => `<button class="${recTab === k ? 'on' : ''}" onclick="recordsScreen('${k}')">${n}</button>`).join('');
   let body = '';
   if (recTab === 'progress') {
     const t = tierOf(), nx = TIERS[t + 1];
     body = (nx ? `<h3>Next: ${nx.n}</h3><ul class="chk">${nx.req.map(([n, f]) => `<li class="${f() ? 'ok' : ''}">${n}</li>`).join('')}</ul>${nx.perk ? `<p class="lead" style="margin-top:8px">Opens the way to: ${nx.perk}.</p>` : ''}` : '<p class="lead">You reached the top tier!</p>') +
       `<div class="pcs" style="margin-top:12px">${TIERS.map((T_, i) => pcd({ p: 't:' + i, t: T_.n, d: i > t + 1 ? '' : T_.d, badge: i + 1, cls: i <= t ? 'own' : i === t + 1 ? 'now' : 'dim', f: i <= t ? '<span class="okk">✓ Reached</span>' : i === t + 1 ? '<span class="lkk">Up next</span>' : T_.perk ? `<span class="lkk">${T_.perk}</span>` : '' })).join('')}</div>`;
+  } else if (recTab === 'stars') { body = starsHTML();
   } else if (recTab === 'miles') {
     const got = MILES.filter(m => S.miles && S.miles[m[0]]).length;
     body = `${mbar(got / MILES.length * 100, 'linear-gradient(90deg,#f5c242,#ffe48a)')}<p class="lead" style="margin-top:8px">${got} of ${MILES.length} reached. Each one gives research.</p><div class="pcs sm">${MILES.map(([id, n, d, , rw]) => { const day = S.miles && S.miles[id]; return pcd({ p: MILE_PIC[id] || 'n:weekly', t: n, d, cls: day ? 'own' : 'dim', f: day ? `<span class="okk">✓ Day ${day}</span>` : `<span class="lkk">+${rw} research</span>` }); }).join('')}</div>`;
