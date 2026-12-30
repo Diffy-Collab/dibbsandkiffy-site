@@ -224,7 +224,7 @@ function updateCreatures(dt) {
   const hx = S.home.x;
   for (const c of S.ents) {
     if (!c.def || c.dead || c.kind === 'worm') continue;
-    if (Math.abs(c.x - hx) > 280 && c.kind !== 'raider') continue;
+    if (Math.abs(c.x - hx) > 280 && c.kind !== 'raider' && !c.xl) continue; // a land boss fights wherever it lives
     // gravity: walkers left in mid-air (spawned there, or the ground dug away) drop to the ground
     if (!c.def.fly && c.def.zone !== 'pit' && c.def.zone !== 'home') {
       if (c.fallTo === undefined && !cWalk(c, c.x, c.y) && !SOLID[getT(c.x, c.y)]) { let y = c.y; while (y < c.y + 60 && !SOLID[getT(c.x, y + 1)] && getT(c.x, y + 1) !== T.WATER) y++; if (y !== c.y) { c.fallTo = y; c.path = null; } }
