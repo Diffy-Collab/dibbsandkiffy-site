@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dibbs & Kiffy</title>
-<meta name="description" content="Dibbs &amp; Kiffy LLC is a small family studio. We make the Diffy Cast picture books, Diffy Lab, the Underfoot ant colony game and more.">
+<meta name="description" content="Dibbs &amp; Kiffy LLC is a small family studio. We make the Diffy Cast picture books, Diffy Lab, the Undershoe ant colony game and more.">
 <link rel="stylesheet" href="fonts.css">
 <style>
 /* VOICE occasion: a children's-book studio, warm and calm, bedtime rather than party
@@ -139,18 +139,39 @@ footer a{color:var(--soft)}
 }
 @media (max-width:520px){nav ul a{font-size:15px}.mark span{display:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cast img{transition:none}}
+
+/* living logos (sitefx.js) */
+@font-face{font-family:Gluten;font-weight:100 900;font-display:swap;src:url(fonts/gluten.woff2) format('woff2')}
+.uf{overflow:hidden;scroll-margin-top:0}.us-sign{position:relative;height:clamp(230px,27vw,330px);margin:calc(-1*clamp(20px,4vw,50px)) calc(50% - 50vw) clamp(18px,3vw,34px)}
+.us-br{position:absolute;left:0;right:0;top:14px;height:64px;background:url(img/us-branch.webp) center/max(100%,900px) 100% no-repeat;filter:drop-shadow(0 6px 5px rgba(0,0,0,.5));z-index:2}
+.us-sign canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.us-bd{position:absolute;left:50%;top:clamp(96px,11vw,128px);transform:translate(-50%,0);transform-origin:50% -80px;padding:clamp(6px,1vw,12px) clamp(18px,3vw,40px) clamp(10px,1.4vw,18px);border-radius:18px;border:4px solid #2c1508;background:#8a5a32 url(img/us-board.webp) center/100% 100% no-repeat;box-shadow:0 5px 0 #1e0d04,0 16px 26px rgba(0,0,0,.5),inset 0 3px 0 rgba(255,228,175,.4),inset 0 -5px 0 rgba(40,16,4,.4);cursor:pointer;z-index:3}
+.us-bd::before,.us-bd::after{content:'';position:absolute;bottom:100%;margin-bottom:-2px;width:8px;height:300px;border-radius:3px;background:repeating-linear-gradient(-38deg,#ecc98c 0 3px,#b98a4c 3px 5px,#8a5f2c 5px 6px);box-shadow:0 0 0 2px #2c1508}.us-bd::before{left:16%}.us-bd::after{right:16%}
+.us-bd h2{font:800 clamp(46px,10.4vw,118px)/1.08 Gluten,'Lilita One',sans-serif;white-space:nowrap;letter-spacing:.01em;filter:drop-shadow(0 .05em 0 #7a3a0c) drop-shadow(0 .02em 0 #3a1a06) drop-shadow(0 .05em .05em rgba(20,8,0,.5))}
+.us-bd h2 i{font-style:normal;display:inline-block;padding:.06em .02em .08em;margin:-.06em -.02em -.08em;background:url(img/us-honey.webp) center/900% 100%,linear-gradient(180deg,#fff3b8 14%,#ffd060 42%,#f09a1c 74%,#b8621a 96%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:0;animation:usstep 6.4s ease-in-out calc(2.4s + var(--n)*.085s) infinite}
+@keyframes usstep{0%,9%,100%{transform:none}3%{transform:translateY(-.13em) rotate(-4deg)}6%{transform:translateY(.02em) rotate(2deg)}}
+.us-lf{position:absolute;pointer-events:none;overflow:visible;filter:drop-shadow(0 3px 2px rgba(20,8,0,.4))}.us-lf.a{width:clamp(84px,11vw,128px);left:-36px;top:-42px;transform:rotate(-12deg);animation:usrus 4.6s ease-in-out infinite alternate}.us-lf.b{width:clamp(70px,9vw,104px);right:-34px;bottom:-32px;transform:rotate(176deg);animation:usrus 5.4s ease-in-out 1s infinite alternate}@keyframes usrus{to{rotate:4deg}}
+.us-tl{font-size:clamp(30px,4vw,50px)}.us-tl em{font-style:normal;color:#ffc94d}
+.phone{overflow:hidden;gap:6px;padding:18px 10px;background:radial-gradient(120% 70% at 50% 38%,#2c1758 0%,#140a28 60%,#0c0618 100%)}.phone .dl-name{font-family:Bungee,'Lilita One',sans-serif;font-size:32px;letter-spacing:.02em}
+.dl-name i{font-style:normal;display:inline-block;color:hsl(calc(330 + var(--n)*27),92%,70%);animation:dlhop 3.6s ease-in-out calc(var(--n)*.09s) infinite}@keyframes dlhop{0%,16%,100%{transform:none}7%{transform:translateY(-9px) scale(1.08)}11%{transform:translateY(1px) scale(.97)}}
+.dl-cv{width:min(260px,100%);aspect-ratio:1;height:auto}.dl-cap{font:800 17px Nunito,sans-serif;color:#ffcf4a;animation:dlin .4s ease-out}@keyframes dlin{from{opacity:0;transform:translateY(6px)}}
+.phone img{width:92px;animation:dlbob 2.6s ease-in-out infinite}@keyframes dlbob{0%,100%{transform:rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+.labs button{padding:6px 14px;min-height:40px;border-radius:999px;background:#ffffff12;border:1px solid var(--edge);color:inherit;font:800 15px Nunito,sans-serif;cursor:pointer;transition:background .25s,color .25s,transform .25s}.labs button.on{background:var(--gold);color:#2a1a00;transform:translateY(-2px)}
+.phone .dl-name{white-space:nowrap}.us-sign canvas{filter:brightness(1.55) saturate(1.1)}
+@media (max-width:900px){.phone{width:min(100%,270px)!important;aspect-ratio:auto!important;padding:20px 8px 18px}.phone .dl-name{font-size:28px}.phone img{width:80px}.dl-cv{width:234px}}
+@media (prefers-reduced-motion:reduce){.us-bd h2 i,.us-lf,.dl-name i,.phone img,.dl-cap{animation:none}}
 </style>
 </head>
 <body>
 <header class="hero" id="top">
  <nav aria-label="Main">
   <a class="mark" href="#top"><i aria-hidden="true"></i><span>Dibbs &amp; Kiffy</span></a>
-  <ul><li><a href="#books">Books</a></li><li><a href="#diffy-lab">Diffy Lab</a></li><li><a href="#underfoot">Underfoot</a></li><li><a href="#contact">Contact</a></li></ul>
+  <ul><li><a href="#books">Books</a></li><li><a href="#diffy-lab">Diffy Lab</a></li><li><a href="#undershoe">Undershoe</a></li><li><a href="#contact">Contact</a></li></ul>
  </nav>
  <svg class="sky" id="sky" aria-hidden="true"></svg>
  <div class="hero-text">
   <h1>Stories and science for curious minds</h1>
-  <p>We make the Diffy Cast picture books, Diffy Lab, a science playground for phones and tablets, and Underfoot, an ant colony game on the way. Gentle, true, and made at home by Dibbs and Kiffy.</p>
+  <p>We make the Diffy Cast picture books, Diffy Lab, a science playground for phones and tablets, and Undershoe, an ant colony game on the way. Gentle, true, and made at home by Dibbs and Kiffy.</p>
   <div class="btns"><a class="btn p" href="#books">See the books</a><a class="btn s" href="#diffy-lab">Meet Diffy Lab</a></div>
  </div>
  <div class="hill">
@@ -177,12 +198,12 @@ footer a{color:var(--soft)}
 
 <section class="band lab" id="diffy-lab">
  <div class="wrap lab-grid">
-  <div class="phone" aria-hidden="true"><img src="img/diffy-lab-icon.webp" alt=""><b>Diffy Lab</b><span>Android phones &amp; tablets<br>iPhone &amp; iPad soon</span></div>
+  <div class="phone" aria-hidden="true"><b class="dl-name"><i style="--n:0">D</i><i style="--n:1">I</i><i style="--n:2">F</i><i style="--n:3">F</i><i style="--n:4">Y</i> <i style="--n:6">L</i><i style="--n:7">A</i><i style="--n:8">B</i></b><canvas class="dl-cv"></canvas><em class="dl-cap">Molecules</em><img src="img/diffy-lab-icon.webp" alt=""><span>Android phones &amp; tablets<br>iPhone &amp; iPad soon</span></div>
   <div>
    <span class="tag">Out now on Google Play. Coming soon to the App Store.</span>
    <h2>A science playground in your pocket</h2>
    <p>Build real molecules from all 118 elements, steer lasers through lenses, shape sound, grow crystals, wire circuits, move air around a house and drop things on other worlds. Every experiment follows real science, with challenges, lessons and a penguin story that ties it all together.</p>
-   <div class="labs" aria-label="The eight labs"><span>Molecules</span><span>Light</span><span>Sound</span><span>Life</span><span>Crystals</span><span>Electricity</span><span>Airflow</span><span>Gravity</span></div>
+   <div class="labs" role="group" aria-label="The eight labs. Tap one to see it in the phone"><button type="button">Molecules</button><button type="button">Light</button><button type="button">Sound</button><button type="button">Life</button><button type="button">Crystals</button><button type="button">Electricity</button><button type="button">Airflow</button><button type="button">Gravity</button></div>
    <ul class="facts">
     <li><b>Free to start</b>A starter kit in every lab, then one unlock for everything.</li>
     <li><b>No ads, ever</b>And no accounts or logins.</li>
@@ -201,14 +222,15 @@ footer a{color:var(--soft)}
  </div>
 </section>
 
-<section class="band uf" id="underfoot">
+<section class="band uf" id="undershoe"><span id="underfoot"></span>
+ <div class="us-sign"><div class="us-br"></div><div class="us-bd"><h2 aria-label="Undershoe"><span aria-hidden="true"><i style="--n:0">U</i><i style="--n:1">n</i><i style="--n:2">d</i><i style="--n:3">e</i><i style="--n:4">r</i><i style="--n:5">s</i><i style="--n:6">h</i><i style="--n:7">o</i><i style="--n:8">e</i></span></h2><svg class="us-lf a" viewBox="-6 -22 146 90" aria-hidden="true"><path d="M4 34Q56 6 112 26" fill="none" stroke="#5a3c18" stroke-width="4.5" stroke-linecap="round"></path><g transform="translate(11.2 31.4) rotate(-54) scale(1)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#6db843" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g><g transform="translate(26.1 24.4) rotate(42) scale(1.1)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#4f9a35" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g><g transform="translate(40.9 18.9) rotate(-54) scale(1.2)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#86c850" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g><g transform="translate(55.8 15.7) rotate(42) scale(1)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#6db843" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g><g transform="translate(70.6 15.4) rotate(-54) scale(1.1)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#4f9a35" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g><g transform="translate(85.5 17.9) rotate(42) scale(1.2)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#86c850" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g><g transform="translate(100.3 23.0) rotate(-54) scale(1)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#6db843" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g></svg><svg class="us-lf b" viewBox="-6 -22 146 90" aria-hidden="true"><path d="M4 34Q56 6 112 26" fill="none" stroke="#5a3c18" stroke-width="4.5" stroke-linecap="round"></path><g transform="translate(12.1 31.0) rotate(-54) scale(1)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#6db843" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g><g transform="translate(29.4 23.0) rotate(42) scale(1.1)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#4f9a35" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g><g transform="translate(46.7 17.4) rotate(-54) scale(1.2)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#86c850" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g><g transform="translate(64.1 15.2) rotate(42) scale(1)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#6db843" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g><g transform="translate(81.4 16.9) rotate(-54) scale(1.1)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#4f9a35" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g><g transform="translate(98.7 22.4) rotate(42) scale(1.2)"><path d="M0 0C7 -11 21 -12 31 0C21 11 7 11 0 0Z" fill="#86c850" stroke="#234a16" stroke-width="2"></path><path d="M3 0H27M10 0L15 -5M10 0L15 5M17 0L21 -4M17 0L21 4" stroke="#d6f0a8" stroke-width="1.2" fill="none" opacity=".85"></path><path d="M4 -3C10 -9 18 -9 25 -4" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35"></path></g></svg></div><canvas aria-hidden="true"></canvas></div>
  <div class="wrap">
   <div class="uf-head">
-   <div><span class="tag">In development</span><h2>Underfoot: <em>an ant colony</em> you can watch grow</h2></div>
+   <div><span class="tag">In development</span><h3 class="us-tl"><em>An ant colony</em> you can watch grow</h3></div>
    <p>Start with one queen in the dirt and build a living colony. Dig tunnels, paint nurseries and larders, raise brood from egg to worker, and send foragers out into a meadow full of flowers, spiders, frogs and rival ants. The seasons change the world above and below ground, and everything the ants do is based on how real ants live.</p>
   </div>
   <div class="uf-gal" role="list">
-   <button class="uf-g" role="listitem" data-i="0" aria-label="Enlarge: Start a campaign, a sandbox or a game with friends"><img src="img/uf-title.webp?v=1227" width="1600" height="800" alt="The Underfoot title screen: honey-colored lettering wrapped in leaves above a carved wooden menu with detailed round icons" loading="lazy"><span>Start a campaign, a sandbox or a game with friends</span></button>
+   <button class="uf-g" role="listitem" data-i="0" aria-label="Enlarge: Start a campaign, a sandbox or a game with friends"><img src="img/uf-title.webp?v=1230b" width="1600" height="800" alt="The Undershoe title screen: a wooden sign hanging from a branch by two ropes, with a line of ants marching across it and the menu on planks below" loading="lazy"><span>Start a campaign, a sandbox or a game with friends</span></button>
    <button class="uf-g" role="listitem" data-i="1" aria-label="Enlarge: One living world, above and below ground"><img src="img/uf-world.webp?v=1227" width="1600" height="800" alt="A summer meadow with a birch tree, flowers and a bush, and the ant nest's rooms in the soil below" loading="lazy"><span>One living world, above and below ground</span></button>
    <button class="uf-g" role="listitem" data-i="2" aria-label="Enlarge: Every room is dug and stocked by your ants"><img src="img/uf-nest.webp?v=1227" width="1600" height="800" alt="A cutaway of the nest: heaps of sugar in the larder, a glowing mushroom garden, the royal chamber, a barracks and more" loading="lazy"><span>Every room is dug and stocked by your ants</span></button>
    <button class="uf-g" role="listitem" data-i="3" aria-label="Enlarge: Cook meals and breed little critters"><img src="img/uf-farm.webp?v=1227" width="1600" height="800" alt="The kitchen, with jars on the shelf and ants making bread, above a critter ranch with a herd of golden pill bugs" loading="lazy"><span>Cook meals and breed little critters</span></button>
@@ -264,7 +286,7 @@ footer a{color:var(--soft)}
    <h3>Get in touch</h3>
    <p style="margin:6px 0 12px">Questions about the books, the app, schools or press:</p>
    <a class="mail" id="mail" href="mailto:hello@dibbsandkiffy.com">hello@dibbsandkiffy.com</a>
-   <dl><dt>Company</dt><dd>Dibbs &amp; Kiffy LLC</dd><dt>Books</dt><dd>Paperbacks on Amazon</dd><dt>App</dt><dd><a href="https://play.google.com/store/apps/details?id=com.dibbsandkiffy.diffylab">Diffy Lab on Google Play</a>; iPhone &amp; iPad soon</dd><dt>Games</dt><dd>Underfoot and more, in development</dd></dl>
+   <dl><dt>Company</dt><dd>Dibbs &amp; Kiffy LLC</dd><dt>Books</dt><dd>Paperbacks on Amazon</dd><dt>App</dt><dd><a href="https://play.google.com/store/apps/details?id=com.dibbsandkiffy.diffylab">Diffy Lab on Google Play</a>; iPhone &amp; iPad soon</dd><dt>Games</dt><dd>Undershoe and more, in development</dd></dl>
   </div>
  </div>
 </section>
@@ -296,7 +318,7 @@ footer a{color:var(--soft)}
  document.getElementById('yr').textContent=new Date().getFullYear();
 }
 
-// Underfoot: tap a screenshot to enlarge it (arrows, swipe, Esc), tabs and expandable cards
+// Undershoe: tap a screenshot to enlarge it (arrows, swipe, Esc), tabs and expandable cards
 (() => {
   const box = document.getElementById('ufBox'); if (!box) return;
   const items = [...document.querySelectorAll('.uf-g')].map(b => ({ src: b.querySelector('img').src, alt: b.querySelector('img').alt, cap: b.querySelector('span').textContent }));
@@ -314,5 +336,6 @@ footer a{color:var(--soft)}
   tabs.forEach((b, k) => { b.onclick = () => pick(b); b.onkeydown = e => { if (e.key === 'ArrowRight') pick(tabs[(k + 1) % tabs.length]); if (e.key === 'ArrowLeft') pick(tabs[(k - 1 + tabs.length) % tabs.length]); }; });
 })();
 </script>
+<script src="sitefx.js?v=1230c" defer></script>
 </body>
 </html>
