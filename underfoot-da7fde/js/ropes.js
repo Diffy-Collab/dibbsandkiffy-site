@@ -2,7 +2,7 @@
 // no ant can walk to, a worker strings a silk line across the open air from the nearest place ants can stand, and from then
 // on the colony climbs along it. Kept in S.x50.ropes as { t: [tile keys, from the main side to the island], p: 0..1 }.
 'use strict';
-x50fact('silkline', 'Nest', 'Crossing the gap', 'Ants are good at getting over gaps. Weaver ants and army ants link their own bodies into living chains and bridges, and weaver ants borrow silk from their larvae to hold a nest together. In Underfoot, workers string a silk line to reach places they couldn\'t walk to.');
+x50fact('silkline', 'Nest', 'Crossing the gap', 'Ants are good at getting over gaps. Weaver ants and army ants link their own bodies into living chains and bridges, and weaver ants borrow silk from their larvae to hold a nest together. In Six Legs Marching, workers string a silk line to reach places they couldn\'t walk to.');
 const ROPE_FLOOD = 1500; let ropeT = -99;
 const ropeAir = (x, y) => tAt(x, y) === T.AIR && y >= surf(x) - 2;
 function ropeSync() { const R = (S.x50 && S.x50.ropes) || []; S.ropeK = new Set(); for (const r of R) if (r.p >= 1) for (const k of r.t) S.ropeK.add(k); }

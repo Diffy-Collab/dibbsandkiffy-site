@@ -344,7 +344,7 @@ function titleScreen() {
   document.getElementById('hud').classList.add('hidden');
   startDemo();
   const pl = (ic, cls, act, title, sub, id) => `<button class="${cls}"${id ? ` id="${id}"` : ''} onclick="${act}"><img class="pic" src="${gIcon(ic)}" alt=""><span class="pt">${title}<small>${sub}</small></span></button>`;
-  modal(`<div id="title" class="card"><div class="t-logo"><h1 data-t="Underfoot">Underfoot</h1><img class="t-ant" src="${hudIcon('Workers')}" alt=""></div><div class="t-ribbon"><span>Grow an ant colony. Discover how real ants live.</span></div>
+  modal(`<div id="title" class="card"><div class="t-logo"><h1 aria-label="Six Legs Marching"><span>Six Legs</span><span>Marching</span></h1><img class="t-ant" src="${hudIcon('Workers')}" alt=""></div><div class="t-ribbon"><span>Grow an ant colony. Discover how real ants live.</span></div>
   <div class="big">
     ${hasSave() ? pl('play', 'main', 'continueGame()', 'Continue', 'Pick up where you left off', 'contBtn') : ''}
     ${pl('crown', hasSave() ? '' : 'main', "setupScreen('campaign')", 'Campaign', 'From one queen to a dynasty')}
