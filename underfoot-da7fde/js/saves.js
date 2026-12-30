@@ -155,7 +155,7 @@ async function exportRec(rec) {
 }
 async function importText(text) {
   const o = JSON.parse(text);
-  if (!o || o.underfoot !== 1 || !o.z || typeof o.z.d !== 'string') throw new Error('Not a Six Legs Marching save file');
+  if (!o || o.underfoot !== 1 || !o.z || typeof o.z.d !== 'string') throw new Error('Not a Undershoe save file');
   const d = JSON.parse(await unpackText(o.z));
   if (!d || !d.v || !d.ants || !d.cfg) throw new Error('Save file is damaged');
   return { meta: { ...(o.meta || {}), savedAt: Date.now() }, z: o.z };
@@ -177,7 +177,7 @@ async function slotScreen(mode) {
   const f = $('impFile'); if (f) f.onchange = async () => {
     const file = f.files[0]; if (!file) return;
     try { pendingImport = await importText(await file.text()); slotScreen('import'); }
-    catch (e) { toastless('That file isn\'t a working Six Legs Marching save.'); }
+    catch (e) { toastless('That file isn\'t a working Undershoe save.'); }
   };
   const list = await listSlots();
   if (!$('slotList')) return;

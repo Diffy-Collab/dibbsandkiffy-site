@@ -13,7 +13,7 @@ function penguinImg(who) { if (penguinArt[who]) return penguinArt[who]; const c 
   g.fillStyle = s; g.beginPath(); g.moveTo(20, 62); g.quadraticCurveTo(48, 74, 76, 62); g.lineTo(76, 70); g.quadraticCurveTo(48, 82, 20, 70); g.fill(); g.beginPath(); g.moveTo(58, 72); g.lineTo(70, 92); g.lineTo(60, 92); g.lineTo(52, 74); g.fill();
   return (penguinArt[who] = c.toDataURL()); }
 const HOST_LINES = [
-  [['kiffy', 'Welcome to Six Legs Marching! Down there is a brand-new queen, all alone, about to start an empire.'], ['dibbs', 'She seals herself in and lives off her own body fat until her first workers hatch. Tough lady.']],
+  [['kiffy', 'Welcome to Undershoe! Down there is a brand-new queen, all alone, about to start an empire.'], ['dibbs', 'She seals herself in and lives off her own body fat until her first workers hatch. Tough lady.']],
   [['dibbs', 'Her first daughters are up! Time to send the bravest ones outside to find food.'], ['kiffy', 'Watch the trails. Every ant that finds food leaves a scent line for the others to follow.']],
   [['kiffy', 'A real home needs rooms. Nurseries for the babies, a larder for snacks...'], ['dibbs', '...and a trash heap. Ants are tidier than most people I know.']],
   [['dibbs', 'Aphids! The ants guard them like tiny cows and drink the sweet honeydew they make.'], ['kiffy', 'Keep an eye out for ladybugs. To a ladybug, an aphid herd is an all-you-can-eat buffet.']],
