@@ -11,7 +11,10 @@ const ONCE = /(Tip|Warn|Warned|Warn80|Told)$/; // tips and warnings that show on
   const ser = window.serialize; window.serialize = function () { const d = ser.apply(this, arguments); if (d) { d.x50 = S.x50 || {}; const T1 = {}; for (const k in S) if (ONCE.test(k) && S[k]) T1[k] = S[k]; d.x50.told = T1; } return d; };
   const res = window.restore; window.restore = function (d) { window._x50Hold = 1; TOLD = (d && d.x50 && d.x50.told) || (d && (d.ants || []).some(a => a.caste === 'major') ? { majorTip: 1 } : null); try { var r = res.apply(this, arguments); } finally { window._x50Hold = 0; TOLD = null; } S.x50 = (d && d.x50) || {}; const T1 = S.x50.told; if (T1) { for (const k in T1) if (ONCE.test(k)) S[k] = T1[k]; } else if (S.ants.some(a => a.caste === 'major')) S.majorTip = 1; return r; };
   const ct = window.colonyTick; window.colonyTick = function (...a) { const r = ct.apply(this, a); try { if (S && !S.demo && !window._x50Hold && S.t - (S.x50T || 0) >= 1) { S.x50T = S.t; for (const f of X50.ticks) { try { f(); } catch (e) { console.error(e); } } } } catch (e) { console.error(e); } return r; };
-  const du = window.drawUpgrades; window.drawUpgrades = function (tx0, tx1, ty0, ty1) { const r = du ? du.apply(this, arguments) : undefined; for (const f of X50.draws) { try { f(tx0, tx1, ty0, ty1); } catch (e) { console.error(e); } } return r; };
+  // things that stand on the ground (bug hotel, weather vane, radio, memorial stones, dump, fence) are painted before the creatures, so nobody walks behind them
+  const isBack = f => f.back ??= /X\.hotels\)|drawVane\(|S\.memorial \|\||X\.dump;|region !== 'backyard'|= X\.radio/.test(String(f));
+  const de = window.drawEnts; window.drawEnts = function (tx0, tx1, ty0, ty1) { for (const f of X50.draws) if (isBack(f)) { try { f(tx0, tx1, ty0, ty1); } catch (e) { console.error(e); } } return de.apply(this, arguments); };
+  const du = window.drawUpgrades; window.drawUpgrades = function (tx0, tx1, ty0, ty1) { const r = du ? du.apply(this, arguments) : undefined; for (const f of X50.draws) { if (isBack(f)) continue; try { f(tx0, tx1, ty0, ty1); } catch (e) { console.error(e); } } return r; };
 })();
 const nearTile = (x, y, tx0, tx1, ty0, ty1) => x >= tx0 - 1 && x <= tx1 + 1 && y >= ty0 - 1 && y <= ty1 + 1;
 const isFighter = a => a.caste === 'soldier' || a.caste === 'major';

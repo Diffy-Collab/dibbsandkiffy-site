@@ -517,7 +517,7 @@ function treeSprite(t, sea, P) {
       barkHole(g, X(hx), Y(hy), rx * P, ry * P, P, t.g); } }
   const dead = stg === 'snag' || stg === 'falling';
   trunkVolume(g, X(cx), trunkHalf(t, 0.01) * P, Y(top), Y(t.s + below), LC, !dead && f > 0.3 && t.sp !== 'pine');
-  drawSkel(g, t, X, Y, P, sea, f < 0.9 || dead || (t.grow ?? 1) < 0.85 || t.sp === 'pine', dead ? 5 - shed : 9);
+  drawSkel(g, t, X, Y, P, sea, f < 0.9 || dead || !!t.forkK || (t.grow ?? 1) < 0.85 || t.sp === 'pine', dead ? 5 - shed : 9);
   if (typeof floraBark === 'function') floraBark(g, t); // its own bark color, and from here on its own leaf color (flora.js)
   if (dead) {
     // gray, weathered wood with bark peeling off in patches, and shelf fungus on the trunk
@@ -544,7 +544,7 @@ function treeSprite(t, sea, P) {
     let grow = 99;
     if (spring) {
       if (!t.leafDist || t.leafDist.length !== leaves.length) {
-        const tw = t.skel.filter(b => b.d >= 1);
+        const tw = t.skel.filter(b => b.d >= 1 && (!t.forkK || b.d < 4)); /* the finest twigs of an open crown add nothing here but time */
         t.leafDist = leaves.map(([lx, ly]) => { let m = 99; for (const b of tw) { const d = segDist(lx, ly, b.x0, b.y0, b.x1, b.y1); if (d < m) m = d; } return m; });
         t.leafMax = Math.max(1, ...t.leafDist);
       }
@@ -588,6 +588,8 @@ function treeSprite(t, sea, P) {
           if (bk > 0.4 && h < 0.3) { g.fillStyle = '#c2ef84'; g.beginPath(); g.ellipse(X(bx + 0.2), Y(by - rr * 0.8), rr * 0.5 * P, rr * 0.3 * P, -0.5, 0, 7); g.fill(); } } }
       g.globalAlpha = 1;
     }
+    // open crowns carry leaves on their lower twigs too; they thin out and drop with the rest
+    let nT = 0; if (t.forkK && !young) for (const [L, k] of [[0, 1.2], [1, 1], [2, 0.8], [3, 0.5]]) { g.fillStyle = pal[L]; g.beginPath(); for (const b of t.skel) { if (b.d < 4) continue; const h = 0.75 * hash(Math.floor(b.x1 * 7), Math.floor(b.y1 * 7), 33); if (h > f * 0.85 || (L === 3 && h > 0.4) || (L === 2 && h > 0.65)) continue; const r = (0.6 + h * 0.6) * (sea === 0 ? 0.4 + 0.6 * f : 1); leafClump(g, X(b.x1 - (L - 1) * 0.12), Y(b.y1 + 0.2 - L * 0.16), r * k * P, Math.floor(b.x1 * 31 + b.y1 * 17 + L * 7), L === 3 ? 5 : 4); if (++nT % 50 === 0) { g.fill(); g.beginPath(); } } g.fill(); } /* in small batches: one giant shape is far slower to fill */
     if (TREE_SP[t.sp] && TREE_SP[t.sp].jungle) drawLianas(g, t, X, Y, P);
     if (t.vr === 'willow') drawWillow(g, t, X, Y, P, pal, f);
     // round, sun-lit volume over the whole crown and each clump
