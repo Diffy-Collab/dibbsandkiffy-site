@@ -130,6 +130,7 @@ function spaceThreats() {
   if (X.wx) { const w = X.wx; if (w.told) items.push({ kind: w.k, t: w.at, fixed: 1 }); else tItem(w.k, () => w.at, v => w.at = v); } // once the radio has announced it, it stays put
   if (X.armyWarn) items.push({ kind: 'army', t: X.armyWarn, fixed: 1 });
   if (X.drAt != null) tItem('drought', () => X.drAt, v => X.drAt = v);
+  if (X.exp && X.exp.lord) for (const l in X.exp.lord) { const st = X.exp.lord[l]; if (st.st === 'lair' && st.warn) items.push({ kind: 'lord', t: st.wake, fixed: 1 }); else if (st.st === 'march') items.push({ kind: 'lord', t: S.t, fixed: 1 }); } // nothing else lands on top of a land boss
   if (!items.length) return;
   const gap = threatGap() * DAY, calm = 1.5 * DAY, busy = (X.inc || []).some(i => i.kind !== 'winter');
   // winter counts as a threat too: nothing else lands close to the day it starts

@@ -53,13 +53,14 @@ X50.ticks.push(() => {
 x50fact('zombie', 'Enemies', 'Zombie-ant fungus', 'A fungus called Ophiocordyceps infects ants. It takes over the ant\'s body, makes it climb a plant and bite down, then grows a stalk out of its head that rains spores on ants below. Healthy colonies spot sick nestmates and carry them far away.');
 X50.ticks.push(() => {
   const X = x50(); X.zomb ||= [];
+  const sickMax = Math.max(2, Math.round(S.ants.length * 0.06)); let sickN = 0; for (const a of S.ants) if (a.zomb && !a.dead) sickN++; // a few at a time, never the whole nest
   for (const z of X.zomb) if (z.y < surf(z.x) && getT(z.x, z.y) !== T.WOOD && z.y < gtop(z.x) - 1.5) z.y = Math.round(gtop(z.x)) - 1; // what she was on is gone, or it was only a leaf roof
   if (X.classMode || !colonyReady(10)) return;
   const quar = !!X.quar, wet = S.rain || season() === 1;
   for (const a of S.ants) { if (a.dead) continue;
     if (!a.zomb && a.caste === 'worker' && a.y < surf(a.x) && wet && season() !== 3 && (X.zLast || 0) + DAY * 2 < S.t && R() < 0.00025) { a.zomb = S.t; X.zLast = S.t; if (!X.zTold) { X.zTold = 1; toast(antName(a) + ' has caught zombie-ant fungus! Turn on Quarantine in Orders to stop it spreading.', 'bad', 'zombie', a); unlock('zombie'); } }
     if (a.zomb && S.t - a.zomb > DAY * 0.8) { X.zomb.push({ x: a.x, y: a.y, t: S.t, top: a.y < surf(a.x) }); killAnt(a, 'fungus'); continue; }
-    if (!a.zomb && a.caste !== 'queen') for (const z of X.zomb) if (S.t - z.t < DAY * 2 && Math.abs(z.x - a.x) <= 3 && Math.abs(z.y - a.y) <= 3 && R() < (quar ? 0.0015 : 0.008)) { a.zomb = S.t; break; } }
+    if (!a.zomb && a.caste !== 'queen') for (const z of X.zomb) if (S.t - z.t < DAY * 2 && Math.abs(z.x - a.x) <= 3 && Math.abs(z.y - a.y) <= 3 && sickN < sickMax && R() < (quar ? 0.001 : 0.005)) { a.zomb = S.t; sickN++; break; } }
   X.zomb = X.zomb.filter(z => S.t - z.t < DAY * 3 && !(quar && Math.abs(z.x - S.home.x) < 30 && S.t - z.t > DAY * 0.25 && (z.gone = true)));
 });
 (() => { const br = window.brain; window.brain = function (a) { if (a.zomb && S.x50 && S.x50.quar && underground(a.x, a.y) && a.caste !== 'queen') { if (goTo(a, (x, y) => y < surf(x) && Math.abs(x - S.home.x) > 14, null, 6000)) { a.goal = 'Kept out of the nest (sick)'; return; } } if (a.zomb && S.t - a.zomb > DAY * 0.5 && a.y < surf(a.x)) { a.goal = 'Climbing, under the fungus\'s control'; if (goTo(a, (x, y) => y < surf(x) - 2, null, 400)) return; } return br.apply(this, arguments); }; })();

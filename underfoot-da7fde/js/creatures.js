@@ -246,7 +246,7 @@ function updateCreatures(dt) {
         a.hp -= c.def.atk * (c.def.hostile ? dmod() : 1) * perkM('def') * (typeof antDefMul === 'function' ? antDefMul(a) : 1); a.hurtBy = c;
         if (a.hp <= 0 && typeof upgLastStand === 'function') upgLastStand(a, c);
         if (a.caste === 'soldier' && !a.target) a.target = c;
-        if (a.hp <= 0) { const eats = c.kind === 'spider' || c.kind === 'centipede' || c.kind === 'antlion'; killAnt(a, eats ? 'eaten' : 'killed'); if (eats) { c.full = S.t + BIO * (c.kind === 'antlion' ? 0.5 : 0.35); c.path = null; } }
+        if (a.hp <= 0) { const eats = c.kind === 'spider' || c.kind === 'centipede' || c.kind === 'antlion'; killAnt(a, eats ? 'eaten' : 'killed'); if (eats) { c.full = S.t + BIO * (c.kind === 'antlion' ? 1 : 0.5); c.path = null; } }
       }
     }
     if (c.path) { cMove(c, dt); continue; }
