@@ -176,7 +176,7 @@ setInterval(() => { const now = performance.now(); if (TOASTED.size > 80) for (c
   if (!TOASTQ.length || now - toastCalm < 9000 || !$('modal').classList.contains('hidden') || [...$('toasts').children].some(e => !e.classList.contains('pin'))) return;
   const q = TOASTQ.shift(); toastCalm = now; TOASTED.set(q.a[0], now); toastShow(...q.a); }, 500);
 // how long a message stays: long enough to read. Press and hold one to keep it; tap it to put it away.
-function toastLife(el, ms) { let end = 0, left = ms, tm = 0, hold = 0; const run = () => { clearTimeout(tm); if (el.classList.contains('pin')) return; end = performance.now() + left; tm = setTimeout(() => el.remove(), left); };
+function toastLife(el, ms) { let end = 0, left = ms, tm = 0, hold = 0; const run = () => { clearTimeout(tm); if (el.classList.contains('pin')) return; end = performance.now() + left; tm = setTimeout(() => { if (window.logFly) logFly(el); el.remove(); }, left); };
   const lift = () => { clearTimeout(hold); if (el.isConnected) run(); }; run();
   el.addEventListener('pointerdown', () => { if (!el.classList.contains('pin')) { clearTimeout(tm); left = Math.max(1500, end - performance.now()); } el._kept = false; hold = setTimeout(() => { if (el.classList.contains('pin')) return; el._kept = true; el.classList.add('pin'); if (!el.classList.contains('go')) { const s = document.createElement('small'); s.textContent = ' Tap to close'; el.append(s); } try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { } }, 450); });
   el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift); el.addEventListener('pointerleave', lift); el.addEventListener('contextmenu', e => e.preventDefault());
@@ -194,7 +194,7 @@ function toastShow(msg, kind = '', factId, at) {
   // the player's own taps get instant replies; those are not news, so they stay out of the log
   if (kind && toastMine() && (where || factId || performance.now() - lastInput > 400)) logAlert(msg, kind, where, factId);
   const box = $('toasts'); box.prepend(el);
-  while (box.children.length > 3) { const o = [...box.children].reverse().find(c => !c.classList.contains('pin') && c !== el); if (!o) break; o.remove(); }
+  while (box.children.length > 3) { const o = [...box.children].reverse().find(c => !c.classList.contains('pin') && c !== el); if (!o) break; if (window.logFly) logFly(o); o.remove(); }
   toastLife(el, clamp(3000 + msg.length * 65, 5500, 11000) + (kind === 'bad' ? 1500 : 0));
 }
 function logAlert(msg, kind, at, fact) {
@@ -263,7 +263,7 @@ function inspect(o, refresh) {
     if (o.zomb && !o.enemy && typeof sickCard === 'function') h += sickCard(o);
     { const b = bestSkill(o); if (b) h += `<div class="row"><span>Best skill</span><b>${b.replace(/ (\d)$/, (m, n) => ' ' + '★'.repeat(+n))}</b></div>`; }
     if (o.caste === 'worker') {
-      h += `<div class="row"><span>Job</span><b>${({ forage: 'Forager', dig: 'Digger', nurse: 'Nurse', haul: 'Hauler' })[o.job]}${o.lock ? ' (locked)' : ''}</b></div>`;
+      h += `<div class="row"><span>Job</span><b>${({ forage: 'Forager', dig: 'Digger', nurse: 'Nurse', haul: 'Hauler', free: 'Free' })[o.job]}${o.lock ? ' (locked)' : ''}</b></div>`;
       h += `<div class="jobpick">${Object.keys(JOBNAME).map(j => `<button class="${o.lock && o.job === j ? 'on' : ''}" onclick="setAntJob(${o.id},'${j}')">${JOBNAME[j]}</button>`).join('')}<button class="${o.lock ? '' : 'on'}" onclick="setAntJob(${o.id},'auto')">Auto</button></div>`;
     }
     if ((o.caste === 'soldier' || o.caste === 'major') && !o.enemy && typeof SQUADS !== 'undefined') { const q = sqOf(o); h += `<div class="row"><span>Squad</span><b style="color:${SQUADS[q].c}">${SQUADS[q].n}${typeof sqLeader === 'function' && sqLeader(q) === o ? ' ★ leader' : ''}</b></div>${typeof antLvl === 'function' ? `<div class="row"><span>Combat level</span><b>${antLvl(o)}</b></div>${(o.arts || []).length ? `<div style="font-size:12.5px;margin:2px 0 4px">Arts: ${(o.arts).map(k => ARTS[k] ? ARTS[k].n : k).join(', ')}</div>` : ''}` : ''}<div class="sqpick-ins">${S.squads.map((s0, j) => `<button class="${j === q ? 'on' : ''}" style="--sqc:${SQUADS[j].c}" onclick="sqMove(${o.id},${j})"><i></i>${SQUADS[j].n.split(' ')[0]}</button>`).join('')}</div>`; }

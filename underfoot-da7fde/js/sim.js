@@ -248,11 +248,11 @@ function stepMove(a, dt) {
 }
 
 // ---------- job allocation ----------
+// how many workers each job gets, plus the free ones waiting for a job. Always adds up to every worker you have
+function jobPlan(n) { const J = S.colony.jobs, F = S.colony.free || 0, W1 = { forage: J.forage, dig: J.dig, nurse: J.nurse, haul: J.haul, free: F }; let tot = 0; for (const k in W1) tot += W1[k]; if (!tot) { W1.free = tot = 1; } const out = {}, rest = []; let used = 0; for (const k in W1) { const v = W1[k] / tot * n; out[k] = Math.floor(v + 1e-6); used += out[k]; rest.push([v - out[k], k]); } rest.sort((a, b) => b[0] - a[0]); for (let i = 0; used < n; i++, used++) out[rest[i % rest.length][1]]++; return out; }
 function allocateJobs() {
   const ws = workers(); if (!ws.length) return;
-  const J = S.colony.jobs, tot = J.forage + J.dig + J.nurse + J.haul || 1;
-  const want = {}; for (const j in J) want[j] = Math.round(J[j] / tot * ws.length);
-  const have = { forage: 0, dig: 0, nurse: 0, haul: 0 }; for (const a of ws) have[a.job]++;
+  const want = jobPlan(ws.length), have = { forage: 0, dig: 0, nurse: 0, haul: 0, free: 0 }; for (const a of ws) have[a.job]++;
   for (const a of ws) {
     if (a.lock || have[a.job] <= want[a.job] || a.carry || a.cb || a.act) continue;
     const need = Object.keys(want).find(j => have[j] < want[j]);
@@ -280,11 +280,11 @@ function brain(a, q) {
   if (a.hurtBy && !a.hurtBy.dead && a.hurtBy.kind === 'antlion' && dist(a.px, a.py, a.hurtBy.px, a.hurtBy.py) < 4) { const h = a.hurtBy; a.hurtBy = null; if (goTo(a, (x, y) => Math.abs(x - h.x) >= 4 && y < surf(x), null, 600)) { a.goal = 'Scrambling out of a pit!'; return; } }
   if (a.hurtBy && !a.hurtBy.dead && dist(a.px, a.py, a.hurtBy.px, a.hurtBy.py) < 2) { a.target = a.hurtBy; a.goal = 'Fighting back'; return; }
   if (a.hp < a.maxHp * 0.55 && S.roomCount.rest > 0 && !a.carry) { if (S.rooms.get(K(a.x, a.y)) === 'rest') { a.goal = 'Resting to heal'; a.act = { t: 3 }; return; } if (goTo(a, (x, y, k) => roomOf(k) === 'rest' && standsFree(x, y), null, 6000)) { a.goal = 'Going to the rest hall'; return; } }
-  let order = { forage: ['forage', 'nurse', 'haul', 'dig'], dig: ['dig', 'nurse', 'haul', 'forage'], nurse: ['nurse', 'haul', 'forage', 'dig'], haul: ['haul', 'nurse', 'dig', 'forage'] }[a.job];
+  let order = { forage: ['forage', 'nurse', 'haul', 'dig'], dig: ['dig', 'nurse', 'haul', 'forage'], nurse: ['nurse', 'haul', 'forage', 'dig'], haul: ['haul', 'nurse', 'dig', 'forage'] }[a.job] || []; // free workers have no job, but still step in for hungry brood
   // emergencies: hungry brood or queen with no nurse nearby
   if (a.job !== 'nurse' && S.needNurse && R() < 0.6) order = ['nurse', ...order.filter(j => j !== 'nurse')];
   for (const j of order) if (JOBS[j](a, q)) return;
-  wander(a); a.think = 1.5 + R() * 2; // nothing to do: check again a little later
+  wander(a); if (a.job === 'free' && a.goal === 'Resting') a.goal = 'Free, waiting for a job'; a.think = 1.5 + R() * 2; // nothing to do: check again a little later
 }
 const JOBS = {
   forage(a) {

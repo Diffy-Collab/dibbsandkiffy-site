@@ -334,22 +334,26 @@ function anteaterAI(c) {
 }
 
 // ---------- jobs screen ----------
+{ const st = document.createElement('style'), ant = "url(\"data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 20"><g fill="none" stroke="#5a2c14" stroke-width="1.6" stroke-linecap="round"><path d="M14 11l-4 7M17 11l0 7M20 11l4 7M27 7l4-5M28 8l5-2"/></g><g fill="#c0703a" stroke="#4a2410" stroke-width="1.2"><ellipse cx="7.5" cy="9.5" rx="6.6" ry="5"/><ellipse cx="17" cy="10" rx="4.6" ry="3.3"/><circle cx="25" cy="9" r="4.2"/></g><circle cx="26.6" cy="8" r="1.1" fill="#1a0c06"/></svg>') + "\")"; st.textContent = `.jpool{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:4px 0 14px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.32);box-shadow:inset 0 0 0 1.5px rgba(200,146,63,.45)}.jpool.has{box-shadow:inset 0 0 0 2px #9be04a,0 0 14px rgba(155,224,74,.22)}.jpool>b{font:800 26px/1 Nunito,sans-serif;color:#ffe9b8}.jpool small{margin-left:auto;font-size:13.5px;opacity:.8}.jpool .btn{margin-left:auto}.jants{display:flex;flex-wrap:wrap;gap:3px;max-width:100%}.jants i{width:27px;height:16px;background:${ant} center/contain no-repeat}.stp button:disabled{filter:grayscale(.8) brightness(.6);cursor:default}`; document.head.appendChild(st); }
 const JOBNAME = { forage: 'Forage', dig: 'Dig', nurse: 'Nurse', haul: 'Haul' };
 const JOBTIP = { forage: 'Find food, hunt prey and bring it home', dig: 'Dig marked tunnels and build walls', nurse: 'Feed the queen and larvae, move brood', haul: 'Clean up trash and tidy food' };
-function jobStep(k, d) { const J = S.colony.jobs; J[k] = clamp(J[k] + d, 0, 100); jobsScreen(); }
+// minus sends a worker to the free pool, plus takes one from it. Nobody moves to another job unless you say so
+function jobStep(k, d) { const P = jobPlan(workers().length); d = d > 0 ? Math.min(d, P.free) : -Math.min(-d, P[k]); if (!d) return; P[k] += d; P.free -= d; const J = S.colony.jobs; for (const j in JOBNAME) J[j] = P[j]; S.colony.free = P.free; allocateJobs(); jobsScreen(); }
+function jobShare() { const P = jobPlan(workers().length), J = S.colony.jobs, L = Object.keys(JOBNAME); let t = 0; for (const j of L) t += P[j]; for (const j of L) J[j] = t ? P[j] : 1; S.colony.free = 0; allocateJobs(); jobsScreen(); }
+// hold a button to keep going
+{ let tm = 0, el = null; const stop = () => { clearTimeout(tm); el = null; }; const again = c => { if (el === null) return; const b = document.querySelector(`#modal [data-js="${c}"]`); if (!b || b.disabled) return stop(); b.click(); tm = setTimeout(again, 85, c); }; addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('#modal .stp button'); if (!b || !b.dataset.js) return; el = 1; tm = setTimeout(again, 420, b.dataset.js); }, true); for (const n of ['pointerup', 'pointercancel', 'blur']) addEventListener(n, e => { if (n !== 'blur' || e.target === window) stop(); }, true); }
 function casteStep(k, d) { S.colony.caste[k] = clamp((S.colony.caste[k] || 0) + d, 0, 40); jobsScreen(); }
 function jobsScreen() {
   lateInit();
-  const ws = workers(), J = S.colony.jobs, tot = J.forage + J.dig + J.nurse + J.haul || 1;
-  const now = { forage: 0, dig: 0, nurse: 0, haul: 0 }; for (const a of ws) now[a.job]++;
+  const ws = workers(), P = jobPlan(ws.length), now = { forage: 0, dig: 0, nurse: 0, haul: 0, free: 0 }; for (const a of ws) now[a.job]++;
   const locked = ws.filter(a => a.lock).length, JP = { forage: 'n:forage', dig: 'n:dig', nurse: 'p:brood', haul: 'n:haul' };
-  const jobs = Object.keys(JOBNAME).map(k => pcd({ p: JP[k], t: JOBNAME[k], d: JOBTIP[k], f: stepr(`jobStep('${k}',-5)`, Math.round(J[k] / tot * ws.length), now[k] + ' now', `jobStep('${k}',5)`, JOBNAME[k]) })).join('');
+  const jobs = Object.keys(JOBNAME).map(k => pcd({ p: JP[k], t: JOBNAME[k], d: JOBTIP[k], f: stepr(`jobStep('${k}',-1)`, P[k], now[k] === P[k] ? '&nbsp;' : now[k] + ' now', `jobStep('${k}',1)`, JOBNAME[k]).replace('<button', `<button data-js="${k}-" ${P[k] ? '' : 'disabled'}`).replace(/<button(?=[^>]*More)/, `<button data-js="${k}+" ${P.free ? '' : 'disabled'}`) })).join('');
   const goals = {}; for (const a of S.ants) if (a.caste !== 'queen') goals[a.goal] = (goals[a.goal] || 0) + 1;
   const top = Object.entries(goals).sort((p, q) => q[1] - p[1]).slice(0, 6), nOf = k => S.ants.filter(a => a.caste === k).length;
   const cast = Object.entries(CASTES).filter(([, c]) => hasTech(c.tech)), cs = (k, n, v, dn, up) => pcd({ p: CASTE_PIC[k] || 'n:forage', t: n, f: stepr(dn, v + '%', nOf(k) + ' now', up, n), badge: '' });
   const beetles = S.ents.filter(e => e.kind === 'beetle' && !e.dead).length, maxB = 2 + S.sats.length;
   modal(`<div class="card cw">${cx()}<div class="sub">Jobs</div><h2>${ws.length} workers</h2>
-    <p class="lead">Set how many you want in each job. For one ant, tap it and pick its job${locked ? ` (${locked} set by hand)` : ''}.</p>
+    <div class="jpool${P.free ? ' has' : ''}"><span class="jants" aria-hidden="true">${'<i></i>'.repeat(Math.min(24, P.free))}</span><b>${P.free}</b><span>free${P.free > 24 ? ' workers' : ''}</span>${P.free ? '<button class="btn ghost mini" onclick="jobShare()">Share out</button>' : '<small>Tap − on a job to free some</small>'}</div>
     <div class="pcs">${jobs}</div>
     <h3>Castes</h3><p class="lead">Share of your adults to raise. Well-fed larvae fill the gaps.${lateOn() && !cast.length ? ' Find more castes in Discoveries.' : ''}</p>
     <div class="pcs">${cs('soldier', 'Soldiers', S.colony.soldier, 'S.colony.soldier=clamp(S.colony.soldier-5,0,50);jobsScreen()', 'S.colony.soldier=clamp(S.colony.soldier+5,0,50);jobsScreen()')}${cast.map(([k, c]) => cs(k, c.name + 's', S.colony.caste[k], `casteStep('${k}',-2)`, `casteStep('${k}',2)`)).join('')}

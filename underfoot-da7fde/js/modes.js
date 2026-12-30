@@ -57,11 +57,13 @@ const CHAPTERS = [
   { t: 'First foragers', guide: [
       'We\'re hatched! We\'re small, but we\'re hungry and so is the queen.',
       'Foragers head out to scout. When one finds food, she lays a scent trail home and others follow it. Watch the glowing green trails.',
-      'Tip: open the Colony panel to choose how many ants forage, dig, nurse and haul.'],
+      'Tip: open the Colony panel to choose how many ants forage, dig, nurse and haul.',
+      'Missed a message? The Log button at the bottom keeps every one.'],
     goals: [
       { t: 'Discover 2 food sources', f: b => S.stats.found - b.found >= 2 },
       { t: 'Store 10 food', f: b => S.stats.stored - b.stored >= 10 },
-      { t: 'Have 8 workers', f: () => workers().length >= 8 }] },
+      { t: 'Have 8 workers', f: () => workers().length >= 8 },
+      { t: 'Open the Log', f: () => !!(S.ui && S.ui.logSeen) }] },
   { t: 'Home sweet home', guide: [
       'A real colony needs rooms. Pick Rooms, choose a type, and paint it in the soil. Diggers will clear it out for you.',
       'Royal chamber for the queen, a Nursery so brood grows faster, a Larder for food and a Midden for trash and the dead.',
