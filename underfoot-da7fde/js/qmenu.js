@@ -28,7 +28,7 @@ function qmItems(x, y, wx, wy) {
   if (planAt(k) !== undefined) out.push(['Remove this ' + ROOMS[planAt(k)].name.toLowerCase() + ' plan', () => { planRemove(k); qmClose(); }]);
   if (uiOK('room') && under && (t === T.AIR || DIGT[t]) && t !== T.WATER) {
     const rooms = Object.entries(ROOMS).filter(([r]) => r !== room && roomOK(r) && (r !== 'garden' || sm('fungus')) && (r !== 'glow' || hasTech('glow')));
-    if (rooms.length) out.push(['Make a room here', rooms.map(([r, R]) => [R.name, () => qmDo('room', () => applyOne(x, y), { room: r }), R.col])]);
+    if (rooms.length) out.push(['Make a room here', rooms.map(([r, R]) => [R.name + (q => q ? ` (${q.have} of ${q.want})` : '')(roomAdvice(r)), () => qmDo('room', () => applyOne(x, y), { room: r }), R.col])]);
   }
   const builds = Object.entries(BUILDS).filter(([b, B]) => b !== 'rm' && (!B[1] || hasTech(B[1])) && buildOK(b));
   if (builds.length && uiOK('build')) out.push(['Build here', builds.map(([b, B]) => [B[0], () => qmDo('build', () => { if (buildTap()) buildTapAt(x, y); else applyBuild(x, y, false); }, { build: b })])]);

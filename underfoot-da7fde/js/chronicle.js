@@ -30,7 +30,7 @@ x50fact('formicary', 'Ant science', 'Formicary', 'A formicary is an ant nest, an
     else if (/loads home/.test(txt)) chron('ants', `${antName(a)} has carried 100 loads home`, { x: a.x, y: a.y, id: a.id });
   } catch (e) { } return r; }; })();
 (() => { const la = window.logAlert; window.logAlert = function (msg, kind, at, fact) { const r = la.apply(this, arguments);
-  try { const cat = kind === 'bad' ? 'danger' : kind === 'good' ? 'news' : kind === 'fact' ? 'tips' : 'news'; if (!/^New Antpedia page/.test(msg)) chron(cat, msg, at && typeof at === 'object' ? at : null); } catch (e) { } return r; }; })();
+  try { const cat = kind === 'bad' ? 'danger' : kind === 'good' ? 'news' : kind === 'fact' ? 'tips' : 'news'; if (!/^New Antpedia page/.test(msg)) chron(cat, msg, at || null); } catch (e) { } return r; }; })();
 (() => { const ul = window.unlock; window.unlock = function (id) { const had = S && S.facts && S.facts.has(id); const r = ul.apply(this, arguments);
   try { if (S && S.facts && !had && S.facts.has(id) && FACT[id]) chron('find', `Discovered: ${FACT[id].t}`, null); } catch (e) { } return r; }; })();
 (() => { const mk = window.mkCreature; window.mkCreature = function (kind, x, y, o) { const c = mk.apply(this, arguments);
@@ -55,17 +55,18 @@ X50.ticks.push(() => {
 // ---------- the screen ----------
 let chronTab = 'all';
 function chronDay(t) { const d = Math.floor(dayOf(t)); return `Year ${Math.floor(d / 24) + 1}, day ${d % 24 + 1}`; }
-function chronGo(i) { const e = S.chron && S.chron[i]; if (!e || !e.at) return; goAlert({ at: e.at }); }
+let chronRows = []; // the rows on show, so Go stays right when news arrives while the Log is open
+function chronGo(i) { const e = chronRows[i]; const at = e && (e.at || msgDest(e.m)); if (at) goAlert({ at }); }
 function colonyLog(tab) {
   if (!S) return; if (tab) chronTab = tab;
   S.chron ||= [];
   if (!S.chron.length && S.log && S.log.length) for (const e of S.log.slice().reverse()) S.chron.unshift({ t: e.t, c: e.kind === 'bad' ? 'danger' : e.kind === 'fact' ? 'tips' : 'news', m: e.msg, at: e.at && typeof e.at === 'object' ? e.at : null }); // bring in older pop-ups
   const L = S.chron.filter(e => chronTab === 'all' || e.c === chronTab || (chronTab === 'news' && e.c === 'day'));
   let rows = '', lastDay = '';
-  L.slice(0, 300).forEach(e => { const i = S.chron.indexOf(e), day = chronDay(e.t);
+  chronRows = L.slice(0, 300); chronRows.forEach((e, i) => { const day = chronDay(e.t);
     if (day !== lastDay) { rows += `<div class="chday">${day}</div>`; lastDay = day; }
     const f = dayOf(e.t) % 1, part = f < 0.25 ? 'morning' : f < 0.5 ? 'midday' : f < 0.68 ? 'evening' : 'night';
-    rows += `<div class="chrow" style="box-shadow:inset 4px 0 0 ${CHRON_COL[e.c] || '#ccc'}">${pic(CAT_PIC[e.c] || 'n:pip')}<div><b>${esc(e.m)}${e.n > 1 && e.k ? ` <small>×${e.n}</small>` : ''}</b><small>${part}</small></div>${e.at ? `<button class="btn ghost" onclick="chronGo(${i})">Go</button>` : ''}</div>`; });
+    rows += `<div class="chrow" style="box-shadow:inset 4px 0 0 ${CHRON_COL[e.c] || '#ccc'}">${pic(CAT_PIC[e.c] || 'n:pip')}<div><b>${esc(e.m)}${e.n > 1 && e.k ? ` <small>×${e.n}</small>` : ''}</b><small>${part}</small></div>${e.at || msgDest(e.m) ? `<button class="btn ghost" onclick="chronGo(${i})">Go</button>` : ''}</div>`; });
   modal(`<div class="card chlog"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div class="sub">Colony</div><h2>Formicary Log</h2>
     <div class="tabs">${CHRON_CATS.map(([k, n]) => `<button class="${chronTab === k ? 'on' : ''}" onclick="colonyLog('${k}')">${n}</button>`).join('')}</div>
     <div class="chlist">${rows || '<p>Nothing yet. Everything that happens in your colony is written down here.</p>'}</div></div>`, { dismiss: true });
