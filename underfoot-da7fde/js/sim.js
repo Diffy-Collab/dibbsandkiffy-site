@@ -579,7 +579,11 @@ function queenPlan(hx) {
 function queenHome() { if (S.roomCount.queen > 0) return k => roomOf(k) === 'queen'; const g = typeof RPLAN !== 'undefined' && S.x50 && S.x50.rplan ? RPLAN.find(p => p.r === 'queen' && (p.st === 'mat' || p.st === 'work') && p.tiles.some(k => S.x50.rplan[k] === 'queen')) : null; return g ? k => g.set.has(k) && getT(KX(k), KY(k)) === T.AIR : null; }
 function queenBrain(a) {
   if (a.hunger < 30 && S.tot.food > 0 && tryEat(a)) return;
-  const qroom = S.roomCount.queen > 0, home = queenHome();
+  // a founding queen with eggs or larvae stays with them: she only feeds the ones close by. Digging waits for her first workers
+  const nW = workers().length, young = S.brood.filter(b => !b.dead), tend = nW === 0 && young.length > 0, stay = tend || (nW < 3 && young.length > 0 && S.colony.reserve > 0);
+  if (tend && S.digs.size && !x50().tendTip) { x50().tendTip = 1; toast('Your queen is staying with her eggs. Her first workers will dig what you marked.', 'fact', undefined, a); }
+  if (stay && !young.some(b => dist(b.x, b.y, a.x, a.y) < 3)) { const b0 = young.find(b => b.stage === 'larva') || young[0]; if (goTo(a, (x, y) => dist(x, y, b0.x, b0.y) < 2, null, 20000)) { a.goal = 'Going back to her brood'; return; } }
+  const qroom = S.roomCount.queen > 0, home0 = queenHome(), home = stay && home0 && !home0(K(a.x, a.y)) ? null : home0;
   if (home && !home(K(a.x, a.y))) { if (goTo(a, (x, y, k) => home(k), null, 20000)) { a.goal = 'Moving to the royal chamber'; return; } }
   // a lone queen digs her own founding chamber if nobody marks one for her, the way real queens do
   if (!workers().length && scoutBrain(a)) return;
@@ -595,15 +599,15 @@ function queenBrain(a) {
     computeDigReach && computeDigReach();
     if (first) toast('Your queen is digging her founding chamber. Mark your own tunnels with Dig and she\'ll follow yours instead.', 'fact', undefined, a);
   }
-  if (!workers().length && S.digs.size) { if (JOBS.dig(a)) { a.goal = 'Digging her founding chamber'; return; } }
-  if (!home && (a.y < surf(a.x) || a.seekDeep < S.t)) {
+  if (!nW && !tend && S.digs.size) { if (JOBS.dig(a)) { a.goal = 'Digging her founding chamber'; return; } }
+  if (!home && !stay && (a.y < surf(a.x) || a.seekDeep < S.t)) {
     a.seekDeep = S.t + 20;
     const area = bfsArea(a.x, a.y, 1200, false);
     let best = null; for (const k of area) { const y = KY(k), x = KX(k); if (Math.abs(x - S.home.x) <= 14 && y >= surf(x) + 1 && (!best || y > KY(best))) best = k; } // only near home, never a rival's nest
     if (best && best !== K(a.x, a.y) && goTo(a, (x, y, k) => k === best, null, 3000)) { a.goal = 'Seeking a safe spot underground'; return; }
   }
   // she rests on a floor, never clinging to a ceiling or wall: in the royal chamber, on its floor near the middle
-  if (S.site !== 'pick' && S.site !== 'scout' && a.y >= surf(a.x)) { if (queenSettle(a, home)) return; }
+  if (!(stay && !home) && S.site !== 'pick' && S.site !== 'scout' && a.y >= surf(a.x)) { if (queenSettle(a, home)) return; }
   // lay eggs
   a.goal = 'Laying eggs';
   if (a.layT0 === undefined) a.layT0 = S.t;
@@ -625,6 +629,7 @@ function queenBrain(a) {
       return;
     }
   }
+  if (tend) a.goal = 'Caring for her brood';
   a.act = { t: 1.5 };
 }
 function queenSettle(a, qroom) {
