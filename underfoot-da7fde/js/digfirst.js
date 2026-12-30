@@ -8,7 +8,12 @@ const dfAny = () => { const D = S && S.x50 && S.x50.dfirst; if (D) for (const k 
 function dfTip() { const X = x50(); if (X.dfTip) return; X.dfTip = 1; toast('Orange marks get dug first. Spare diggers keep working on the rest.', 'fact'); }
 // everything marked that hangs together with this mark
 function dfGroup(k0) { const G = new Set([k0]), q = [k0]; while (q.length && G.size < 4000) { const k = q.pop(), x = KX(k), y = KY(k); for (const [dx, dy] of N8) { const n = K(x + dx, y + dy); if (S.digs.has(n) && !G.has(n)) { G.add(n); q.push(n); } } } return G; }
-function dfWhole(k0) { const D = dfMap(), on = !D[k0]; for (const k of dfGroup(k0)) { if (on) D[k] = 1; else delete D[k]; } computeDigReach(); if (on) dfTip(); }
+function dfWhole(k0) { const F = dfFind(k0); if (F) { const on = !dfHas(k0); dfSet(F, on); if (on) dfTip(); return; } const D = dfMap(), on = !D[k0]; for (const k of dfGroup(k0)) { if (on) D[k] = 1; else delete D[k]; } computeDigReach(); if (on) dfTip(); }
+// a buried find is one job: every bit of soil still covering it, marked or not
+function dfFind(k) { const x = KX(k), y = KY(k); if (!(DIGT[getT(x, y)] > 0) || typeof bigThings !== 'function') return null; const o = bigThings(x, x, y, y).find(o => o.u && !o.hid && bigMaskOf(o)[(y - o.y0) * o.w + x - o.x0] && bigTouched(o)); return o ? dfSoil(o) : null; }
+function dfSoil(o) { const M = bigMaskOf(o), L = []; for (let b = 0; b < o.h; b++) for (let a = 0; a < o.w; a++) { const x = o.x0 + a, y = o.y0 + b; if (M[b * o.w + a] && DIGT[getT(x, y)] > 0) L.push(K(x, y)); } return L; }
+function dfSet(L, on) { const D = dfMap(); for (const k of L) { if (on) { S.digs.add(k); if (S.fills) S.fills.delete(k); D[k] = 1; } else delete D[k]; } computeDigReach(); }
+function bigFirst(key, x, y) { const o = bigThings(x, x, y, y).find(q => q.key === key); if (!o) return; const L = dfSoil(o), on = !L.every(dfHas); dfSet(L, on); if (on) dfTip(); inspect(smallThingAt(x + 0.5, y + 0.5)); }
 function dfToggle() { DFON = !DFON; if (DFON) { touchRub = false; dfTip(); } dfBar(); tbarSync(); }
 
 // ---------- which marks to work on right now: the picked ones, and the shortest way to them ----------
@@ -27,7 +32,7 @@ const dfNext = (x, y) => { if (!S._dfNow || !S._dfNow.size) return null; for (co
     return dj.apply(this, arguments); }; }
 
 // ---------- painting with Dig first on: new marks and marks you paint over turn orange. Start on an orange one to turn them back ----------
-{ const ao = window.applyOne; window.applyOne = function (x, y) { if (tool !== 'dig' || !DFON || touchRub || strokeErase === true || !S) return ao.apply(this, arguments); const k = K(x, y), D = dfMap(); if (paintSet && paintSet.has(k)) return; const st = paintSet || {}; st.df ??= D[k] ? -1 : 1; strokeErase = false;
+{ const ao = window.applyOne; window.applyOne = function (x, y) { if (tool !== 'dig' || !DFON || touchRub || strokeErase === true || !S) return ao.apply(this, arguments); const k = K(x, y), D = dfMap(); if (paintSet && paintSet.has(k)) return; const st = paintSet || {}; st.df ??= D[k] ? -1 : 1; strokeErase = false; { const F = !(st.fd && st.fd.has(k)) && dfFind(k); if (F) { const G = st.fd ||= new Set(); for (const q of F) G.add(q); dfSet(F, st.df > 0); } if (st.fd && st.fd.has(k)) { if (paintSet) paintSet.add(k); return; } } // one tap on a find takes all of it
     if (st.df < 0) { if (paintSet) paintSet.add(k); delete D[k]; return; } const r = ao.apply(this, arguments); if (S.digs.has(k)) D[k] = 1; return r; };
   const ps = window.previewState; window.previewState = function (x, y) { if (tool === 'dig' && DFON && S.digs.has(K(x, y))) return 'ok'; return ps.apply(this, arguments); };
   const st = window.setTool; window.setTool = function (t) { if (t !== 'dig') DFON = false; const r = st.apply(this, arguments); if (tool !== 'dig') DFON = false; dfBar(); return r; }; }
@@ -45,3 +50,6 @@ X50.draws.push((tx0, tx1, ty0, ty1) => { if (!dfAny() || cam.z < 3) return; cons
 
 // ---------- right-click or long-press a mark ----------
 { const qi = window.qmItems; window.qmItems = function (x, y) { const r = qi.apply(this, arguments), k = K(x, y); if (S.digs.has(k)) { const i = r.items.findIndex(o => o[0] === 'Cancel digging here'); r.items.splice(Math.max(0, i), 0, [dfHas(k) ? 'No rush on this' : 'Dig this first', () => { dfWhole(k); qmClose(); }]); } return r; }; }
+
+// ---------- on the card of a find: Dig it out, or dig it before everything else ----------
+{ const bi = window.bigInfo; window.bigInfo = function (o, x, y) { const r = bi.apply(this, arguments); if (r && r.extra && o.u && /onclick="bigDig\(/.test(r.extra)) { const L = dfSoil(o), on = L.length && L.every(dfHas); r.extra = r.extra.replace(/<button class="btn" style="width:100%;margin-top:8px" (onclick="bigDig\([^"]*\)")>Dig it out<\/button>/, `<div style="display:flex;gap:6px;margin-top:8px"><button class="btn" style="flex:1" $1>Dig it out</button><button class="btn ${on ? 'ghost' : 'sun'}" style="flex:1" aria-pressed="${!!on}" onclick="bigFirst('${o.key}',${x},${y})">${on ? 'No rush' : 'Dig it first'}</button></div>`); } return r; }; }
