@@ -379,7 +379,7 @@ document.addEventListener('visibilitychange', () => {
   else if (S.awayPaused) { S.awayPaused = false; updateHud(true); toast('Welcome back! The game paused while you were away. Press play to carry on.', 'fact'); }
 });
 // ---------- 14. tooltips ----------
-const TIPS = { look: 'Look (L, Esc)', dig: 'Dig (G)', fill: 'Wall (F): pack soil into open space to seal tunnels, slow water and brace wet ceilings', room: 'Rooms (R)', build: 'Build', flag: 'Rally soldiers', erase: 'Erase', spawn: 'Spawn (sandbox)', brush: 'Brush size',
+const TIPS = { look: 'Look (C, L or Esc)', dig: 'Dig (G)', fill: 'Wall (F): pack soil into open space to seal tunnels, slow water and brace wet ceilings', room: 'Rooms (R)', build: 'Build', flag: 'Rally soldiers', erase: 'Erase', spawn: 'Spawn (sandbox)', brush: 'Brush size',
   bColony: 'Colony', bJobs: 'Jobs (J)', bDisc: 'Discover (K)', bRec: 'Records', bAlerts: 'Alerts', bPedia: 'Antpedia', bTrails: 'Map views (T)', bSound: 'Music on or off', bHome: 'Back to the queen (H)' };
 function applyTips() { document.querySelectorAll('#tools .tool').forEach(b => { b.title = TIPS[b.dataset.t] || ''; }); document.querySelectorAll('#side .sbtn').forEach(b => { if (TIPS[b.id]) b.title = TIPS[b.id]; }); }
 

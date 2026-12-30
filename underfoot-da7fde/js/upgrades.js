@@ -269,21 +269,28 @@ function upgHead() { const n = Math.floor(S.research), own = UPGS.filter(u => up
 .ulm{display:flex;flex-wrap:wrap;gap:6px;padding:11px 14px;border-radius:14px;background:rgba(0,0,0,.34);box-shadow:inset 0 2px 5px rgba(0,0,0,.5),0 0 0 1px rgba(200,146,63,.35)}.ulm i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5a4632,#241509);box-shadow:0 0 0 2px #7a5228}.ulm i.own{background:radial-gradient(circle at 35% 30%,#e8c98a,#8a6430)}.ulm i.on{background:radial-gradient(circle at 35% 30%,#f2ffd0,#9be04a 45%,#4f8f1e);box-shadow:0 0 0 2px #c8923f,0 0 10px 2px rgba(160,235,80,.7)}
 .unx{display:flex;align-items:center;gap:10px;flex:1 1 220px;min-width:200px;max-width:360px;padding:6px 14px 6px 6px;border-radius:14px;background:rgba(0,0,0,.34);box-shadow:0 0 0 1px rgba(200,146,63,.35)}.unx>.pcx,.unx>img,.unx>canvas{width:64px!important;height:46px!important;border-radius:9px;object-fit:cover;flex:none}.unx>div{flex:1;min-width:0}.unx b{display:block;font:600 15px Fredoka,sans-serif;color:#ffd27a}.unx.ok{box-shadow:0 0 0 2px #9be04a,0 0 14px rgba(160,235,80,.35)}
 .ubar{position:relative;display:block;height:17px;margin-top:3px;border-radius:9px;background:rgba(0,0,0,.5);overflow:hidden}.ubar i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:linear-gradient(180deg,#ffd97a,#d8901c)}.unx.ok .ubar i{background:linear-gradient(180deg,#c6f07a,#5fa52a)}.ubar em{position:absolute;inset:0;font:700 11.5px/17px Nunito,sans-serif;text-align:center;color:#fff;text-shadow:0 1px 2px #000}
+.pcs.upgs{grid-auto-flow:dense}.uduel{position:relative;grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;gap:30px;padding:9px;margin:-9px;border-radius:20px;background:linear-gradient(90deg,rgba(214,92,52,.26),rgba(0,0,0,.25) 50%,rgba(70,130,214,.26));box-shadow:0 0 0 2px #c8923f,inset 0 0 18px rgba(0,0,0,.45)}.uduel .pc{min-width:0}
+.uor{position:absolute;left:50%;top:0;bottom:0;width:0;display:grid;place-items:center;z-index:2;pointer-events:none}.uor::before{content:'';position:absolute;top:12px;bottom:12px;left:-1px;width:2px;background:linear-gradient(180deg,transparent,#c8923f 20%,#c8923f 80%,transparent)}.uor b{position:relative;display:grid;place-items:center;width:44px;height:44px;margin-left:-22px;border-radius:50%;font:800 16px Fredoka,sans-serif;color:#3a1f06;background:radial-gradient(circle at 38% 28%,#fff6c4,#f7c948 50%,#b87714);box-shadow:0 0 0 3px #2a1406,0 4px 9px rgba(0,0,0,.6)}
+.uduel.l .pc:last-child .pp,.uduel.r .pc:first-child .pp{filter:grayscale(.75) brightness(.62)}.uswap{display:inline-flex!important;align-items:center;gap:6px;padding:4px 8px!important}.uswap .pcx{width:38px!important;height:28px!important;border-radius:6px}.uswap .x{position:relative;opacity:.8}.uswap .x::after{content:'';position:absolute;inset:0;background:linear-gradient(to top right,transparent 45%,#e02c1c 45% 55%,transparent 55%)}.uswap .v .pcx{box-shadow:0 0 0 2px #4f9a2c}.unote{display:block;margin-top:5px;font-size:12px;color:#ffd08a}@media (max-width:640px){.uduel{gap:24px;padding:7px;margin:-7px}}
 .btn .ubi{width:24px;height:24px;margin:-4px 6px -6px -4px;background:none!important;vertical-align:baseline}@media (max-width:640px){.ures{height:50px;padding:0 16px 0 54px}.ures img{width:58px;height:58px}.ures b{font-size:28px}.ulm{padding:9px 11px;gap:5px}.ulm i{width:17px;height:17px}}`; document.head.append(st); }
 // the pictures are painted in upgart.js
 function upgScreen() {
   S.upg ||= {};
   const card = u => {
     const st = S.upg[u.id] || 0, on = st === 2, [good, bad] = UPG_SHORT[u.id] || [u.perk, u.catch], other = u.pair && UPGS.find(o => o.pair === u.pair && o.id !== u.id);
-    const btn = st === 0 ? `<button class="btn ${S.research >= u.cost ? 'sun' : 'ghost'}" ${S.research >= u.cost ? '' : 'disabled'} aria-label="Unlock ${u.name} for ${u.cost} research" onclick="buyUpg('${u.id}')"><img class="ubi" src="${hudIcon('Research')}" alt="">${u.cost}</button>`
+    const swap = st === 0 && other && upgOn(other.id) && S.research >= u.cost, btn = swap ? (upgAsk === u.id ? `<button class="btn sun uswap" aria-label="Unlock ${u.name} for ${u.cost} research. ${other.name} switches off." onclick="buyUpg('${u.id}')"><span class="x">${pic('u:' + other.id)}</span><b>→</b><span class="v">${pic('u:' + u.id)}</span></button><small class="unote">Swaps out ${esc(other.name)}</small>` : `<button class="btn sun" aria-label="Unlock ${u.name} for ${u.cost} research" onclick="upgAsk='${u.id}';upgRedraw()"><img class="ubi" src="${hudIcon('Research')}" alt="">${u.cost}</button>`)
+      : st === 0 ? `<button class="btn ${S.research >= u.cost ? 'sun' : 'ghost'}" ${S.research >= u.cost ? '' : 'disabled'} aria-label="Unlock ${u.name} for ${u.cost} research" onclick="buyUpg('${u.id}')"><img class="ubi" src="${hudIcon('Research')}" alt="">${u.cost}</button>`
       : `<button class="upg-sw ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${u.name}" onclick="setUpg('${u.id}', ${!on})"><i></i><span>${on ? 'On' : 'Off'}</span></button>`;
-    return `<div class="pc upg ${on ? 'own' : st ? '' : S.research >= u.cost ? '' : 'dim'}" data-u="${u.id}"><span class="pp">${pic('u:' + u.id)}${other ? `<i class="tg" style="font-style:normal">This or ${other.name}</i>` : ''}</span><span class="pt2"><b>${u.name}</b><span class="ug">${esc(good)}</span><span class="ub2">${esc(bad)}</span><details class="umore"><summary>More</summary><p>${esc(u.perk)}</p><p>${esc(u.catch)}</p><p><i>${esc(u.real)}</i></p></details><span class="pf">${btn}</span></span></div>`;
+    return `<div class="pc upg ${on ? 'own' : st ? '' : S.research >= u.cost ? '' : 'dim'}" data-u="${u.id}"><span class="pp">${pic('u:' + u.id)}</span><span class="pt2"><b>${u.name}</b><span class="ug">${esc(good)}</span><span class="ub2">${esc(bad)}</span><details class="umore"><summary>More</summary><p>${esc(u.perk)}</p><p>${esc(u.catch)}</p><p><i>${esc(u.real)}</i></p></details><span class="pf">${btn}</span></span></div>`;
   };
   modal(`<div class="card cw upgcard">${cx()}<div class="sub">Colony upgrades</div><h2>Upgrades</h2>
     ${upgHead()}
-    <div class="pcs upgs">${UPGS.map(card).join('')}</div></div>`);
+    <div class="pcs upgs">${UPGS.map(u => { const o = u.pair && UPGS.find(q => q.pair === u.pair && q.id !== u.id); return !o ? card(u) : UPGS.indexOf(o) < UPGS.indexOf(u) ? '' : `<div class="uduel${upgOn(u.id) ? ' l' : upgOn(o.id) ? ' r' : ''}" role="group" aria-label="${u.name} or ${o.name}, one at a time">${card(u)}<span class="uor"><b>OR</b></span>${card(o)}</div>`; }).join('')}</div></div>`);
 }
+let upgAsk = ''; // the rival upgrade you tapped once: tap again to swap
+function upgRedraw() { const m = $('modal'), c = document.querySelector('#modal .upgcard'), a = c ? c.scrollTop : 0, b = m ? m.scrollTop : 0; upgScreen(); const c2 = document.querySelector('#modal .upgcard'); if (c2) c2.scrollTop = a; if (m) m.scrollTop = b; }
 function buyUpg(id) {
+  upgAsk = '';
   S.upg ||= {}; const u = UPG[id]; if (!u || upgOwn(id) || S.research < u.cost) return;
   S.research -= u.cost; S.upg[id] = 1; setUpg(id, true);
 }
@@ -307,7 +314,7 @@ function setUpg(id, on) {
   if (side && !document.getElementById('bUpg')) {
     const b = document.createElement('button'); b.className = 'sbtn hidden'; b.id = 'bUpg'; b.setAttribute('aria-label', 'Upgrades');
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Upgrades<span class="badge hidden" id="upgBadge">!</span>';
-    b.onclick = () => window.upgScreen(); if (disc && disc.nextSibling) side.insertBefore(b, disc.nextSibling); else side.appendChild(b);
+    b.onclick = () => { upgAsk = ''; window.upgScreen(); }; if (disc && disc.nextSibling) side.insertBefore(b, disc.nextSibling); else side.appendChild(b);
   }
   if (typeof DOCK_PRI !== 'undefined') DOCK_PRI.bUpg = 58;
   if (typeof TIPS !== 'undefined') TIPS.bUpg = 'Upgrades';

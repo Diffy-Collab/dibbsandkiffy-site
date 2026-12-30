@@ -171,7 +171,7 @@ function initInput() {
     if (k === ' ') { S.paused = !S.paused; updateHud(true); e.preventDefault(); }
     else if (k === '1' || k === '2' || k === '3') { S.paused = false; S.speed = [1, 2, 4][+k - 1]; updateHud(true); }
     else if (k === 'j' && uiOK('jobs')) jobsScreen(); else if (k === 'k' && lateOn() && uiOK('discover')) discoverScreen();
-    else if (k === 'g') setTool('dig'); else if (k === 'f') setTool('fill'); else if (k === 'r') setTool('room'); else if (k === 'l' || k === 'escape') setTool('look');
+    else if (k === 'g') setTool('dig'); else if (k === 'f') setTool('fill'); else if (k === 'r') setTool('room'); else if (k === 'c' || k === 'l' || k === 'escape') setTool('look');
     else if (k === 't' && uiOK('trails')) cycleOverlay();
     else if (k === 'h') goQueen(); else if (k === 'q') goQueen(); else if (k === '=' || k === '+') zoomAt(CW / 2, CHh / 2, cam.z * 1.2); else if (k === '-') zoomAt(CW / 2, CHh / 2, cam.z / 1.2);
   });

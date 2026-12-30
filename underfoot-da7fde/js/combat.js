@@ -10,7 +10,7 @@ const DUTIES = {
   pbelow: ['Patrol below', 'Walk the tunnels and rooms and catch intruders'],
   pline: ['Patrol line', 'March back and forth between two flags you place'],
   scout: ['Scout', 'Range far out, avoid fights, and spot raids early'],
-  gqueen: ['Guard queen', 'Stay by the queen'], gnursery: ['Guard nursery', 'Stay by the nursery'], gstore: ['Guard larder', 'Stay by the larder'], gdoor: ['Guard door', 'Stay at the main entrance'],
+  gqueen: ['Guard queen', 'Stay by the queen'], gnursery: ['Guard nursery', 'Stay by the nursery'], gstore: ['Guard larder', 'Stay by the larder'], gdoor: ['Guard door', 'Hold a way into the nest'],
 };
 const ABIL = {
   acid: ['Acid volley', 'Every soldier near an enemy sprays acid from range.', 45],
@@ -57,7 +57,7 @@ const hostileNear = (x, y, r) => nearestCreature(x, y, r, c => !c.dead && c.def 
       if (goTo(a, (x, y) => Math.abs(x - a.pt.x) <= 2 && y < surf(x) && y >= surf(x) - 2, null, 9000)) { a.goal = 'Scouting far afield'; return; } a.pt = null; return wander(a);
     }
     if (d[0] === 'g') { // guard duty
-      const p = guardAnchor(d), c = hostileNear(p.x, p.y, 8); if (c && chase(a, c, 'Guarding: fighting off the ' + c.def.name.toLowerCase())) return;
+      const p = guardAnchor(d, q), c = hostileNear(p.x, p.y, 8); if (c && chase(a, c, 'Guarding: fighting off the ' + c.def.name.toLowerCase())) return;
       if (dist(a.x, a.y, p.x, p.y) > 3) { if (goTo(a, (x, y) => dist(x, y, p.x, p.y) < 2.5, null, 10000)) { a.goal = 'Taking up guard'; return; } }
       a.goal = 'On guard duty'; a.act = { t: 1 + R() }; return;
     }

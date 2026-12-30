@@ -62,7 +62,11 @@ const PERKS = [ // small on purpose: perks stack, adding up each time you take o
   ['scout', 'Watchful scouts', 'Forecasts come earlier and say which side a threat comes from. Readiness reads clearer.', { scout: 1.5 }],
   ['room', 'Roomy halls', 'Each growth limit is 3% higher.', { room: 1.03 }],
 ];
-function perkPM() { const X = x50(), pm = {}; for (const [id, n] of Object.entries(X.perks || {})) { const P = PERKS.find(p => p[0] === id); if (!P) continue; for (const [k, v] of Object.entries(P[3])) pm[k] = k === 'scout' ? Math.max(pm[k] || 1, v) : Math.max(0.5, (pm[k] || 1) + (v - 1) * n); } X.pm = pm; X.pmV = 2; } // stacks by adding (3 picks of +5% = +15%), never compounding; taking Watchful scouts again doesn't stretch forecasts further
+// the first three of a kind count in full; after that each one adds a little less than the one before
+const perkUnits = n => n <= 3 ? n : 3 + 4 * (1 - Math.pow(0.8, n - 3));
+const perkPct = v => String(Math.round(v * 10) / 10);
+const perkText = (P, n) => { const pc = Math.round(Math.abs(Object.values(P[3])[0] - 1) * 100), g = (perkUnits(n + 1) - perkUnits(n)) * pc; return P[0] === 'scout' ? P[2] : P[2].replace(/\d+%/, perkPct(g) + '%'); };
+function perkPM() { const X = x50(), pm = {}; for (const [id, n] of Object.entries(X.perks || {})) { const P = PERKS.find(p => p[0] === id); if (!P) continue; for (const [k, v] of Object.entries(P[3])) pm[k] = k === 'scout' ? Math.max(pm[k] || 1, v) : Math.max(0.5, (pm[k] || 1) + (v - 1) * perkUnits(n)); } X.pm = pm; X.pmV = 3; } // stacks by adding (3 picks of +5% = +15%), never compounding; taking Watchful scouts again doesn't stretch forecasts further
 
 // ---------- readiness: rough, never a number ----------
 const roomN = k => (S.roomCount && S.roomCount[k]) || 0;
@@ -215,7 +219,7 @@ function actionResearch() {
 // ---------- the main tick ----------
 X50.ticks.push(() => {
   if (!S || S.demo || S.mode === 'challenge') return; const X = x50();
-  if (!X.pm || X.pmV !== 2) perkPM(); // older saves get the new, smaller perk values
+  if (!X.pm || X.pmV !== 3) perkPM(); // older saves get the new, smaller perk values
   // a new tier: choose a perk
   const t = S.tier || 0; if (X.tierSeen == null) { X.tierSeen = t; X.picks = (X.picks || 0) + Math.min(t, 3); } if (t > X.tierSeen) { X.picks = (X.picks || 0) + (t - X.tierSeen); X.tierSeen = t; X.pickLater = 0; }
   // winter is a test
@@ -243,15 +247,16 @@ function showReport(r) {
     ${r.g > 0 && r.tip ? `<div class="rw" style="margin-top:8px">${pic('n:pip')}<div><b>Next time</b><small style="font-size:14px">${esc(r.tip)}${/[.!?]$/.test(r.tip) ? '' : '.'}</small></div></div>` : ''}
     <div class="row2"><button class="btn sun" onclick="closeModal()">${r.g === 0 ? 'Collect and choose' : 'Collect'}</button>${r.g > 0 && r.act && r.act.length ? `<button class="btn ghost" onclick="${r.act[1]}">${esc(r.act[0])}</button>` : ''}</div></div>`, { dismiss: true });
 }
+const winkAnt = `<svg viewBox="0 0 96 84" aria-hidden="true"><defs><radialGradient id="wka" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#e8925a"/><stop offset=".55" stop-color="#b4552a"/><stop offset="1" stop-color="#6a2a12"/></radialGradient></defs><g fill="none" stroke="#3a1608" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M36 26Q30 12 16 11"/><path class="wkt" d="M60 26Q66 10 82 12"/></g><g fill="none" stroke="#b4552a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M36 26Q30 12 16 11"/><path class="wkt" d="M60 26Q66 10 82 12"/></g><path d="M48 18C70 18 82 32 80 50C78 68 64 78 48 78C32 78 18 68 16 50C14 32 26 18 48 18Z" fill="url(#wka)" stroke="#3a1608" stroke-width="3"/><path d="M26 34Q34 23 50 23" fill="none" stroke="#ffd2a8" stroke-width="3.5" stroke-linecap="round" opacity=".6"/><ellipse cx="33" cy="47" rx="8.5" ry="10.5" fill="#1a0c08"/><circle cx="36" cy="43" r="3.4" fill="#fff"/><circle cx="30.5" cy="51" r="1.6" fill="#fff" opacity=".7"/><path class="wke" d="M55 49Q63 41 72 48" fill="none" stroke="#1a0c08" stroke-width="4.4" stroke-linecap="round"/><path d="M36 63Q49 73 63 61" fill="none" stroke="#2a0e06" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="24" cy="60" rx="5" ry="3" fill="#ff9a7a" opacity=".55"/><ellipse cx="73" cy="59" rx="5" ry="3" fill="#ff9a7a" opacity=".55"/></svg>`;
 function showPerks() {
   const X = x50(); const own = X.perks || {}; const pool = PERKS.slice(); const pick = [];
   if (performance.now() - (Music.stingT || -1e9) > 15000) playSting('goal-complete'); // once, as the choice opens (the new-tier fanfare may be playing already)
   X.offer ||= null; if (!X.offer) { while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(R() * pool.length), 1)[0][0]); X.offer = pick; }
   { const s = X.offer.indexOf('scout'); if (s >= 0 && own.scout) { const left = PERKS.filter(p => !X.offer.includes(p[0])); X.offer[s] = left[Math.floor(R() * left.length)][0]; } } // Watchful scouts does nothing more the second time, so it isn't offered again
-  const cards = X.offer.map(id => { const P = PERKS.find(p => p[0] === id); const n = own[id] || 0, pc = Math.round(Math.abs(Object.values(P[3])[0] - 1) * 100); return `<button class="perkc" data-p="${id}"><span class="pkpic"><img src="${perkIcon(id)}" alt="">${n ? `<em>×${n}</em>` : ''}</span><span class="pktx"><b>${esc(P[1])}</b><span class="pkd">${esc(P[2])}</span>${n ? `<i>${n * pc}% → ${(n + 1) * pc}%</i>` : ''}</span></button>`; }).join('');
-  modal(`<div class="card pkcard"><div class="sub">${X.picks > 1 ? X.picks + ' picks waiting' : 'A perk is ready'}</div><h2>Choose a perk</h2><p style="font-size:14px">Pick one. Perks stack, so you can take the same one again later.</p><div class="perks">${cards}</div>
-    <div class="row2"><button class="btn ghost" id="pkLater">Decide later</button></div></div>`);
-  document.querySelectorAll('.perkc').forEach(b => b.onclick = () => { const X = x50(); X.perks ||= {}; X.perks[b.dataset.p] = (X.perks[b.dataset.p] || 0) + 1; X.picks = Math.max(0, X.picks - 1); X.offer = null; perkPM(); closeModal(); const P = PERKS.find(p => p[0] === b.dataset.p); toast('Perk chosen: ' + P[1] + '. ' + P[2], 'good'); });
+  const cards = X.offer.map(id => { const P = PERKS.find(p => p[0] === id); const n = own[id] || 0, pc = Math.round(Math.abs(Object.values(P[3])[0] - 1) * 100); return `<button class="perkc" data-p="${id}"><span class="pkpic"><img src="${perkIcon(id)}" alt="">${n ? `<em>×${n}</em>` : ''}</span><span class="pktx"><b>${esc(P[1])}</b><span class="pkd">${esc(perkText(P, n))}</span>${n ? `<i>${perkPct(perkUnits(n) * pc)}% → ${perkPct(perkUnits(n + 1) * pc)}%</i>` : ''}</span></button>`; }).join('');
+  modal(`<div class="card pkcard"><h2 class="pkh">New perk${X.picks > 1 ? `<em>×${X.picks}</em>` : ''}</h2><div class="perks">${cards}</div>
+    <div class="pkft"><div class="pkwk">${winkAnt}<span>Yes, they stack</span></div><button class="btn ghost" id="pkLater">Decide later</button></div></div>`);
+  document.querySelectorAll('.perkc').forEach(b => b.onclick = () => { const X = x50(); X.perks ||= {}; X.perks[b.dataset.p] = (X.perks[b.dataset.p] || 0) + 1; X.picks = Math.max(0, X.picks - 1); X.offer = null; perkPM(); closeModal(); const P = PERKS.find(p => p[0] === b.dataset.p); toast('Perk chosen: ' + P[1] + '. ' + perkText(P, X.perks[P[0]] - 1), 'good'); });
   $('pkLater').onclick = () => { x50().pickLater = 1; closeModal(); };
 }
 
@@ -275,7 +280,7 @@ function showPerks() {
 .seal span{font:900 44px Gluten,Fredoka,sans-serif;color:#2a1608;text-shadow:0 2px 0 rgba(255,255,255,.35)}@keyframes stamp{0%{transform:scale(2.2) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(-8deg);opacity:1}}
 .rrows{display:grid;gap:4px;margin:6px 0}.rrows div{display:flex;justify-content:space-between;background:rgba(0,0,0,.2);border-radius:8px;padding:5px 10px;font-size:14px}
 .rreward{margin:8px 0 4px;font-weight:700;color:#cfe86a}.rtip{font-size:14px;margin:6px 0}
-.card.pkcard{width:min(780px,100%);max-width:780px}.perks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0 14px}
+.card.pkcard{width:min(780px,100%);max-width:780px}.pkh em{display:inline-block;margin-left:10px;padding:1px 11px;border-radius:99px;font:800 17px Fredoka,sans-serif;font-style:normal;color:#3a1f06;background:radial-gradient(circle at 38% 28%,#fff6c4,#f7c948 55%,#b87714);vertical-align:middle}.pkft{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px}.pkwk{display:flex;align-items:center;gap:12px}.pkwk svg{width:58px;height:51px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}.pkwk span{position:relative;padding:8px 15px;border-radius:14px;background:#fff3d6;color:#3a2010;font:700 15px Nunito,sans-serif}.pkwk span::before{content:'';position:absolute;left:-8px;top:50%;margin-top:-7px;border:7px solid transparent;border-right-color:#fff3d6;border-left:0}.wkt{transform-origin:60px 26px;animation:wkt 2.4s ease-in-out infinite}@keyframes wkt{0%,70%,100%{transform:none}80%{transform:rotate(9deg)}90%{transform:rotate(-5deg)}}@media (prefers-reduced-motion:reduce){.wkt{animation:none}}.perks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0 14px}
 .perkc{position:relative;display:flex;flex-direction:column;padding:7px;border-radius:16px;border:2px solid #1c0f06;background:linear-gradient(180deg,#5d3d23,#38220f 55%,#24150a);color:var(--txt);font:inherit;cursor:pointer;text-align:center;overflow:hidden;box-shadow:inset 0 0 0 1.5px #c9964a,inset 0 0 0 4px rgba(0,0,0,.35),0 5px 0 #150a04,0 12px 22px rgba(0,0,0,.5);transition:transform .16s,box-shadow .16s,filter .16s;animation:pkin .38s cubic-bezier(.2,1.3,.4,1) backwards}
 .perkc:nth-child(2){animation-delay:.07s}.perkc:nth-child(3){animation-delay:.14s}@keyframes pkin{0%{transform:translateY(26px) scale(.94);opacity:0}}
 .perkc:hover,.perkc:focus-visible{transform:translateY(-5px);outline:none;filter:brightness(1.08);box-shadow:inset 0 0 0 2.5px #ffd874,inset 0 0 0 5px rgba(0,0,0,.3),0 5px 0 #150a04,0 0 26px rgba(255,196,80,.5),0 16px 26px rgba(0,0,0,.55)}.perkc:active{transform:translateY(2px)}

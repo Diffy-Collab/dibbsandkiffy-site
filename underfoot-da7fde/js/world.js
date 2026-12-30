@@ -140,13 +140,14 @@ function scaleTree(b, G) {
     W.treeY.set(key, t); return t;
   }
   // branches first: the skeleton spreads to its full reach by about 60% grown
-  const sk = { ...t, rx: b.rx * sB, ry: b.ry * sB }; treeSkel(sk);
-  t.fork = sk.fork; t.skel = sk.skel.filter(s => s.d <= Math.min(5, Math.floor(q * 9))); t.skelWood = t.skel.filter(s => s.d <= 1);
+  const sk = { ...t, rx: b.rx * sB, ry: b.ry * sB }, kH = t.H / b.H, kX = Math.min(1, kH * 1.05); if (b.forkK && b.blobs) sk.blobs = b.blobs.map(o => ({ x: t.cx + (o.x - b.cx) * kX, y: t.s - (t.s - o.y) * kH, rx: o.rx * kX, ry: o.ry * kH })); /* a tree that splits low keeps its shape while it grows: its limbs reach for a crown of its own size */ treeSkel(sk);
+  t.fork = sk.fork; t.skel = sk.skel.filter(s => s.d <= Math.min(5, Math.floor(q * 9) + (b.forkK ? 2 : 0))); t.skelWood = t.skel.filter(s => s.d <= 1);
   // leaves after: the crown is small and fills toward full size later
   t.rx = Math.max(0.5, b.rx * sC); t.ry = Math.max(0.5, b.ry * sC);
   const ccy = t.s - t.fork - t.ry * 0.95;
   t.blobs = sC > 0.02 ? b.blobs.map(o => ({ x: t.cx + (o.x - b.cx) * sC, y: ccy + (o.y - b.cy) * sC, rx: o.rx * sC, ry: o.ry * sC })) : [];
-  t.cy = Math.min(t.cy, ccy);
+  if (b.forkK && sC > 0.02) { const m = 0.35 + 0.65 * sC; t.blobs = sk.blobs.map(o => ({ x: o.x, y: o.y, rx: Math.max(0.6, o.rx * m), ry: Math.max(0.5, o.ry * m) })); t.rx = Math.max(0.5, b.rx * kX); t.ry = Math.max(0.5, b.ry * kH); }
+  t.cy = b.forkK && sC > 0.02 ? t.s - (t.s - b.cy) * kH : Math.min(t.cy, ccy);
   t.roots = b.roots.filter((r, i) => i / b.roots.length < q * 1.15 + 0.05).map(r => { const x = t.cx + (r.x - b.cx) * sx, rr = Math.max(0.4, r.r * sx); return { x, y: Math.max(t.s + (r.y - b.s) * sy, surf(Math.floor(x)) + rr + 0.4), r: rr, sd: r.sd }; });
   W.treeY.set(key, t);
   return t;
