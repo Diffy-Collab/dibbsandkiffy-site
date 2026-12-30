@@ -92,7 +92,7 @@ for (const k of ['spider', 'jumper', 'centipede', 'raider', 'rmajor', 'rqueen', 
 (() => { const dn = window.digNeighbor; if (dn) window.digNeighbor = function (x, y) { const k = dn.apply(this, arguments); if (k !== null && k !== undefined && lairRock().has(k)) { S.digs.delete(k); return null; } return k; }; })();
 // ---------- drawing: bosses drawn bigger, the mole cricket, and a few lair details ----------
 (() => { const dc = window.drawCreature; window.drawCreature = function (c, x, y, z) {
-  if (c.kind === 'mole') { drawMole(c, x, y, z); return; }
+  if (c.kind === 'mole' && !(typeof RIG !== 'undefined' && RIG.mole)) { drawMole(c, x, y, z); return; }
   if (!c.big) return dc.apply(this, arguments); ctx.save(); ctx.translate(x, y); ctx.scale(c.big, c.big); ctx.translate(-x, -y); try { dc.apply(this, arguments); } finally { ctx.restore(); }
   if (c.stuck > S.t + 1e9 && z >= 8 && c.kind !== 'centipede') { ctx.fillStyle = 'rgba(230,230,255,.7)'; ctx.font = `700 ${Math.max(8, z * 0.3)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.fillText('z', x + z * 0.6 + Math.sin(S.t) * 2, y - z * 1.2 - (S.t * 6 % 10)); } }; })();
 // a giant mole cricket: velvet fur, a barrel shield, short veined wings over a ringed belly, two tail feelers and toothed shovel claws.

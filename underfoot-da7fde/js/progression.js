@@ -83,7 +83,7 @@ function readiness(kind, lv) {
   else if (kind === 'drought') { add(0.5, foodPerAnt() / (0.6 + lv * 0.25), 'A big food store, seeds above all'); add(0.25, roomN('granary') ? 1 : 0, 'A granary'); add(0.25, (S.dews || []).length, 'A dew collector'); }
   else if (kind === 'winter') { add(0.6, foodPerAnt() / (0.6 + lv * 0.3), 'Lots of stored food'); add(0.25, roomN('winterhall') ? 1 : 0, 'A winter hall'); add(0.15, (S.thatch && S.thatch.length) || (typeof upgOn === 'function' && upgOn('fat')) ? 1 : 0, 'A thatch dome or Winter fat'); }
   const score = f.reduce((s, x) => s + x.w * x.v, 0);
-  return { score, f, weakest: f.slice().sort((a, b) => a.v * a.w - b.v * b.w)[0] };
+  return { score, f, weakest: f.filter(x => x.v < 0.95).sort((a, b) => b.w * (1 - b.v) - a.w * (1 - a.v))[0] }; // what would help most, never something you already have
 }
 function broodHigh() { // are nursery and larder rooms clear of the very bottom of the nest?
   let deep = 0, hi = 0, n = 0; for (const [k] of S.rooms) { const y = KY(k) - surf(KX(k)); if (y > deep) deep = y; }
@@ -222,7 +222,7 @@ X50.ticks.push(() => {
   // report cards
   if (X.inc && X.inc.length) X.inc = X.inc.filter(i => { const how = incOver(i); if (how) { gradeInc(i, how); return false; } return true; });
   // growth limit reached
-  const gi = growthInfo(); if (gi.cap !== Infinity && gi.n >= gi.cap && X.capTold !== gi.cap) { X.capTold = gi.cap; toast('Your colony is full at ' + gi.cap + '! Build ' + gi.need + ' so the queen can keep laying.', 'bad'); }
+  const gi = growthInfo(); X.capN = gi.cap !== Infinity && gi.n >= gi.cap ? (X.capN || 0) + 1 : 0; if (X.capN > 5 && X.capTold !== gi.cap) { X.capTold = gi.cap; toast('Your colony is full at ' + gi.cap + '! Build ' + gi.need + ' so the queen can keep laying.', 'bad'); }
   actionResearch(); spaceThreats();
 });
 // pop report cards and perk picks when nothing else is open
@@ -237,10 +237,10 @@ function showReport(r) {
   const say = ['Flawless. The colony barely noticed.', 'Well handled.', 'You got through it, with some losses.', 'That one hurt.', 'The colony took a beating.'][r.g], nm = T.n[0].toUpperCase() + T.n.slice(1);
   modal(`<div class="card rcard"><div class="hero">${pic(TH_PIC[r.kind] || 'n:raid')}<div class="ht"><div class="sub">Report card · level ${r.lv}</div><h2>${esc(nm)}</h2></div><div class="seal" style="--gc:${col}"><span>${G}</span></div></div>
     <p class="lead" style="font-size:16px">${say}</p>
-    ${tiles([tile('g:lost', r.lost, 'ants lost', r.lost ? 'bad' : 'good'), r.stolen ? tile('r:pupae', r.stolen, 'pupae stolen', 'bad') : '', T.combat ? tile('g:fight', Math.max(0, r.kills), 'enemies beaten') : '', tile('p:def', READY_W[r.ready] || READY_W[READY_W.length - 1], 'how ready you were')])}
+    ${tiles([tile('g:lost', r.lost, 'ants lost', r.lost ? 'bad' : 'good'), r.stolen ? tile('r:pupae', r.stolen, 'pupae stolen', 'bad') : '', T.combat ? tile('g:fight', Math.max(0, r.kills), 'enemies beaten') : '', r.sol ? tile('p:def', `${r.eng}/${r.sol}`, 'soldiers in the fight', r.eng < r.sol * 0.5 ? 'bad' : 'good') : tile('p:def', READY_W[r.ready] || READY_W[READY_W.length - 1], 'how ready you were')])}
     <div class="rpill"><img src="${hudIcon('Research')}" alt="">${r.rw ? `+${r.rw} research` : 'No research this time'}</div>${r.g === 0 ? '<p class="okk" style="font-size:15px;margin:4px 0">Top marks! You get a bonus perk.</p>' : ''}
-    ${r.g > 0 && r.tip ? `<div class="rw" style="margin-top:8px">${pic('n:pip')}<div><b>Next time</b><small style="font-size:14px">${esc(r.tip)}.</small></div></div>` : ''}
-    <div class="row2"><button class="btn sun" onclick="closeModal()">${r.g === 0 ? 'Collect and choose' : 'Collect'}</button></div></div>`, { dismiss: true });
+    ${r.g > 0 && r.tip ? `<div class="rw" style="margin-top:8px">${pic('n:pip')}<div><b>Next time</b><small style="font-size:14px">${esc(r.tip)}${/[.!?]$/.test(r.tip) ? '' : '.'}</small></div></div>` : ''}
+    <div class="row2"><button class="btn sun" onclick="closeModal()">${r.g === 0 ? 'Collect and choose' : 'Collect'}</button>${r.g > 0 && r.act && r.act.length ? `<button class="btn ghost" onclick="${r.act[1]}">${esc(r.act[0])}</button>` : ''}</div></div>`, { dismiss: true });
 }
 function showPerks() {
   const X = x50(); const own = X.perks || {}; const pool = PERKS.slice(); const pick = [];

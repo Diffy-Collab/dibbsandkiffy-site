@@ -560,11 +560,11 @@ const antSpr = new Map();
 function antSprite(a, L, col, frame) {
   const lk = lookOf(a.caste), Lq = L < 24 ? Math.max(4, Math.round(L / 2) * 2) : Math.round(Math.pow(2, Math.round(Math.log2(L) * 5) / 5)), key = a.caste + (a.wings ? 'w' : '') + '|' + col + '|' + Lq + '|' + frame + (lk ? '|' + lk.p + lk.a : '') + (typeof gearKind === 'function' && ideaOn('jobgear', false) ? '|g' + (gearKind(a) || '') : '');
   let s = antSpr.get(key); if (s) return s;
-  if (antSpr.size > 700) antSpr.clear();
+  if (antSpr.size > 900) antSpr.clear();
   const W = 1.45, H = 0.9, ox = 0.74, oy = 0.52, d = DPR;
   const cv = document.createElement('canvas'); cv.width = Math.ceil(Lq * W * d); cv.height = Math.ceil(Lq * H * d);
   const g = cv.getContext('2d'); g.scale(d, d); g.translate(Lq * ox, Lq * oy);
-  antBody(g, a, Lq, col, frame < 0 ? 0 : Math.sin(frame / 6 * Math.PI * 2));
+  if (frame >= 0) g._antFr = frame / 12; antBody(g, a, Lq, col, frame < 0 ? 0 : Math.sin(frame / 12 * Math.PI * 2)); // 12 steps make one full walk
   s = { cv, Lq, W, H, ox, oy }; antSpr.set(key, s); return s;
 }
 // one ant drawn into context g, facing +x, centered on the thorax. Real anatomy: elbowed antennae with a club,
@@ -713,7 +713,7 @@ function drawAnt(a) {
   const L = size, moving = a.path && a.pi < a.path.length;
   if (a.flying) { antBody(ctx, a, L, col, Math.sin(S.t * 18 + a.id)); }
   else {
-    const frame = moving ? Math.floor(((S.t * 18 + a.id) / (Math.PI * 2) * 6) % 6 + 6) % 6 : -1, sp = antSprite(a, L, col, frame), k = L / sp.Lq;
+    const frame = moving ? Math.floor(((S.t * 15 + a.id) / (Math.PI * 2) * 12) % 12 + 12) % 12 : -1, sp = antSprite(a, L, col, frame), k = L / sp.Lq;
     ctx.drawImage(sp.cv, -sp.ox * L, -sp.oy * L, sp.W * L, sp.H * L);
     if (a.caste === 'glow') { ctx.fillStyle = 'rgba(180,255,230,' + (0.25 + Math.sin(S.t * 3 + a.id) * 0.2).toFixed(2) + ')'; ctx.beginPath(); ctx.ellipse(-L * 0.32, 0, L * 0.17, L * 0.14, 0, 0, 7); ctx.fill(); }
   }
@@ -983,7 +983,8 @@ function drawCreature(c, x, y, z) {
   // they turned into thick black bands. Zoomed out, paint them larger and shrink them instead: the lines shrink along with the animal.
   const z1 = z; { const want = LINEZ * (cs ? Math.max(1, cs[0]) / 1.6 : 1); if (z < want && !LINE_OWN.has(k)) { const m = want / z; ctx.scale(1 / m, 1 / m); z *= m; } }
   const walk = Math.sin(S.t * 14 + c.id);
-  if (k === 'spider') { ctx.scale(flip, 1); artSpider(c, z);
+  if (typeof RIG !== 'undefined' && RIG[k]) { ctx.scale(flip, 1); rigDraw(k, c, z, flip);
+  } else if (k === 'spider') { ctx.scale(flip, 1); artSpider(c, z);
   } else if (k === 'antlion') { artAntlion(c, z);
   } else if (k === 'frog') { ctx.scale(flip, 1); artFrog(c, z);
   } else if (k === 'jumper') { ctx.scale(flip, 1); artJumper(c, z);
