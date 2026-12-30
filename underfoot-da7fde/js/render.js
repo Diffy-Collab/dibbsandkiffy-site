@@ -988,7 +988,7 @@ function drawCreature(c, x, y, z) {
   } else if (k === 'antlion') { artAntlion(c, z);
   } else if (k === 'frog') { ctx.scale(flip, 1); artFrog(c, z);
   } else if (k === 'jumper') { ctx.scale(flip, 1); artJumper(c, z);
-  } else if (k === 'ladybug') { ctx.translate(0, Math.sin(S.t * 4 + c.id) * z * 0.12); ctx.scale(flip, 1); artLadybug(c, z);
+  } else if (k === 'ladybug') { if (!window.bugPerched || !bugPerched(c)) ctx.translate(0, Math.sin(S.t * 4 + c.id) * z * 0.12); ctx.scale(flip, 1); artLadybug(c, z);
   } else if (k === 'caterpillar') { c._flip = flip; ctx.scale(flip, 1); artCaterpillar(c, z);
   } else if (typeof ART2 !== 'undefined' && ART2[k]) { ctx.scale(flip, 1); ART2[k](c, z);
   } else if (k === 'dragonfly') { ctx.scale(flip, 1); artDragonfly(c, z);

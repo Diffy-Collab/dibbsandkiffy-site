@@ -17,14 +17,14 @@ const AL_INFO = {
 };
 const alFoes = kind => { const C = TH[kind] && TH[kind].combat; return C ? S.ents.filter(e => !e.dead && !e.hib && e.lair === undefined && C.includes(e.kind) && (kind === 'army' || Math.abs(e.x - S.home.x) < 300)) : []; };
 const alActive = () => ((S && S.x50 && S.x50.inc) || []).filter(i => TH[i.kind] && TH[i.kind].combat);
-const alNear = f => f.slice().sort((a, b) => Math.abs(a.px - S.home.x) - Math.abs(b.px - S.home.x));
+const alNear = f => f.slice().sort((a, b) => Math.abs(a.px - nearDoor(a.px).x) - Math.abs(b.px - nearDoor(b.px).x));
 function alPupae() { return S.brood.filter(b => b.stage === 'pupa' && !b.dead); }
 // what the alarm says for one attack or event
 function alRow(i, lvp) {
   const info = AL_INFO[i.kind] || ['', ''], C = TH[i.kind].combat, F = C ? alNear(alFoes(i.kind)) : [], n = soldiersN();
   let where = '';
-  if (C) { if (F.length) { const c = F[0], d = Math.round(Math.abs(c.px - S.home.x)), name = c.def.name.toLowerCase(), loot = F.filter(o => o.loot).length;
-      where = (F.length === 1 ? `1 ${name}` : `${F.length} enemies`) + (c.py >= surf(c.x) ? ', inside the nest!' : d < 6 ? ', at your door!' : `, ${d} ant steps to the ${c.px < S.home.x ? 'left' : 'right'}`) + (loot ? ` · ${loot} carrying a pupa!` : ''); } else where = 'Driven off.'; }
+  if (C) { if (F.length) { const c = F[0], dr = nearDoor(c.px), d = Math.round(Math.abs(c.px - dr.x)), name = c.def.name.toLowerCase(), loot = F.filter(o => o.loot).length;
+      where = (F.length === 1 ? (/^the /.test(name) ? name[0].toUpperCase() + name.slice(1) : `1 ${name}`) : `${F.length} enemies`) + (c.py >= surf(c.x) ? ', inside the nest!' : d < 6 ? ', at your door!' : `, ${d} ant steps to the ${c.px < dr.x ? 'left' : 'right'}${nestDoors().length > 1 ? ' of door ' + dr.n : ''}`) + (loot ? ` · ${loot} carrying a pupa!` : ''); } else where = 'Driven off.'; }
   const B = (a, t, hot) => `<button class="alb${hot ? ' hot' : ''}" data-al="${a}" data-kind="${i.kind}">${t}</button>`, on = S.x50.alSend === i.kind, gd = !!S.x50.alGuard;
   const btns = !C || !F.length ? '' : `<div class="albs">${B('look', 'Show me')}${i.kind === 'slave' ? B('want', 'My pupae') : ''}${n ? B('send', on ? 'Call back' : 'Attack!', !on) + B('guard', gd ? 'Stop guarding' : i.kind === 'slave' ? 'Guard brood' : 'Guard door') : ''}</div>`;
   return `<div class="trow now" data-k="now-${i.kind}"><div class="tl">${lvp(i.lv)} Now: level ${i.lv} ${esc(TH[i.kind].n)}</div>${where ? `<div class="alw">${esc(where)}</div>` : ''}<div class="alt">${esc(info[0])}</div><div class="alt">${C && !n ? '<b>You have no soldiers.</b> Workers will fight if they are cornered. Raise soldiers from the Jobs screen before the next one.' : '<b>Do this:</b> ' + esc(info[1])}</div>${btns}<div class="ts"><span></span><span>Ants lost: ${i.lost}${i.kind === 'slave' ? ' · pupae taken: ' + Math.max(0, (S.x50.stolen || 0) - (i.stolen || 0)) : ''}</span></div></div>`;
@@ -68,9 +68,9 @@ X50.ticks.push(() => { const X = x50(), act = alActive(); if (X.alSend) { if (ac
     p.classList.toggle('hidden', !show); if (!show) return;
     let c = null, bd = 1e9; for (const o of show[1]) { const d = Math.hypot(o.px - cam.x, o.py - cam.y); if (d < bd) { bd = d; c = o; } }
     const ang = Math.atan2(c.py - cam.y, c.px - cam.x), hw = CW / 2, hh = CHh / 2, k = Math.min(hw / Math.max(0.001, Math.abs(Math.cos(ang))), hh / Math.max(0.001, Math.abs(Math.sin(ang))));
-    p.dataset.k = show[0]; p.querySelector('i').style.transform = `rotate(${ang}rad)`; const tx = `${show[1].length} ${show[1].length === 1 ? 'enemy' : 'enemies'} · ${Math.round(bd)} tiles`; const sp = p.querySelector('span'); if (sp.textContent !== tx) sp.textContent = tx;
+    p.dataset.k = show[0]; p.querySelector('i').style.transform = `rotate(${ang}rad)`; const tx = `${show[1].length} ${show[1].length === 1 ? 'enemy' : 'enemies'} · ${Math.round(Math.min(...show[1].map(o => Math.abs(o.px - nearDoor(o.px).x))))} steps from ${nestDoors().length > 1 ? 'door ' + nearDoor(c.px).n : 'your door'}`; const sp = p.querySelector('span'); if (sp.textContent !== tx) sp.textContent = tx;
     p.style.flexDirection = Math.cos(ang) < 0 ? 'row' : 'row-reverse'; const w = p.offsetWidth, h = p.offsetHeight;
-    p.style.left = clamp(hw + Math.cos(ang) * k - w / 2, 10, CW - w - 10) + 'px'; p.style.top = clamp(hh + Math.sin(ang) * k - h / 2, Math.min(290, CHh * 0.4), CHh - h - 90) + 'px'; } catch (e) { } }, 200); })();
+    let px = clamp(hw + Math.cos(ang) * k - w / 2, 10, CW - w - 10), py = clamp(hh + Math.sin(ang) * k - h / 2, Math.min(290, CHh * 0.4), CHh - h - 90); const tb = $('trials') && $('trials').getBoundingClientRect(); if (tb && tb.width && tb.width < CW * 0.5 && px + w > tb.left && px < tb.right && py + h > tb.top && py < tb.bottom) px = tb.left > CW / 2 ? tb.left - w - 10 : tb.right + 10; p.style.left = px + 'px'; p.style.top = py + 'px'; } catch (e) { } }, 200); })();
 
 // red rings around the attackers on screen, and red dots on the minimap
 (() => { const ds = window.drawSelection; window.drawSelection = function () { const r = ds.apply(this, arguments); try { const act = S && !S.demo ? alActive() : []; if (act.length) { const pu = 0.5 + 0.5 * Math.sin(performance.now() / 220), z = cam.z; ctx.save(); ctx.lineWidth = 2;

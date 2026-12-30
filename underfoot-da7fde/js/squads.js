@@ -68,7 +68,7 @@ X50.ticks.push(() => {
     if (q.stance === 'defend') { const f = q.flag, ax = f ? f.x : S.home.x, ay = f ? f.y : surf(S.home.x);
       const c = nearestCreature(ax, ay, 6, c => !c.dead && c.def && c.def.hostile); if (c && chase(a, c, 'Defending the post')) return;
       if (dist(a.x, a.y, ax, ay) > 4) { const r = navGo(a, navGet('p' + ax + ',' + ay, ax, ay)); if (r > 0) { a.goal = 'Holding the post'; return; } }
-      a.goal = 'Holding the post'; return wander(a); }
+      if (f) return holdFlag(a, f); a.goal = 'Holding the post'; return wander(a); }
     return sb.apply(this, arguments);
   };
 })();

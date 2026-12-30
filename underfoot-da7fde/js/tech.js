@@ -79,7 +79,7 @@ function buildPickHTML() {
   if (buildTab === 'decor') return tabs + decorPickHTML();
   const all = Object.entries(BUILDS).filter(([k, b]) => k !== 'rm' && (!b[1] || hasTech(b[1])));
   const locked = all.filter(([k]) => !buildOK(k)).sort((p, q) => BUILD_TIER[p[0]] - BUILD_TIER[q[0]]);
-  return tabs + all.filter(([k]) => buildOK(k)).concat([['rm', BUILDS.rm]]).map(([k, b]) => `<button class="pcard" data-b="${k}">${artImg('b:' + k)}<span>${b[0]}</span></button>`).join('') + ulLock('b') + '<div class="tip" id="buildTip"></div>';
+  return tabs + all.filter(([k]) => buildOK(k)).concat([['rm', BUILDS.rm]]).map(([k, b]) => `<button class="pcard" data-b="${k}">${artImg('b:' + k)}${costHTML(k)}<span>${b[0]}</span></button>`).join('') + ulLock('b') + '<div class="tip" id="buildTip"></div>';
 }
 function openTile(x, y) { const t = getT(x, y); return t === T.AIR || t === T.LEAF || t === T.WOOD; }
 function applyBuild(x, y, erase) {
@@ -275,7 +275,7 @@ function disasterTick() {
   // the anteater
   if (S.day >= S.nextBoss && nW >= 45 && !isNight() && !S.ents.some(e => e.kind === 'anteater' && !e.dead)) {
     const LV = threatLv('boss', S.nextBoss), LM = lvMul(LV), SIDE = threatSide('boss', S.nextBoss); S.nextBoss = S.day + 10 + Math.floor(R() * 5);
-    const side = SIDE, x = S.home.x + side * 80;
+    const side = SIDE, x = attackX(side, 115);
     const ae = mkCreature('anteater', x, surf(x) - 1, { found: true, state: 'walk', ate: 0, feedT: 0 });
     if (ae) { ae.maxHp = Math.round(ae.maxHp * LM); ae.hp = ae.maxHp; threatBegin('boss', LV); }
     toast('Level ' + LV + ' anteater! A giant anteater is coming for your nest! Gather soldiers at the entrance. Anteaters flee when ants fight back hard.', 'bad', undefined, ae);
@@ -283,7 +283,7 @@ function disasterTick() {
   // mega-colony invasion
   if (S.day >= S.nextInvasion && nW >= 35) {
     const LV = threatLv('raid', S.nextInvasion), LM = lvMul(LV), SIDE = threatSide('raid', S.nextInvasion); S.nextInvasion = S.day + 9 + Math.floor(R() * 4);
-    const side = SIDE, x = S.home.x + side * 150;
+    const side = SIDE, x = attackX(side, 160);
     for (let i = 0; i < Math.round(18 * LM); i++) mkCreature('raider', x + (i % 5) - 2, surf(x) - 1, { nestX: x, think: i * 0.4, found: true });
     for (let i = 0; i < Math.max(1, Math.round(3 * LM)); i++) mkCreature('rmajor', x + i - 1, surf(x) - 1, { nestX: x, think: 2 + i, found: true });
     threatBegin('raid', LV); toast('Level ' + LV + ' invasion! A mega-colony is marching on your nest with huge majors. Rally your soldiers.', 'bad', undefined, S.ents.find(e => e.kind === 'rmajor' && !e.dead) || { x, y: surf(x) - 1 }); unlock('supercolony', 0.5);
@@ -314,6 +314,7 @@ function anteaterAI(c) {
   }
   for (const a of S.ants) if (a.caste !== 'queen' && a.caste !== 'alate' && !a.target && !a.carry && !a.act && dist(a.px, a.py, c.px, c.py) < 12 && R() < 0.5) chase(a, c, 'Fighting the anteater'); // the colony swarms it
   if (c.state === 'walk') {
+    const hx = (c.door ??= nearDoor(c.x).x); // it goes for the first way in it comes to
     if (Math.abs(c.x - hx) <= 1) { c.state = 'dig'; return; }
     const dir = Math.sign(hx - c.x);
     if (thornAt(c.x + dir * 2, surf(c.x + dir * 2) - 1)) { // a thorn bush in the way: it snuffles about, then gives up

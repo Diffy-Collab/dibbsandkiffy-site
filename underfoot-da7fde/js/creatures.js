@@ -412,7 +412,7 @@ function worldTick() {
         const v = R();
         if (v < 0.4 && count('caterpillar') < 6) mkCreature('caterpillar', x, s - 1);
         else if (v > 0.93 && sea < 2 && count('butterfly') < 4) mkCreature('butterfly', x, s - 4);
-        else if (v < 0.65 && S.day >= 2 && workers().length >= 10 && Math.abs(x - S.home.x) > 30 && S.ents.filter(e => e.kind === 'spider' && !e.dead && Math.abs(e.x - S.home.x) < 80).length < (S.day < 12 ? 1 : 2) * dmod() && !S.ents.some(e => e.kind === 'spider' && !e.dead && Math.abs(e.x - x) < 40)) mkCreature('spider', x, s - 1);
+        else if (v < 0.65 && S.day >= 2 && workers().length >= 10 && Math.abs(nearDoor(x).x - x) > 40 && S.ents.filter(e => e.kind === 'spider' && !e.dead && Math.abs(e.x - S.home.x) < 80).length < (S.day < 12 ? 1 : 2) * dmod() && !S.ents.some(e => e.kind === 'spider' && !e.dead && Math.abs(e.x - x) < 40)) mkCreature('spider', x, s - 1);
         else if (v < 0.85 && count('ladybug') < 4) mkCreature('ladybug', x, s - 5);
       }
     }

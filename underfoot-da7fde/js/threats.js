@@ -3,7 +3,7 @@
 'use strict';
 const ART2 = {};
 const colonyReady = n => S && !S.demo && S.mode !== 'challenge' && S.site !== 'pick' && S.site !== 'scout' && workers().length >= n;
-const edgeX = side => S.home.x + side * (70 + Math.floor(R() * 20));
+const edgeX = side => attackX(side, 100 + Math.floor(R() * 20));
 const antArt = (caste, col, size) => (c, z) => { ctx.save(); ctx.rotate(0); antBody(ctx, { caste, enemy: true, id: c.id }, z * size, col, Math.sin(S.t * 14 + c.id)); /* a leg swing of -1..1, never the raw clock */ ctx.restore(); };
 
 // ---------- 5. slave-maker raids: they come for your pupae ----------
@@ -41,7 +41,7 @@ AI.armyant = c => {
 };
 X50.ticks.push(() => {
   const X = x50(); if (X.classMode || !colonyReady(12)) return;
-  if (X.armyWarn && S.t >= X.armyWarn) { X.armyWarn = 0; const side = X.armySide, x0 = S.home.x + side * 80, goX = S.home.x - side * 90; for (let i = 0; i < Math.round(26 * lvMul(X.armyLv)); i++) { const x = x0 + side * Math.floor(i / 2); const c = mkCreature('armyant', x, surf(x) - 1, { found: true }); if (c) c.goX = goX; } threatBegin('army', X.armyLv || 3); toast('The army ant swarm has arrived! Keep your ants inside until it passes.', 'bad', 'army'); }
+  if (X.armyWarn && S.t >= X.armyWarn) { X.armyWarn = 0; const side = X.armySide, x0 = attackX(side, 110), goX = S.home.x - side * 90; for (let i = 0; i < Math.round(26 * lvMul(X.armyLv)); i++) { const x = x0 + side * Math.floor(i / 2); const c = mkCreature('armyant', x, surf(x) - 1, { found: true }); if (c) c.goX = goX; } threatBegin('army', X.armyLv || 3); toast('The army ant swarm has arrived! Keep your ants inside until it passes.', 'bad', 'army'); }
   X.armyAt ??= S.t + DAY * (9 + R() * 6); if (S.t < X.armyAt || season() === 3) return;
   X.armyLv = threatLv('army', X.armyAt); X.armySide = threatSide('army', X.armyAt); X.armyAt = S.t + DAY * (12 + R() * 8); X.armyWarn = S.t + DAY * 0.25;
   toast('Scouts smell a level ' + X.armyLv + ' army ant swarm coming from the ' + (X.armySide < 0 ? 'left' : 'right') + '! Wall off your entrance or call foragers home.', 'bad', 'army'); unlock('army');

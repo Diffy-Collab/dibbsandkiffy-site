@@ -76,7 +76,7 @@ const hostileNear = (x, y, r) => nearestCreature(x, y, r, c => !c.dead && c.def 
   };
   // workers answering the swarm call
   const br = window.brain; window.brain = function (a) {
-    if (a.caste === 'major' && S.squads && !a.carry && a.hunger >= 45 && tAt(a.x, a.y) !== T.WATER) { const q = sqQ(sqOf(a)); if (q && (dutyOf(q) !== 'free' || a.retreat || (q.fall && a.hp < a.maxHp * q.fall) || (q.fallT > S.t))) return soldierBrain(a); } // majors on duty act like soldiers
+    if (a.caste === 'major' && S.squads && tAt(a.x, a.y) !== T.WATER) { const q = sqQ(sqOf(a)); if (q && q.flag && a.hunger >= 30) return soldierBrain(a); if (q && !a.carry && a.hunger >= 45 && (dutyOf(q) !== 'free' || a.retreat || (q.fall && a.hp < a.maxHp * q.fall) || (q.fallT > S.t))) return soldierBrain(a); } // majors on duty act like soldiers
     if (a.caste === 'worker' && a.swarmT > S.t && !a.carry) { const c = hostileNear(a.px, a.py, 10); if (c && chase(a, c, 'Answering the swarm call')) return; }
     return br.apply(this, arguments);
   };

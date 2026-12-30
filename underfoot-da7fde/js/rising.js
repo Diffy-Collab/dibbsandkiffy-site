@@ -17,7 +17,7 @@ function liftPaint() { const up = x50().awnUp ||= {};
   for (const k of [...S.awnings]) { const x = KX(k), y = KY(k), w = roofGround(x) - ROOF_UP; if (y <= w && !(up[k] && y < w)) continue; if (getT(x, w) !== T.AIR) { if (inSoil(x, y)) { S.awnings.delete(k); delete up[k]; } continue; } S.awnings.delete(k); delete up[k]; S.awnings.add(K(x, w)); up[K(x, w)] = 1; }
   for (const k in up) if (!S.awnings.has(+k)) delete up[k]; }
 function unbury(c) { if (c.dead || c.hib || c.lair !== undefined || BURROWS.has(c.kind) || c.buried || !inSoil(c.x, c.y)) return false;
-  if (c.y > surf(c.x) && !CLIMBERS[c.kind]) return false; const p = freeSpot(c.x, c.y); if (!p) return false;
+  const top = c.def && c.def.zone === 'surface' && c.y - landTop(c.x) < 14; if (c.y > surf(c.x) && !CLIMBERS[c.kind] && !top) return false; const p = top ? [c.x, landTop(c.x) - 1] : freeSpot(c.x, c.y); /* a filled-in hole never keeps a surface animal */ if (!p) return false;
   const dy = p[1] - c.y; c.x = p[0]; c.y = p[1]; c.px = c.x; c.py = c.y; c.path = null; if (c.home && c.home.y !== undefined && Math.abs(c.home.x - c.x) < 3) c.home = { x: c.home.x, y: c.home.y + Math.min(0, dy) }; return true; }
 // anything new that would appear inside the soil appears on top of it instead
 (() => { const mk = window.mkCreature; window.mkCreature = function (kind, x, y, o) { if (S && S.home && !(o && o.hib) && !BURROWS.has(kind) && y === surf(x) - 1) y = landTop(x) - 1; return mk.call(this, kind, x, y, o); };
@@ -28,8 +28,8 @@ X50.ticks.push(() => { if (!S.home || S.demo) return; const far = 320;
   for (const e of S.ents) { if (e.dead || Math.abs(e.x - S.home.x) > far) continue;
     if (!e.food) { if (e.def && !e.def.fly) unbury(e); else liftFlier(e); continue; }
     if (e.root || e.kind === 'tree' || e.potted || e.bush !== undefined) continue;
-    if (e.kind === 'flower') { const b = e.base ?? e.y; if (sunk(e.x, b) || (b <= surf(e.x) + 1 && b >= surf(e.x) && landTop(e.x) < surf(e.x))) flowerStem(e, landTop(e.x) - 1); }
-    else if (e.y < surf(e.x) && inSoil(e.x, e.y)) { e.y = landTop(e.x) - 1; if (e.py !== undefined) e.py = e.y; } }
+    if (e.kind === 'flower') { const b = e.base ?? e.y; if (sunk(e.x, b) || (inSoil(e.x, b) && b - landTop(e.x) < 14) || (b <= surf(e.x) + 1 && b >= surf(e.x) && landTop(e.x) < surf(e.x))) flowerStem(e, landTop(e.x) - 1); }
+    else if ((e.y < surf(e.x) || (e.kind !== 'grub' && !BURROWS.has(e.kind) && e.y - landTop(e.x) < 6 && e.found)) && inSoil(e.x, e.y)) { e.y = landTop(e.x) - 1; if (e.py !== undefined) e.py = e.y; } }
   for (const a of S.ants) if (!a.dead && !a.flying && !a.falling && a.y < surf(a.x) && inSoil(a.x, a.y)) { const p = freeSpot(a.x, a.y); if (p) { a.x = p[0]; a.y = p[1]; a.px = a.x; a.py = a.y; a.path = null; } }
   const up = o => { if (!o || o.on !== undefined) return; if (sunk(o.x, o.y)) { o.y = landTop(o.x) - 1; return; }
     // and if the soil under it was dug or washed away, it comes down instead of hanging in the air

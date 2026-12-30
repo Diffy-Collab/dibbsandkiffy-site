@@ -348,6 +348,13 @@ const JOBS = {
     return false;
   },
 };
+// waiting at a flag: shuffle about, but never drift off
+function holdFlag(a, f) {
+  if (window.NOSTAGE) return wander(a);
+  a.goal = 'Ready at the rally flag'; if (R() < 0.7) { a.act = { t: 1 + R() * 2 }; return; }
+  const o = N8.map(([dx, dy]) => [a.x + dx, a.y + dy]).filter(([x, y]) => dist(x, y, f.x, f.y) <= 3.5 && walk(x, y, a.raft) && !(W.anyWall && wallPlantHop(a.x, a.y, x, y)));
+  if (o.length) { const [x, y] = pick(o); a.path = [K(x, y)]; a.pi = 0; } else a.act = { t: 1 };
+}
 function wander(a) {
   a.goal = 'Resting';
   if (winter() && S.roomCount.winterhall > 0 && a.caste !== 'queen' && S.rooms.get(K(a.x, a.y)) !== 'winterhall' && R() < 0.5 && goTo(a, (x, y, k) => roomOf(k) === 'winterhall', null, 8000)) { a.goal = 'Heading to the winter hall'; return; }
@@ -515,6 +522,7 @@ function flagTarget(i = 0) {
 }
 function plantFlag(x, y, c, i = S.sqSel) {
   sqInit(); const ids = sqIds(i), who = sqLabel(ids), n = sqCounts(), cnt = ids.reduce((s, j) => s + n[j], 0);
+  for (const a of fighters()) if (ids.includes(a.sq) && !/rally|marked/i.test(a.goal || '')) { a.path = null; a.next = null; a.act = null; a.think = 0; } // drop what you're doing
   for (const j of ids) S.squads[j].flag = c ? { x: c.x, y: c.y, on: c.id, name: c.def.name.toLowerCase() } : { x, y };
   const none = cnt ? '' : ' (it has no soldiers yet)';
   if (c) toast(who + ' flag planted on the ' + c.def.name.toLowerCase() + '. Going after it!' + none, 'good', undefined, c);
@@ -536,14 +544,14 @@ function soldierBrain(a) {
     if ((n < 14 || dist(a.x, a.y, mark.x, mark.y) < 4) && chase(a, mark, 'Attacking the marked ' + nm)) return;
     const c = nearestCreature(a.px, a.py, 5, c => !c.dead && c !== mark && c.def.hostile && !denAsleep(c) && !cantReach(a, c)); if (c && chase(a, c, 'Attacking ' + c.def.name.toLowerCase())) return; // something in the way
     const r = navGo(a, f); if (r > 0) { a.goal = 'Hunting the marked ' + nm; return; } if (!r) { a.goal = 'Finding a way to the ' + nm; a.act = { t: 0.3 }; return; } lost = true; navLost(sq, sqFlag(sq) || {}, 'the ' + nm); }
-  const flag = !lost && sqFlag(sq), here = c => flag ? dist(c.x, c.y, flag.x, flag.y) < 14 || dist(c.x, c.y, a.x, a.y) < 6 : nestNear(c.x, c.y); // guards stay with the nest, and don't pick fights with sleeping dens
-  const c = nearestCreature(a.px, a.py, 16, c => !c.dead && !denAsleep(c) && here(c) && !cantReach(a, c) && (c.def.hostile || (c.kind === 'ladybug' && c.nearAphids) || (c.def.prey && c.kind !== 'termite' && (c.kind !== 'worm' || c.exposed))));
+  const flag = !lost && sqFlag(sq), here = c => flag ? dist(c.x, c.y, flag.x, flag.y) < 9 || dist(c.x, c.y, a.x, a.y) < 6 : nestNear(c.x, c.y); // guards stay with the nest, and don't pick fights with sleeping dens
+  const c = nearestCreature(a.px, a.py, 16, c => !c.dead && !denAsleep(c) && here(c) && !cantReach(a, c) && (c.def.hostile || ((!flag || window.NOSTAGE) && ((c.kind === 'ladybug' && c.nearAphids) || (c.def.prey && c.kind !== 'termite' && (c.kind !== 'worm' || c.exposed))))));
   if (c && chase(a, c, 'Attacking ' + c.def.name.toLowerCase())) return;
   if (flag) {
-    const f = flag, fc = nearestCreature(f.x, f.y, 10, c => !c.dead && !cantReach(a, c) && (c.def.hostile || (c.def.prey && (c.kind !== 'worm' || c.exposed))));
+    const f = flag, fc = nearestCreature(f.x, f.y, 9, c => !c.dead && !cantReach(a, c) && (c.def.hostile || (window.NOSTAGE && c.def.prey && (c.kind !== 'worm' || c.exposed))));
     if (fc && dist(a.x, a.y, fc.x, fc.y) < 20 && chase(a, fc, 'Fighting at the rally flag')) return;
     if (dist(a.x, a.y, f.x, f.y) > 4) { const r = navGo(a, navGet('f' + f.x + ',' + f.y, f.x, f.y)); if (r > 0) { a.goal = 'Marching to the rally flag'; return; } if (!r) { a.goal = 'Finding a way to the rally flag'; a.act = { t: 0.3 }; return; } navLost(sq, f, 'its rally flag'); }
-    else return wander(a);
+    else return holdFlag(a, f);
   }
   const near = nearestCreature(S.home.x, S.home.y, 30, c => !c.dead && c.def.hostile && !denAsleep(c) && !cantReach(a, c));
   if (near && chase(a, near, 'Defending the nest')) return;
