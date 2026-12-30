@@ -140,6 +140,15 @@ footer a{color:var(--soft)}
 @media (max-width:520px){nav ul a{font-size:15px}.mark span{display:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cast img{transition:none}}
 
+.uw{position:relative;overflow:hidden;min-height:min(47.5vw,640px);display:grid;align-items:center;background:#8cc8f0;cursor:pointer}
+.uw-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:24% 50%}.uw canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.uw-tx{position:relative;justify-self:end;width:min(40%,560px);margin:40px max(3vw,16px) 40px 0;text-align:center}
+.uw-tx h2{font:800 clamp(44px,6.5vw,96px)/1.05 Gluten,'Lilita One',sans-serif;white-space:nowrap;filter:drop-shadow(0 .05em 0 #8a4206) drop-shadow(0 .02em 0 #3a1a06) drop-shadow(0 .06em .05em rgba(20,8,0,.4))}
+.uw-tx h2 i{font-style:normal;display:inline-block;padding:.06em .02em .14em;margin:-.06em -.02em -.14em;background:linear-gradient(180deg,#fff3b8 12%,#ffd23e 45%,#f3a01c 78%,#c56a14 98%);-webkit-background-clip:text;background-clip:text;color:transparent;animation:uwfly 3.4s ease-in-out calc(var(--n)*.16s) infinite alternate}@keyframes uwfly{from{transform:translateY(.05em) rotate(-1.5deg)}to{transform:translateY(-.08em) rotate(1.5deg)}}
+.uw-r{display:inline-block;margin:6px 0 14px;padding:8px 28px;background:linear-gradient(#b8371f,#8e2411);color:#fff4e0;font-weight:800;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 50%,100% 100%,0 100%,12px 50%)}
+.uw-tx p:last-child{position:relative;z-index:3;margin:0;padding:14px 18px;border-radius:16px;background:rgba(36,20,8,.86);color:#ffeed2;font-size:17px;text-align:left}
+@media (max-width:900px){.uw{display:block;min-height:0}.uw-bg{position:static;display:block;height:auto;aspect-ratio:1.25;object-position:36% 50%}.uw-tx{width:auto;margin:0;padding:18px 20px 30px;background:linear-gradient(#cfeafb,#a8d6f2)}.uw-tx .tag{margin-bottom:4px}.uw-tx h2{font-size:clamp(42px,14.6vw,110px)}.uw-r{padding:8px 18px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){.uw-tx h2 i{animation:none}}
 /* living logos (sitefx.js) */
 @font-face{font-family:Gluten;font-weight:100 900;font-display:swap;src:url(fonts/gluten.woff2) format('woff2')}
 .uf{overflow:hidden;scroll-margin-top:0}.us-sign{position:relative;height:clamp(230px,27vw,330px);margin:calc(-1*clamp(20px,4vw,50px)) calc(50% - 50vw) clamp(18px,3vw,34px)}
@@ -275,6 +284,13 @@ footer a{color:var(--soft)}
  </div>
 </section>
 
+<section class="uw" id="underwing" aria-label="Underwing">
+ <img class="uw-bg" src="img/uw-hive.webp" width="1600" height="760" alt="A bee hive inside a hollow tree: golden comb full of honey, pollen and brood, with bees coming and going through a small entrance" loading="lazy">
+ <canvas aria-hidden="true"></canvas>
+ <div class="uw-tx"><span class="tag">Early idea</span><h2 aria-label="Underwing"><span aria-hidden="true"><i style="--n:0">U</i><i style="--n:1">n</i><i style="--n:2">d</i><i style="--n:3">e</i><i style="--n:4">r</i><i style="--n:5">w</i><i style="--n:6">i</i><i style="--n:7">n</i><i style="--n:8">g</i></span></h2><p class="uw-r">Raise a wild hive. Learn how real bees live.</p>
+  <p>Undershoe's flying cousin. Build comb in a hollow tree, read the bees' waggle dance to find flowers, make honey from what blooms, and keep the hive warm through winter. We're trying it out now, and it may change a lot.</p></div>
+</section>
+
 <section class="band about" id="contact">
  <div class="wrap about-grid">
   <div>
@@ -286,7 +302,7 @@ footer a{color:var(--soft)}
    <h3>Get in touch</h3>
    <p style="margin:6px 0 12px">Questions about the books, the app, schools or press:</p>
    <a class="mail" id="mail" href="mailto:hello@dibbsandkiffy.com">hello@dibbsandkiffy.com</a>
-   <dl><dt>Company</dt><dd>Dibbs &amp; Kiffy LLC</dd><dt>Books</dt><dd>Paperbacks on Amazon</dd><dt>App</dt><dd><a href="https://play.google.com/store/apps/details?id=com.dibbsandkiffy.diffylab">Diffy Lab on Google Play</a>; iPhone &amp; iPad soon</dd><dt>Games</dt><dd>Undershoe and more, in development</dd></dl>
+   <dl><dt>Company</dt><dd>Dibbs &amp; Kiffy LLC</dd><dt>Books</dt><dd>Paperbacks on Amazon</dd><dt>App</dt><dd><a href="https://play.google.com/store/apps/details?id=com.dibbsandkiffy.diffylab">Diffy Lab on Google Play</a>; iPhone &amp; iPad soon</dd><dt>Games</dt><dd>Undershoe, in development; Underwing, an early idea</dd></dl>
   </div>
  </div>
 </section>
@@ -336,6 +352,6 @@ footer a{color:var(--soft)}
   tabs.forEach((b, k) => { b.onclick = () => pick(b); b.onkeydown = e => { if (e.key === 'ArrowRight') pick(tabs[(k + 1) % tabs.length]); if (e.key === 'ArrowLeft') pick(tabs[(k - 1 + tabs.length) % tabs.length]); }; });
 })();
 </script>
-<script src="sitefx.js?v=1230c" defer></script>
+<script src="sitefx.js?v=1230d" defer></script>
 </body>
 </html>
