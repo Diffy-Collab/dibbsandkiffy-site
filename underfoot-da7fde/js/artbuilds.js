@@ -151,8 +151,8 @@ function drawBuildArt3(tx0, tx1, ty0, ty1, B) {
 (() => { const db = window.drawBuilds; window.drawBuilds = function (tx0, tx1, ty0, ty1) {
   const B = { hw: S.hw, lift: S.lift, wheels: S.wheels };
   S.hw = new Set(); S.lift = new Set(); S.wheels = [];
-  ctx.save(); try { drawBuildArt3(tx0, tx1, ty0, ty1, B); } finally { ctx.restore(); }
-  try { db.apply(this, arguments); } finally { Object.assign(S, B); }
+  try { ctx.save(); try { drawBuildArt3(tx0, tx1, ty0, ty1, B); } finally { ctx.restore(); }
+    db.apply(this, arguments); } finally { Object.assign(S, B); } // whatever happens, the real lists go back
 }; })();
 
 // ---------- bug hotel ----------
