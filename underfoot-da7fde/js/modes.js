@@ -103,7 +103,7 @@ const CHAPTERS = [
   { t: 'The mating flight', setup() { S.raidEvery = 4; },
     guide: [
       'Our colony is strong. Time to spread our family!',
-      'Grow to 50 workers, then press Raise young queens in the Colony panel. Royal larvae need extra food. On a warm spring or summer morning, they fly.'],
+      'Grow to 50 workers, then press Raise young queens in the Colony panel. Royal larvae need extra food. When they have wings, press Send them off. They fly on dry spring and summer days.'],
     goals: [
       { t: 'Have 50 workers', f: () => workers().length >= 50 },
       { t: '3 young queens fly away', f: b => S.stats.flights - b.flights >= 3 }] },

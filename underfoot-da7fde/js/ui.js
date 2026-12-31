@@ -261,6 +261,7 @@ function inspect(o, refresh) {
   if (o.caste) {
     const nm = o.caste === 'queen' ? 'The queen' : o.caste === 'alate' ? 'Young queen (winged)' : (o.nanitic ? 'Nanitic worker' : o.caste === 'soldier' ? 'Soldier' : CASTES[o.caste] ? CASTES[o.caste].name : 'Worker') + ' #' + o.id;
     h += `<h4>${o.caste === 'queen' || o.enemy ? nm : esc(antName(o)) + ' <small style="font-weight:500;opacity:.75">' + nm.replace(/ #\d+$/, '') + '</small>'}</h4>${o.caste === 'queen' && !o.enemy && S.mode !== 'challenge' && typeof memWait === 'function' ? `<button class="btn sun oq" style="margin:6px 0;width:100%" onclick="oracleScreen()">${memWait().length ? 'Listen to her' : 'What should we do next?'}</button>` : ''}<div>${esc(o.goal)}</div>`;
+    if (o.caste === 'alate' && !o.enemy && !o.flying) h += yqCard();
     if (o.zomb && !o.enemy && typeof sickCard === 'function') h += sickCard(o);
     { const b = bestSkill(o); if (b) h += `<div class="row"><span>Best skill</span><b>${b.replace(/ (\d)$/, (m, n) => ' ' + '★'.repeat(+n))}</b></div>`; }
     if (o.caste === 'worker') {
@@ -455,7 +456,7 @@ function colonyPanel() {
       ${pcd({ p: 'p:lay', t: 'Queen traits', d: 'Passed to every daughter.', act: 'traitsScreen()', badge: `${(S.cfg.traits || []).length} of ${traitSlots()}` })}
       ${pcd({ p: 'n:flag', t: 'Banner', d: 'Design your flag.', act: 'bannerScreen()' })}
       ${pcd({ p: antPic({ caste: 'worker' }), t: 'Ant looks', d: 'Patterns and accents.', act: 'looksScreen()' })}
-      ${pcd({ p: 'n:grown', t: 'Young queens', d: nW < 40 ? 'Needs 40 workers.' : 'They need protein, and fly off on a warm morning.', f: `<button class="btn sun" ${nW < 40 ? 'disabled' : ''} onclick="S.colony.royals+=4;toast('The next 4 eggs will be raised as young queens.','good');closeModal()">Raise 4</button>`, badge: q ? q + ' next' : '', cls: nW < 40 ? 'dim' : '' })}</div>
+      ${pcd({ p: 'n:grown', t: 'Young queens', d: yqAll().length ? yqLine() + (nW < 40 ? ' Raising more needs 40 workers.' : '') : nW < 40 ? 'Needs 40 workers.' : 'They need protein. Once grown, you send them off to fly.', f: `<i class="yqc" hidden></i>${yqAll().length ? yqBtn('yqb') : ''}<button class="btn sun" ${nW < 40 ? 'disabled' : ''} onclick="S.colony.royals+=4;toast('The next 4 eggs will be raised as young queens.','good');closeModal()">Raise 4</button>`, badge: q ? q + ' next' : '', cls: nW < 40 && !yqAll().length ? 'dim' : '' })}</div>
     <h3>Rooms</h3><div class="pcs sm">${built.map(([k, r]) => pcd({ p: 'r:' + k, t: r.name, badge: rc[k] })).join('') || '<p class="lead">None yet. Paint one with the Rooms tool.</p>'}</div>
     <h3>Names and color</h3><div class="row2" style="margin-top:0"><input type="text" maxlength="28" value="${esc(S.colony.name)}" oninput="S.colony.name=this.value||'Colony'" aria-label="Colony name" title="Colony name"><input type="text" maxlength="18" value="${esc(S.cfg.queenName || '')}" placeholder="Queen's name" oninput="S.cfg.queenName=this.value.trim()||null;const q=queen();if(q)q.name=S.cfg.queenName||'The queen'" aria-label="Queen's name"></div>
     <div class="row2">${TINTS.map(tn => `<button class="sw ${S.cfg.tint === tn.id ? 'on' : ''}" aria-label="${tn.name}" title="${tn.name}" style="background:${tn.c || S.sp.body}" onclick="S.cfg.tint='${tn.id}';colonyPanel()"></button>`).join('')}</div>

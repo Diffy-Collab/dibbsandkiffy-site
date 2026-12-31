@@ -23,7 +23,7 @@ const ROOMS = {
   winterhall: { name: 'Winter hall', col: '#9ecbff', cap: 0, holds: '', tip: 'In winter, resting ants gather here and get hungry half as fast. Deep is best.' },
   barn:    { name: 'Aphid barn', col: '#b5e48c', cap: 3, holds: 's', tip: 'Kept aphids make honeydew (sugar) here by themselves. Your ants must have found aphids first.' },
   rest:    { name: 'Rest hall', col: '#c5b3e6', cap: 0, holds: '', tip: 'Hurt workers come here to rest and heal three times faster.' },
-  court:   { name: 'Royal court', col: '#f8bbd0', cap: 0, holds: '', tip: 'Winged young queens wait here for their flight. They stay fed longer and out of the way.' },
+  court:   { name: 'Royal court', col: '#f8bbd0', cap: 0, holds: '', tip: 'Winged young queens wait here until you send them off. They stay fed longer and out of the way.' },
   barracks:{ name: 'Barracks', col: '#ff8a7a', cap: 0, holds: '', tip: 'Soldiers rest here between fights and heal faster.' },
 };
 const ITEM = { s: 'sugar', p: 'meat', e: 'seed', l: 'leaf', f: 'fungus', w: 'trash', c: 'dead ant', d: 'soil' };
@@ -709,7 +709,7 @@ function updateBrood(dt) {
         antLog(a, a.caste === 'alate' ? 'Hatched as a winged young queen' : 'Hatched' + (S.rooms.get(K(b.x, b.y)) ? ' in the ' + ROOMS[S.rooms.get(K(b.x, b.y))].name.toLowerCase() : ''));
         if (a.nanitic) unlock('nanitic');
         if (caste === 'soldier') unlock('caste');
-        if (caste === 'alate') toast('A winged young queen has hatched!', 'good', undefined, a);
+        if (caste === 'alate') toast('A winged young queen has hatched! Tap her, or look under Coming up, to send her off.', 'good', undefined, a);
         S.stats.born++; S.today.born++;
         if (b.carried) { b.carried.cb = null; }
       }
