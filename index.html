@@ -140,6 +140,13 @@ footer a{color:var(--soft)}
 @media (max-width:520px){nav ul a{font-size:15px}.mark span{display:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cast img{transition:none}}
 
+@font-face{font-family:"Bagel Fat One";src:url(fonts/bagel.woff2) format("woff2");font-display:swap}
+.tt{position:relative;overflow:hidden;min-height:min(47.5vw,640px);display:grid;align-items:center;background:#15506d}
+.tt-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:80% 50%}
+.tt-tx{position:relative;width:min(33%,500px);margin:40px 0 40px max(4vw,16px);color:#fff8e6}
+.tt-tx h2{font:400 clamp(46px,6.4vw,96px)/.92 "Bagel Fat One",'Lilita One',sans-serif;color:#fff3cf;text-shadow:0 .05em 0 #7c3a16,0 .1em .22em rgba(0,0,0,.5);margin:12px 0 18px}
+.tt-tx p{margin:0 0 12px;font-size:18px;color:#fff8e6}.tt-tx p b{color:#ffc94d}
+@media (max-width:900px){.tt{display:block;min-height:0}.tt-bg{position:static;display:block;height:auto;aspect-ratio:1.25;object-position:93% 50%}.tt-tx{width:auto;margin:0;padding:22px 20px 30px}.tt-tx h2{font-size:clamp(38px,12.6vw,104px)}}
 .uw{position:relative;overflow:hidden;min-height:min(47.5vw,640px);display:grid;align-items:center;background:#8cc8f0;cursor:pointer}
 .uw-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:24% 50%}.uw canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .uw-tx{position:relative;justify-self:end;width:min(40%,560px);margin:40px max(3vw,16px) 40px 0;text-align:center}
@@ -299,6 +306,13 @@ footer a{color:var(--soft)}
   <p>Undershoe's flying cousin. Build comb in a hollow tree, read the bees' waggle dance to find flowers, make honey from what blooms, and keep the hive warm through winter. We're trying it out now, and it may change a lot.</p></div>
 </section>
 
+<section class="tt" id="twenty-towns" aria-label="Twenty Towns">
+ <img class="tt-bg" src="img/tt-island.webp?v=1231b" width="1600" height="760" alt="An island of forests, snowy peaks and little blue and red roofed towns, half in summer green and half in autumn gold" loading="lazy">
+ <div class="tt-tx"><span class="tag">Early idea</span><h2>Twenty Towns</h2>
+  <p><b>Grow fast. Know when to stop.</b></p>
+  <p>A ten-minute strategy game. Spread your towns across an island before your rival does, then ring the bell once and turn everything you built into gold. We're trying it out now, and it may change a lot.</p></div>
+</section>
+
 <section class="band about" id="contact">
  <div class="wrap about-grid">
   <div>
@@ -310,7 +324,7 @@ footer a{color:var(--soft)}
    <h3>Get in touch</h3>
    <p style="margin:6px 0 12px">Questions about the books, the app, schools or press:</p>
    <a class="mail" id="mail" href="mailto:hello@dibbsandkiffy.com">hello@dibbsandkiffy.com</a>
-   <dl><dt>Company</dt><dd>Dibbs &amp; Kiffy LLC</dd><dt>Books</dt><dd>Paperbacks on Amazon</dd><dt>App</dt><dd><a href="https://play.google.com/store/apps/details?id=com.dibbsandkiffy.diffylab">Diffy Lab on Google Play</a>; iPhone &amp; iPad soon</dd><dt>Games</dt><dd>Undershoe, in development; Underwing, an early idea</dd></dl>
+   <dl><dt>Company</dt><dd>Dibbs &amp; Kiffy LLC</dd><dt>Books</dt><dd>Paperbacks on Amazon</dd><dt>App</dt><dd><a href="https://play.google.com/store/apps/details?id=com.dibbsandkiffy.diffylab">Diffy Lab on Google Play</a>; iPhone &amp; iPad soon</dd><dt>Games</dt><dd>Undershoe, in development; Underwing and Twenty Towns, early ideas</dd></dl>
   </div>
  </div>
 </section>
