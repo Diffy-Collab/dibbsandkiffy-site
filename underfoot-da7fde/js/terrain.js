@@ -870,9 +870,17 @@ function drawTermiteMounds(tx0, tx1) {
   for (const n of nestsNear((tx0 + tx1) / 2, (tx1 - tx0) / 2 + 20)) { if (n.type !== 'termite' || n.fx < tx0 - 10 || n.fx > tx1 + 10) continue;
     const hs = []; let any = 0; for (let c = -7; c <= 7; c++) { const x = n.fx + c, s = surf(x); let h = 0; while (h < 14 && getT(x, s - h - 1) === T.MOUND) h++; hs.push(h); any += h; }
     if (!any) continue;
-    const L = lightCode(), key = n.r + '|' + hs.join(',') + '|' + P + '|' + L + '|' + Math.round(snowK() * 3); let sp = termSpr.get(key);
-    if (!sp) { sp = termiteSprite(n, hs, P, L); termSpr.set(key, sp); if (termSpr.size > 24) termSpr.delete(termSpr.keys().next().value); }
+    const L = lightCode(), key = n.r + '|' + hs.join(',') + '|' + P + '|' + L + '|' + Math.round(snowDeep() * 12); let sp = termSpr.get(key);
+    if (!sp) { sp = termiteSprite(n, hs, P, L); if (sp.pts) termiteSnow(sp, n, P, L); termSpr.set(key, sp); if (termSpr.size > 24) termSpr.delete(termSpr.keys().next().value); }
     ctx.drawImage(sp.cv, wsx(sp.x0), wsy(sp.y0), (sp.x1 - sp.x0) * z, (sp.y1 - sp.y0) * z); }
+}
+function termiteSnow(sp, n, P, L) {
+  const cv = document.createElement('canvas'), pts = sp.pts; cv.width = sp.cv.width; cv.height = sp.cv.height; const g = cv.getContext('2d'), X = x => (x - sp.x0) * P, Y = y => (y - sp.y0) * P;
+  { const th = Math.min(0.5, snowDeep() * 0.85); if (th > 0.03) { // one soft blanket: deep on the flat crown, thin on the steep sides, with drips along its lower edge
+    const N = pts.length, hi = [], lo = []; for (let i = 0; i < N; i++) { const a = pts[Math.max(0, i - 4)], b = pts[Math.min(N - 1, i + 4)], sl = Math.abs((b[1] - a[1]) / (b[0] - a[0] || 1)), up = clamp((pts[i][2] - pts[i][1]) / 1.2, 0, 1), k = clamp(1.15 - sl * 0.2, 0.3, 1) * up; hi.push(th * k); lo.push((th * 0.9 + 0.1) * k * (0.65 + 0.8 * vn1(pts[i][0] * 2.6, n.r + 5)) + (sl > 1 ? 0.12 * up * vn1(pts[i][0] * 6, n.r + 8) : 0)); }
+    const nx = i => { const a = pts[Math.max(0, i - 3)], b = pts[Math.min(N - 1, i + 3)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; }, path = () => { g.beginPath(); for (let i = 0; i < N; i++) { const [a, b] = nx(i); g.lineTo(X(pts[i][0] + a * hi[i]), Y(pts[i][1] + b * hi[i])); } for (let i = N - 1; i >= 0; i--) { const [a, b] = nx(i); g.lineTo(X(pts[i][0] - a * lo[i]), Y(pts[i][1] - b * lo[i])); } g.closePath(); };
+    g.lineJoin = 'round'; path(); g.fillStyle = '#f4f8fe'; g.fill(); g.save(); g.clip(); g.strokeStyle = 'rgba(160,184,220,.5)'; g.lineWidth = Math.max(1, P * 0.13); g.beginPath(); for (let i = 0; i < N; i++) { const [a, b] = nx(i); g.lineTo(X(pts[i][0] - a * lo[i]), Y(pts[i][1] - b * lo[i])); } g.stroke(); g.restore(); path(); g.strokeStyle = 'rgba(130,156,196,.5)'; g.lineWidth = Math.max(0.7, P * 0.03); g.stroke(); } }
+  nightTint(g, cv.width, cv.height, L); sp.cv.getContext('2d').drawImage(cv, 0, 0);
 }
 function termiteSprite(n, hs, P, L) {
   const x0 = n.fx - 8, x1 = n.fx + 9, top = Math.max(...hs), y0 = n.s - top - 2, y1 = n.s + 2;
@@ -910,12 +918,12 @@ function termiteSprite(n, hs, P, L) {
   g.restore();
   outline(); g.strokeStyle = 'rgba(70,30,8,.5)'; g.lineWidth = Math.max(1, P * 0.05); g.stroke();
   // snow caught on top
-  if (snowK() > 0.3) { g.fillStyle = 'rgba(246,249,255,.92)'; g.beginPath(); for (const q of pts) if (q[1] < peak + 0.8) { g.moveTo(X(q[0]) + P * 0.2, Y(q[1])); g.arc(X(q[0]), Y(q[1]), P * 0.2, 0, TAU); } g.fill(); }
+  // its snow goes on afterwards (termiteSnow), so the mound's own color never stains it
   // crumbs and grass tufts at the foot
   for (let i = 0; i < 18; i++) { const x = lx - 0.6 + r(800 + i) * (rx - lx + 1.2), y = sAt(x) + 0.12; g.fillStyle = ['#b07040', '#8a5228', '#d09a64'][i % 3]; g.beginPath(); g.ellipse(X(x), Y(y), P * 0.08, P * 0.06, 0, 0, TAU); g.fill(); }
   g.strokeStyle = '#4f8a34'; g.lineWidth = Math.max(1, P * 0.05); for (let i = 0; i < 10; i++) { const x = (i < 5 ? lx - 0.5 : rx - 0.4) + r(900 + i) * 0.9, y = sAt(x) + 0.15; for (let b = -1; b <= 1; b++) { g.beginPath(); g.moveTo(X(x), Y(y)); g.quadraticCurveTo(X(x + b * 0.1), Y(y - 0.25), X(x + b * 0.22), Y(y - 0.4 - r(950 + i) * 0.2)); g.stroke(); } }
   nightTint(g, cv.width, cv.height, L);
-  return { cv, x0, y0, x1, y1 };
+  return { cv, x0, y0, x1, y1, pts };
 }
 
 // a palm: a ringed trunk and a fan of arching fronds

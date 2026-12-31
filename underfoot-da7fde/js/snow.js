@@ -23,12 +23,13 @@ X50.ticks.push(() => { if (!S.home || S.demo) return; const X = x50();
 // thins out at the lip of a tunnel and never runs down into one. Drawn behind the soil's own rounded edge, plants and ants.
 const snowDeep = () => { const X = S && S.x50; return X && X.snow > 0.15 ? Math.min(0.62, (X.snow - 0.1) * 0.5) : 0; };
 function drawSnowGround(tx0, tx1) { const th = snowDeep(); if (!th || cam.z < 3) return; const z = cam.z, a = Math.floor(tx0) - 4, n = Math.ceil(tx1) - a + 5, b = [], X = S.x50;
-  for (let i = -2; i < n + 2; i++) b[i + 2] = gtop(a + i);
-  const G = i => b[i + 2], ok = i => { const x = a + i, l = G(i), L = Math.min(G(i - 1), G(i - 2)), R1 = Math.min(G(i + 1), G(i + 2)); const g = landTop(x); return g < WL && getT(x, g - 1) !== T.WATER && SOLID[getT(x, g)] && l - Math.max(L, R1) < 3; }; // no floor, or walls three or more high: that's a tunnel mouth
+  const over = x => { let y = landTop(x), m = 0; const s = surf(x); while (y < s && getT(x, y) === T.MOUND) { y++; m = 1; } return m ? y : null; }, mnd = []; /* a termite mound stands on the ground: it wears its own snow */
+  for (let i = -2; i < n + 2; i++) { const o = over(a + i); mnd[i + 2] = o !== null; b[i + 2] = o !== null ? o : gtop(a + i); }
+  const G = i => b[i + 2], ok = i => { const x = a + i, l = G(i), L = Math.min(G(i - 1), G(i - 2)), R1 = Math.min(G(i + 1), G(i + 2)); if (mnd[i + 2]) return false; const g = landTop(x); return g < WL && getT(x, g - 1) !== T.WATER && SOLID[getT(x, g)] && l - Math.max(L, R1) < 3; }; // no floor, or walls three or more high: that's a tunnel mouth
   let run = []; const runs = []; for (let i = 0; i < n; i++) { const o = ok(i); if (!o || (run.length && Math.abs(G(i) - G(i - 1)) > 2.5)) { if (run.length) runs.push(run); run = []; } if (o) run.push(i); } if (run.length) runs.push(run);
   ctx.save(); ctx.lineJoin = 'round';
-  for (const r of runs) { const m = r.length, fill = r.map(i => { const l = G(i), rim = Math.max(Math.min(G(i - 1), G(i - 2)), Math.min(G(i + 1), G(i + 2))); return l - 0.6 * clamp(l - rim, 0, 2); });
-    const lvl = fill.map((v, k) => Math.min(v, (fill[Math.max(0, k - 1)] + v * 2 + fill[Math.min(m - 1, k + 1)]) / 4)), P = [], Q = [], ends = [r[0] > 0, r[m - 1] < n - 1], at = (k, u) => a + r[k] + u;
+  for (const r of runs) { const m = r.length, fill = r.map(i => { const l = G(i), rim = Math.max(Math.min(G(i - 1), G(i - 2)), Math.min(G(i + 1), G(i + 2))); return l - 0.3 * clamp(l - rim, 0, 1); }); // a dip is only partly filled, so hills keep their shape
+    const lvl = fill.map((v, k) => Math.min(v, Math.max(v - 0.3, (fill[Math.max(0, k - 1)] + v * 2 + fill[Math.min(m - 1, k + 1)]) / 4))), P = [], Q = [], ends = [r[0] > 0, r[m - 1] < n - 1], at = (k, u) => a + r[k] + u;
     if (ends[0]) P.push([a + r[0] + 0.02, G(r[0]) - 0.03]);
     for (let k = 0; k < m; k++) { const x = a + r[k], t = th * (1 + (hash(x, 3, 811) - 0.5) * 0.22 + Math.sin(x * 0.7) * 0.1), e = Math.min(ends[0] ? k : 9, ends[1] ? m - 1 - k : 9), q = e === 0 ? 0.62 : 1; for (const u of e === 0 && m > 1 ? [0.5] : [0.25, 0.75]) P.push([at(k, u), lvl[k] - t * q]); }
     if (ends[1]) P.push([a + r[m - 1] + 0.98, G(r[m - 1]) - 0.03]);

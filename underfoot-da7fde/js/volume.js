@@ -43,10 +43,10 @@ function trunkVolume(g, cxPx, halfPx, topPx, basePx, L, crownShade) {
 
 // soft shadows of crowns and bushes on the ground, opposite the sun (drawn over the soil, under the grass)
 function drawGroundShade(tx0, tx1) {
-  const L = lightCode(); if (isNightCode(L) || S.rain) return;
+  const L = lightCode(); if (isNightCode(L) || S.rain || snowDeep()) return; // on snow these would show as square gray patches
   const day = 1 - nightK() / 0.12; if (day <= 0) return;
   const z = cam.z, lx = L;
-  const col = x => landTop(x);
+  const col = x => bigGround(x); // the ground itself, not a termite mound standing on it
   ctx.save(); ctx.fillStyle = '#0a1a0a';
   const shade = (cx, half, k) => {
     const c0 = cx - lx * half * 0.35;
