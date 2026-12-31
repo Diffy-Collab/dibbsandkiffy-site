@@ -286,6 +286,7 @@ function brain(a, q) {
   for (const j of order) if (JOBS[j](a, q)) return;
   wander(a); if (a.job === 'free' && a.goal === 'Resting') a.goal = 'Free, waiting for a job'; a.think = 1.5 + R() * 2; // nothing to do: check again a little later
 }
+let digFarT = 0;
 const JOBS = {
   forage(a) {
     // hunt nearby prey
@@ -302,6 +303,8 @@ const JOBS = {
     if (!S.digs.size && !S.fills.size) return false;
     if (S.digs.size && (!S.digOK || !S.digOK.size)) computeDigReach();
     if (S.digs.size && (!S.digOK || S.digOK.size) && goTo(a, (x, y) => digNeighborOK(x, y) !== null, () => doDig(a), 9000)) { a.goal = 'Going to dig'; return true; }
+    // nothing close by: look much farther, a few ants at a time. Big trees near the door used to use up the whole search
+    if (S.digs.size && S.digOK && S.digOK.size && S.t > digFarT && !(a.digFar > S.t)) { digFarT = S.t + 0.5; if (goTo(a, (x, y) => digNeighborOK(x, y) !== null, () => doDig(a), 40000)) { a.goal = 'Going to dig'; return true; } a.digFar = S.t + 12; } else if (digFarT > S.t + 5) digFarT = 0;
     return wallJob(a); // walls.js
   },
   nurse(a, q) {

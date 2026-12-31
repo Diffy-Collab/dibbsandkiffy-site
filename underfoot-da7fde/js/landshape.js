@@ -59,16 +59,22 @@ function lsReady() { if (LRD && LRD.S === S && S.t - LRD.t < 1.5 && S.t >= LRD.t
   for (const [x, L] of ST) { const top = landTop(x), up = P[x] < top; let wait = false; for (const d of [-1, 1]) { const q = P[x + d]; if (q === undefined || !ST.has(x + d)) continue; const nt = landTop(x + d); if (up ? q < nt && nt - top >= 2 : q > nt && top - nt >= 2) wait = true; } if (!wait) for (const k of L) { const o = at.get(k); o ? o.push(x) : at.set(k, [x]); } }
   LRD = { S, t: S.t, at }; return at; }
 const lsFree = L => L && L.find(x => !((lsBusy.get(x) || 0) > S.t) && lsPlan()[x] !== undefined);
-function lsJob(a, up) { const P = S.x50 && S.x50.lplan; if (!P || a.caste === 'queen') return false; let any = false; for (const k in P) { any = true; break; } if (!any) return false; const at = lsReady(); if (!at.size || (a.lsT || 0) > S.t) return false;
-  const ok = L => { const x = lsFree(L); return x !== undefined && (!up || lsPlan()[x] < landTop(x)); }; if (!goTo(a, (x, y, k) => ok(at.get(k)), () => lsWork(a), 12000)) { a.lsT = S.t + 9 + R() * 6; return false; } a.goal = up ? 'Carrying soil to the new land' : 'Going to shape the land'; return true; }
+// tunnels come first: diggers leave the land to everyone else while there are marks they can reach
+const lsDigs = () => S.digs.size > 0 && !!S.digOK && S.digOK.size > 0;
+const lsNear = a => { const P = S.x50 && S.x50.lplan; if (P) for (let d = 0; d <= 14; d++) if (P[a.x + d] !== undefined || P[a.x - d] !== undefined) return true; return false; };
+let lsNoWay = 0;
+function lsJob(a, up) { const P = S.x50 && S.x50.lplan; if (!P || a.caste === 'queen') return false; let any = false; for (const k in P) { any = true; break; } if (!any) return false; const at = lsReady(); if (lsNoWay > S.t + 9) lsNoWay = 0; if (!at.size || (a.lsT || 0) > S.t || lsNoWay > S.t) return false;
+  const ok = L => { const x = lsFree(L); return x !== undefined && (!up || lsPlan()[x] < landTop(x)); }; if (!goTo(a, (x, y, k) => ok(at.get(k)), () => lsWork(a), 12000)) { a.lsT = S.t + 9 + R() * 6; lsNoWay = S.t + 1; return false; } a.goal = up ? 'Carrying soil to the new land' : 'Going to shape the land'; return true; }
 function lsWork(a) { const x = lsFree(lsReady().get(K(a.x, a.y))); if (x === undefined) { a.think = 0; return; } const up = lsPlan()[x] < landTop(x); lsBusy.set(x, S.t + 6); if (lsBusy.size > 500) lsBusy.clear(); a.goal = up ? 'Packing soil onto the land' : 'Scraping soil away'; if (x !== a.x) a.ang = x > a.x ? 0 : Math.PI;
   a.act = { t: (up ? 1.2 : 1) * (hasTech('bricks') ? 0.75 : 1), f: () => { lsBusy.delete(x); if (lsStep(x)) { gainXP(a, 'dig'); if (up && a.carry === 'd') { a.carry = null; S.stats.pellets++; } if (Math.abs(x - cam.x) < CW / cam.z / 2) LPUFF.push({ x: x + 0.5, y: landTop(x), t: S.t }); } if (!a.act || a.act.f) lsWork2(a); } }; }
 // stay for the next mouthful while there is one within reach
 function lsWork2(a) { const x = lsFree(lsReady().get(K(a.x, a.y))); if (x !== undefined && (a.lsN = (a.lsN || 0) + 1) % 12) setTimeout0(a); else a.think = 0; }
 const setTimeout0 = a => { a.lsGo = 1; a.think = 0; };
-{ const share = { dig: 0.55, haul: 0.5, forage: 0.3, nurse: 0.1 }; for (const j in share) { const f = JOBS[j]; if (!f) continue; JOBS[j] = function (a) { const go = a.lsGo; a.lsGo = 0; if ((go || R() < share[j]) && a.hunger > 25 && lsJob(a)) return true; return f.apply(this, arguments); }; }
-  // soil from the tunnels goes straight onto a hill that needs it
-  const dv = window.deliver; window.deliver = function (a) { if (a.carry === 'd' && lsJob(a, true)) return true; return dv.apply(this, arguments); }; }
+{ const share = { dig: 0.55, haul: 0.5, forage: 0.3, nurse: 0.1 }; for (const j in share) { const f = JOBS[j]; if (!f) continue; JOBS[j] = function (a) { const go = a.lsGo; a.lsGo = 0; if ((go && !(j === 'dig' && lsDigs()) || R() < (j === 'dig' && lsDigs() ? 0.06 : share[j])) && a.hunger > 25 && lsJob(a)) return true; return f.apply(this, arguments); }; }
+  // workers without a job are glad of something to do
+  const wn = window.wander; window.wander = function (a) { if (a.job === 'free' && a.caste === 'worker' && a.hunger > 25 && R() < 0.7 && lsJob(a)) return; return wn.apply(this, arguments); };
+  // soil from the tunnels goes onto a hill that needs it, when that's no longer a walk than the usual pile
+  const dv = window.deliver; window.deliver = function (a) { if (a.carry === 'd' && lsNear(a) && lsJob(a, true)) return true; return dv.apply(this, arguments); }; }
 X50.ticks.push(() => { const P = S.x50 && S.x50.lplan; if (!P) return; let n = 0; for (const k in P) { n++; if (n > 200) break; } if (S.x50.lplanN && !n) { S.x50.lplanN = 0; S.stats.lands = (S.stats.lands || 0) + 1; toast('The land is finished. Grass will grow over it.', 'good', 'landscapers', S.x50.lplanAt); } else if (n) { S.x50.lplanN = 1; const x = +Object.keys(P)[0]; S.x50.lplanAt = { x, y: landTop(x) - 2 }; } if (tool === 'land') lsPick(); });
 
 // ---------- the plan on screen ----------

@@ -33,7 +33,8 @@ X50.draws.push(() => { if (!S.roomLabels || cam.z < 8 || !S.x50 || !S.x50.rlv) r
 X50.ticks.push(() => {
   const X = x50(); X.bpQ ||= []; if (!X.bp && !X.bpQ.length) return;
   if (X.bp && S.digs.size > 10) { const all = [...S.digs].sort((a, b) => dfHas(b) - dfHas(a)), keep = all.slice(0, 10), rest = all.slice(10); /* dig-first marks jump the line */ for (const k of rest) { S.digs.delete(k); if (!X.bpQ.includes(k)) X.bpQ.push(k); } if (rest.length && typeof computeDigReach === 'function') computeDigReach(); }
-  let moved = 0; while (S.digs.size < 10 && X.bpQ.length) { const fi = X.bpQ.findIndex(dfHas), k = X.bpQ.splice(Math.max(0, fi), 1)[0]; if (DIGT[getT(KX(k), KY(k))]) { S.digs.add(k); moved++; } }
+  let moved = 0; if (X.bp && X.bpQ.length && S.digs.size && S.digOK) { const out = [...S.digs].filter(k => !S.digOK.has(k)); if (out.length) { for (const k of out) { S.digs.delete(k); X.bpQ.push(k); } moved++; } } // marks nobody can reach yet go to the back, so they never hold up the rest
+  while (S.digs.size < 10 && X.bpQ.length) { const fi = X.bpQ.findIndex(dfHas), k = X.bpQ.splice(Math.max(0, fi), 1)[0]; if (DIGT[getT(KX(k), KY(k))]) { S.digs.add(k); moved++; } }
   if (moved && typeof computeDigReach === 'function') computeDigReach();
 });
 X50.orders.push({ id: 'bp', title: 'Blueprint mode', html: () => `Ants dig in the exact order you paint.${(x50().bpQ || []).length ? ` <b>${x50().bpQ.length}</b> spaces are waiting.` : ''}<span class="seg">${ordBtn('Off', !x50().bp, 'x50().bp=0')}${ordBtn('On', !!x50().bp, 'x50().bp=1')}${(x50().bpQ || []).length ? ordBtn('Clear the plan', false, 'x50().bpQ=[]') : ''}</span>` });
