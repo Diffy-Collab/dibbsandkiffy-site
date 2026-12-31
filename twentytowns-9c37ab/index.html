@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Twenty Towns">
 <meta name="theme-color" content="#0f4a63">
 <script>/* always the newest version: phones like to keep old copies */
-(function(){var V="20261231110130",N=null;function go(){try{sessionStorage.setItem("tt_tried_"+N,"1")}catch(e){}location.replace(location.pathname+"?v="+N)}function bar(){if(document.getElementById("newver"))return;var b=document.createElement("button");b.id="newver";b.textContent="A new version is ready. Tap to update";b.style.cssText="position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;min-height:46px;padding:8px 18px;border-radius:12px;border:0;background:#fff8e6;color:#17343a;font:800 15px Figtree,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer";b.onclick=function(){b.textContent="Saving...";try{}catch(e){}var n=0,t=setInterval(function(){n++;var w=false;if((n>3&&!w)||n>40){clearInterval(t);go()}},150)};document.body.appendChild(b)}function look(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():V}).then(function(n){n=n.trim();if(!n||n===V)return;N=n;var idle=true;try{idle=!document.getElementById("title").hidden}catch(e){}if(!idle)return bar();try{if(sessionStorage.getItem("tt_tried_"+n))return}catch(e){return}go()}).catch(function(){})}look();document.addEventListener("visibilitychange",function(){if(!document.hidden)look()});setInterval(look,300000)})();</script>
+(function(){var V="20261231145022",N=null;function go(){try{sessionStorage.setItem("tt_tried_"+N,"1")}catch(e){}location.replace(location.pathname+"?v="+N)}function bar(){if(document.getElementById("newver"))return;var b=document.createElement("button");b.id="newver";b.textContent="A new version is ready. Tap to update";b.style.cssText="position:fixed;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;min-height:46px;padding:8px 18px;border-radius:12px;border:0;background:#fff8e6;color:#17343a;font:800 15px Figtree,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer";b.onclick=function(){b.textContent="Saving...";try{}catch(e){}var n=0,t=setInterval(function(){n++;var w=false;if((n>3&&!w)||n>40){clearInterval(t);go()}},150)};document.body.appendChild(b)}function look(){fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():V}).then(function(n){n=n.trim();if(!n||n===V)return;N=n;var idle=true;try{idle=!document.getElementById("title").hidden}catch(e){}if(!idle)return bar();try{if(sessionStorage.getItem("tt_tried_"+n))return}catch(e){return}go()}).catch(function(){})}look();document.addEventListener("visibilitychange",function(){if(!document.hidden)look()});setInterval(look,300000)})();</script>
 <title>Twenty Towns</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
@@ -49,16 +49,19 @@ button:focus-visible,canvas#c:focus-visible{outline:3px solid var(--gold);outlin
 #goals{padding:9px 13px;font-size:14px;width:215px}#goals p{margin:0;display:flex;gap:8px;justify-content:space-between;padding:4px 0}#goals p+p{border-top:1px solid var(--line)}#goals em{font-style:normal;color:var(--gold);white-space:nowrap}#goals .x{color:#8db8b4}
 #say{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);padding:9px 18px;text-align:center;font-size:16px;max-width:min(560px,96%);width:max-content;transition:opacity .25s;background:#fff8e6;color:#17343a;border-color:#fff}
 #say:empty{opacity:0}
-#bot{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:stretch;max-width:1060px;width:100%;justify-self:center}
+#bot{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:stretch;max-width:1180px;width:100%;justify-self:center}
 #act{padding:11px 14px;display:flex;align-items:center;gap:14px;min-height:92px}
-#act img.ic{height:62px}#act .tx{flex:1}#act h3{font-size:21px}#act p{margin:3px 0 0;font-size:15px;color:var(--soft);line-height:1.35}#act p b{color:#fff}#act .g{color:var(--leaf)}#act .c{color:var(--gold)}
+#act img.ic{height:62px}#act .tx{flex:1 1 250px}#act .row{flex:0 1 auto;max-width:56%}#act h3{font-size:21px}#act p{margin:3px 0 0;font-size:15px;color:var(--soft);line-height:1.35}#act p b{color:#fff}#act .g{color:var(--leaf)}#act .c{color:var(--gold)}
 #act .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #bell{width:178px;padding:6px 10px 9px;display:grid;justify-items:center;border-radius:16px;background:linear-gradient(#ffdf85,#f2ad2e);color:#4a2604;border:2px solid #fff0b8;box-shadow:0 5px 0 #8f5a0c,0 10px 24px #04161a66;line-height:1.15;position:relative}
 #bell img{height:56px;margin-top:-22px;transform-origin:50% 8%}#bell span,#bell small{display:block;text-align:center}#bell b{font:400 19px/1.05 "Bagel Fat One",sans-serif}#bell small{font-size:13px;font-weight:700}
+@media(min-width:641px){#bell,#ends{align-self:end;min-height:92px}#bell{align-content:center}}
 #bell:active{transform:translateY(4px);box-shadow:0 1px 0 #8f5a0c}#bell:hover img{animation:sw .7s}#bell[disabled]{filter:saturate(.35) brightness(.86);cursor:default;animation:none}
 @keyframes sw{25%{transform:rotate(7deg)}60%{transform:rotate(-6deg)}}
-#end{width:118px;font-size:18px;border-radius:16px;line-height:1.1}
-.veil{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:calc(16px + var(--t)) 16px calc(16px + var(--b));background:#06262cb0;z-index:5}.veil[hidden]{display:none}
+#ends{width:128px;display:flex;flex-direction:column;gap:9px}#end{flex:1;width:100%;font-size:18px;border-radius:16px;line-height:1.1}#skip{min-height:44px;padding:4px 6px;font-size:15px}
+.chip{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 7px;text-align:left;line-height:1.1;font-size:15px}.chip img{height:36px;width:40px;object-fit:contain}.chip small{display:block;font-size:13px;font-weight:700;opacity:.85}.chip[disabled] img{opacity:.45}
+#gs{width:104px;height:50px;border-radius:12px;border:3px solid var(--gold);background:#fff8e6;color:#17343a;font:400 26px "Bagel Fat One",sans-serif;text-align:center;-webkit-user-select:text;user-select:text}
+.veil{position:fixed;inset:0;display:grid;place-items:safe center;overflow:auto;padding:calc(16px + var(--t)) 16px calc(16px + var(--b));background:#06262cb0;z-index:5}.veil[hidden]{display:none}
 #title{background:linear-gradient(90deg,#06262ce8 0,#06262c90 40%,#06262c00 64%);place-items:center start}
 #title>div{padding:0 clamp(8px,6vw,90px);max-width:640px}
 #title h1{font-size:clamp(52px,9vw,92px);line-height:.9;color:#fff3cf;text-shadow:0 5px 0 #7c3a16,0 9px 22px #0009}
@@ -71,7 +74,7 @@ button:focus-visible,canvas#c:focus-visible{outline:3px solid var(--gold);outlin
 #load{position:fixed;inset:0;background:#0f4a63;display:grid;place-content:center;justify-items:center;gap:16px;z-index:9;transition:opacity .5s}#load h1{font-size:52px;color:#fff3cf}#load div{width:220px;height:12px;border-radius:9px;background:#0b343a;overflow:hidden}#load i{display:block;height:100%;width:4%;background:var(--gold)}
 @media(max-width:900px){#goals{display:none}#goals.open{display:block}#top{grid-template-columns:1fr 1fr;gap:8px}#time{grid-column:1/-1;order:3;max-width:none;padding:6px 12px 8px}#tl{margin-top:20px}.side{padding:7px 10px 7px 7px;gap:0 8px;grid-template-columns:auto 1fr}.side>img{height:42px}.nums{font-size:17px;gap:9px}.nums img{height:22px}#top .side:last-child{justify-self:stretch}}
 @media(min-width:901px){#goalb{display:none}}
-@media(max-width:640px){#hud{gap:8px;padding-inline:8px}#bot{grid-template-columns:minmax(0,1fr) 104px;gap:8px}#act{grid-column:1/-1;min-height:84px;padding:9px 11px;gap:10px}#act img.ic{height:48px}#act h3{font-size:18px}#act p{font-size:14px}#bell{width:auto;display:flex;align-items:center;justify-content:center;gap:9px;padding:6px 10px;text-align:left}#bell img{height:44px;margin:0}#bell span,#bell small{text-align:left}#end{width:auto}.nums i{font-size:13px}#title{background:linear-gradient(#06262c00 18%,#06262ce0 58%);place-items:end start}#title>div{padding:0 6px 22px}#title p{font-size:17px}#bars{gap:2px;height:120px}#bars div{font-size:13px}#bars div:not(.k){color:transparent}.side b{font-size:14px}#rep .sc{gap:8px}#rep .sc div{padding:9px 10px;gap:8px}#rep .sc img{height:36px}#rep .sc b{font-size:24px}}
+@media(max-width:640px){#hud{gap:8px;padding-inline:8px}#bot{grid-template-columns:minmax(0,1fr) 104px;gap:8px}#act{grid-column:1/-1;min-height:84px;padding:9px 11px;gap:10px}#act img.ic{height:48px}#act h3{font-size:18px}#act p{font-size:14px}#bell{width:auto;display:flex;align-items:center;justify-content:center;gap:9px;padding:6px 10px;text-align:left}#bell img{height:44px;margin:0}#bell span,#bell small{text-align:left}#ends{width:auto}#act{flex-wrap:wrap}#act .tx{flex:1 1 60%}#act .row{width:100%;max-width:none;justify-content:flex-start}.side>img{display:none}.side{grid-template-columns:1fr;padding:7px 10px}.side b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nums{font-size:16px;gap:8px}#act .row .b{flex:1 1 auto}.chip{padding:4px 9px 4px 5px}.chip img{height:30px;width:32px}#gs{flex:1 1 90px}.nums i{font-size:13px}#title{background:linear-gradient(#06262c00 18%,#06262ce0 58%);place-items:end start}#title>div{padding:0 6px 22px}#title p{font-size:17px}#bars{gap:2px;height:120px}#bars div{font-size:13px}#bars div:not(.k){color:transparent}.side b{font-size:14px}#rep .sc{gap:8px}#rep .sc div{padding:9px 10px;gap:8px}#rep .sc img{height:36px}#rep .sc b{font-size:24px}}
 @media(max-height:480px) and (min-width:641px){#goals{display:none}#act{min-height:64px;padding-block:6px}#act img.ic{height:42px}#bell img{height:38px;margin-top:-8px}.side>img{height:36px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -82,7 +85,7 @@ button:focus-visible,canvas#c:focus-visible{outline:3px solid var(--gold);outlin
   <div id="top">
     <div class="p side"><img src="img/blue.webp" alt=""><b>You <span class="bells" id="ytown"></span></b><div class="nums"><span><img src="img/coin.webp" alt="Gold"><em id="ycoin" style="font-style:normal"></em></span><span id="supw"><img src="img/supplies.webp" alt="Supplies"><em id="ysup" style="font-style:normal"></em></span></div></div>
     <div class="p" id="time"><div><b id="turn"></b><span id="wx"></span></div><div id="tl"></div></div>
-    <div class="p side foe"><img src="img/red.webp" alt=""><b id="rname"></b><div class="nums"><span><img src="img/coin.webp" alt="Gold"><em id="rcoin" style="font-style:normal"></em></span><span class="bells" id="rtown"></span></div></div>
+    <div class="p side foe"><img src="img/red.webp" alt=""><b><span id="rname"></span> <span class="bells" id="rtown"></span></b><div class="nums"><span><img src="img/coin.webp" alt="Gold"><em id="rcoin" style="font-style:normal"></em></span><span id="rsupw"><img src="img/supplies.webp" alt="Supplies"><em id="rsup" style="font-style:normal"></em></span></div></div>
   </div>
   <div id="mid">
     <div class="tools">
@@ -97,7 +100,7 @@ button:focus-visible,canvas#c:focus-visible{outline:3px solid var(--gold);outlin
   <div id="bot">
     <div class="p" id="act"></div>
     <button id="bell"></button>
-    <button class="b go" id="end">End turn</button>
+    <div id="ends"><button class="b go" id="end">End turn</button><button class="b" id="skip" hidden>Skip ahead</button></div>
   </div>
 </div>
 <div class="veil" id="title" hidden><div><h1>Twenty Towns</h1><p>Spread across the island. Then ring the bell, stop growing and get rich. You only get to ring it once.</p><div class="row"><button class="b go" id="daily">Today’s island</button><button class="b" id="fresh">Random island</button><button class="b" id="cont" hidden>Continue</button></div><p id="bestline" style="font-size:16px"></p></div></div>
@@ -105,13 +108,16 @@ button:focus-visible,canvas#c:focus-visible{outline:3px solid var(--gold);outlin
 <div><img src="img/supplies.webp" alt=""><p><b>Grow.</b> Each turn your towns make supplies. Forest makes 2, meadow makes 1. Spend them on new towns. Short on supplies? Gold covers it, 2 for each.</p></div>
 <div><img src="img/bell.webp" alt=""><p><b>Ring the bell, once.</b> After that you can’t found towns. Your land pays gold every turn instead: hills 2, water and meadow 1, fish 3, gold veins 4.</p></div>
 <div><img src="img/fair.webp" alt=""><p><b>The Royal Fair.</b> It opens on the turn marked on the bar. The first of you to ring after it opens earns 25% more until the end.</p></div>
-<div><img src="img/tower.webp" alt=""><p><b>Watchtowers.</b> Some rivals raid. You get two turns’ warning. A tower protects every town within 3 spaces. A raided town makes nothing for 3 turns.</p></div>
-<div><img src="img/coin.webp" alt=""><p><b>Most gold on the last turn wins.</b></p></div>
-</div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="b go" id="hok">Got it</button><button class="b" id="quit">Leave this island</button></div></div></div>
+<div><img src="img/tower.webp" alt=""><p><b>Watchtowers.</b> You get two turns’ warning of a raid. A tower protects every town within 3 spaces.</p></div>
+<div><img src="img/raid.webp" alt=""><p><b>Raid.</b> Tap a rival town within 5 spaces. You take two turns of what it makes, and it makes nothing for 3 turns. A tower stops you, so watch what your rival can afford.</p></div>
+<div><img src="img/mill.webp" alt=""><p><b>Workshops.</b> One for each town. A sawmill adds 1 supply for each forest, until the bell. A harbor or mine adds 1 gold for each water or hills after it.</p></div>
+<div><img src="img/trade.webp" alt=""><p><b>Trade and explore.</b> Send a caravan to a rival town for gold, or explorers up a mountain. Raiding ends trade for a while.</p></div>
+<div><img src="img/coin.webp" alt=""><p><b>Most gold on the last turn wins.</b> You do the adding up. Turn on math help below if you’d like the game to do it.</p></div>
+</div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="b go" id="hok">Got it</button><button class="b" id="helpb"></button><button class="b" id="quit">Leave this island</button></div></div></div>
 <div class="veil" id="rep" hidden></div>
 <div id="load"><h1>Twenty Towns</h1><div><i></i></div></div>
-<script src="rules.js?v=20261231110130"></script>
-<script src="world.js?v=20261231110130"></script>
-<script src="game.js?v=20261231110130"></script>
+<script src="rules.js?v=20261231145022"></script>
+<script src="world.js?v=20261231145022"></script>
+<script src="game.js?v=20261231145022"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@
     water:  { name: 'Water', grow: 0, pay: 1 },
     peak:   { name: 'Mountain', grow: 0, pay: 0 },
   };
-  const TUNE = { base: 26, step: 3, hurry: 2, startCoins: 20, guard: 15, marketBase: 30, marketStep: 5, fair: 0.25, turns: 30, reach: 4, ruin: 12, townGrow: 1, townPay: 1, veinPay: 4, fishPay: 3, prize: 25 };
+  const TUNE = { base: 26, step: 3, hurry: 2, startCoins: 20, guard: 15, marketBase: 30, marketStep: 5, fair: 0.25, turns: 30, reach: 4, ruin: 12, townGrow: 1, townPay: 1, veinPay: 4, fishPay: 3, prize: 25, shopBase: 20, shopStep: 5, raidGrow: 15, raidPay: 25, spare: 30, trade: 15, tradeRate: 4, trek: 10, trekTurns: 3 };
   const WEATHER = [
     { id: 'fair', name: 'Fair skies', text: 'An ordinary year. No surprises.' },
     { id: 'early', name: 'Early winter', text: 'The year ends early, on turn 22.', turns: 22 },
@@ -22,10 +22,17 @@
     { id: 'rocky', name: 'Hard ground', text: 'Each new town costs 6 more than the last.', step: 6 },
   ];
   const RIVALS = [
-    { id: 'raider', name: 'Red Marta', text: 'Raids towns that have no guard nearby.', raids: 4, bias: 0 },
-    { id: 'grower', name: 'Old Fenn', text: 'Never raids. Spreads longer than he should.', raids: 0, bias: 2 },
-    { id: 'racer', name: 'Quick Isolde', text: 'Rings her bell early. Raids once in a while.', raids: 8, bias: -2 },
+    { id: 'raider', name: 'Red Marta', text: 'Raids towns with no tower nearby. Defends her own when she holds 30 or more. Won’t trade.', raids: 4, bias: 0, defends: 1 },
+    { id: 'grower', name: 'Old Fenn', text: 'Peaceful until you raid him. Trades. Spreads longer than he should.', raids: 0, bias: 2, trades: 1 },
+    { id: 'racer', name: 'Quick Isolde', text: 'Rings her bell early. Raids now and then. Trades. Until she rings, defends when she holds 30 or more.', raids: 8, bias: -2, trades: 1, defends: 2 },
   ];
+  // one workshop a town. each adds 1 for every matching space the town owns
+  const SHOPS = {
+    mill: { name: 'Sawmill', lands: ['forest'], text: '+1 supply for each forest here, until the bell' },
+    harbor: { name: 'Harbor', lands: ['water'], text: '+1 gold for each water here, after the bell' },
+    mine: { name: 'Mine', lands: ['hills'], text: '+1 gold for each hills here, after the bell' },
+  };
+  const TREK = [{ odds: 30, gold: 0 }, { odds: 50, gold: 50 }, { odds: 20, gold: 120 }];
   const PRIZES = [
     { id: 'five', name: 'First to 6 towns', test: (s, p) => p.towns.length >= 6 },
     { id: 'nine', name: 'First to 10 towns', test: (s, p) => p.towns.length >= 10 },
@@ -87,19 +94,19 @@
     const rival = RIVALS.find(w => w.id === opt.rival) || RIVALS[Math.floor(rand() * RIVALS.length)];
     const pool = PRIZES.slice(2), a = pool.splice(Math.floor(rand() * pool.length), 1)[0];
     const s = { seed, map, weather, rival, turn: 1, turns: weather.turns || TUNE.turns, step: weather.step || TUNE.step, owner: new Int8Array(map.tiles.length).fill(-1), townAt: {}, ruins: {},
-      prizes: [PRIZES[0], PRIZES[1], a].map(p => ({ id: p.id, name: p.name, by: -1 })), sides: [0, 1].map(() => ({ supplies: 0, coins: TUNE.startCoins, towns: [], rung: 0, markets: 0, history: [] })), raid: null, log: [], over: false };
-    s.lastRaid = 0; s.fair = { turn: Math.round(s.turns * (0.32 + rand() * 0.36)), by: -1 };
+      prizes: [PRIZES[0], PRIZES[1], a].map(p => ({ id: p.id, name: p.name, by: -1 })), sides: [0, 1].map(() => ({ supplies: 0, coins: TUNE.startCoins, towns: [], rung: 0, markets: 0, shops: 0, history: [] })), raid: null, log: [], over: false };
+    s.lastRaid = 0; s.raids = rival.raids; s.my = null; s.myLast = -9; s.quarrel = 0; s.trade = null; s.trek = null; s.peaks = {}; s.fair = { turn: Math.round(s.turns * (0.32 + rand() * 0.36)), by: -1 };
     for (const k of [0, 1]) place(s, k, map.starts[k]);
     const guess = Math.round(s.turns * 0.45); let top = -1; s.bell = guess;
     for (let b = 6; b <= s.turns - 4; b++) { const c = clone(s); c.bell = b; playOut(c, guess); if (c.sides[1].coins > top) { top = c.sides[1].coins; s.bell = b; } }
     s.bell = Math.max(5, s.bell + rival.bias); s.log = [];
     return s;
   }
-  const clone = s => Object.assign({}, s, { owner: s.owner.slice(), townAt: Object.assign({}, s.townAt), ruins: Object.assign({}, s.ruins), fair: Object.assign({}, s.fair), prizes: s.prizes.map(p => Object.assign({}, p)), sides: s.sides.map(p => Object.assign({}, p, { towns: p.towns.map(t => Object.assign({}, t)), history: p.history.slice() })), raid: s.raid && Object.assign({}, s.raid), log: [] });
+  const clone = s => Object.assign({}, s, { owner: s.owner.slice(), townAt: Object.assign({}, s.townAt), ruins: Object.assign({}, s.ruins), fair: Object.assign({}, s.fair), prizes: s.prizes.map(p => Object.assign({}, p)), sides: s.sides.map(p => Object.assign({}, p, { towns: p.towns.map(t => Object.assign({}, t)), history: p.history.slice() })), raid: s.raid && Object.assign({}, s.raid), my: s.my && Object.assign({}, s.my), trade: s.trade && Object.assign({}, s.trade), trek: s.trek && Object.assign({}, s.trek), peaks: Object.assign({}, s.peaks), log: [] });
   function place(s, k, i) {
     const p = s.sides[k], t = s.map.tiles[i], own = [i, ...t.near].filter(j => s.owner[j] < 0);
     for (const j of own) { s.owner[j] = k; if (s.map.tiles[j].extra === 'ruin' && !s.ruins[j]) { s.ruins[j] = 1; p.coins += TUNE.ruin; s.log.push({ t: 'ruin', k, i: j }); } }
-    const town = { i, own, guard: false, market: false, hurt: 0, born: s.turn }; p.towns.push(town); s.townAt[i] = k; prizes(s); return town;
+    const town = { i, own, guard: false, market: false, shop: '', hurt: 0, born: s.turn }; p.towns.push(town); s.townAt[i] = k; prizes(s); return town;
   }
   function count(s, p, land) { let n = 0; for (const t of p.towns) for (const j of t.own) if (s.map.tiles[j].land === land) n++; return n; }
   function prizes(s) { for (const z of s.prizes) if (z.by < 0) for (const k of [0, 1]) if (z.by < 0 && PRIZES.find(p => p.id === z.id).test(s, s.sides[k])) { z.by = k; s.sides[k].coins += TUNE.prize; s.log.push({ t: 'prize', k, name: z.name }); } }
@@ -110,7 +117,8 @@
     for (const j of own) { const t = s.map.tiles[j], l = LAND[t.land]; grow += w === 'dry' && t.land === 'meadow' && turn >= 7 && turn <= 12 ? 0 : l.grow; let c = t.extra === 'vein' ? TUNE.veinPay : t.extra === 'fish' ? TUNE.fishPay : l.pay; if (w === 'gold' && turn >= 18 && t.land === 'hills') c *= 2; pay += c; }
     return { grow, pay };
   }
-  function townYield(s, t, turn) { const y = yields(s, t.own, turn == null ? s.turn : turn); return { grow: y.grow + TUNE.townGrow, pay: (y.pay + TUNE.townPay) + (t.market ? marketAdd(y.pay + TUNE.townPay) : 0) }; }
+  const landIn = (s, t, id) => t.own.filter(j => SHOPS[id].lands.includes(s.map.tiles[j].land)).length;
+  function townYield(s, t, turn) { const y = yields(s, t.own, turn == null ? s.turn : turn), n = t.shop ? landIn(s, t, t.shop) : 0, pay = y.pay + TUNE.townPay + (t.shop && t.shop !== 'mill' ? n : 0); return { grow: y.grow + TUNE.townGrow + (t.shop === 'mill' ? n : 0), pay: pay + (t.market ? marketAdd(pay) : 0) }; }
   const marketAdd = pay => Math.max(2, Math.ceil(pay / 2));
   function income(s, k, turn) { let grow = 0, pay = 0; for (const t of s.sides[k].towns) if (!t.hurt) { const y = townYield(s, t, turn); grow += y.grow; pay += y.pay; } if (s.fair.by === k) pay = Math.round(pay * (1 + TUNE.fair)); return { grow, pay }; }
   function canSite(s, k, i) {
@@ -126,20 +134,43 @@
   const marketCost = (s, k) => TUNE.marketBase + TUNE.marketStep * s.sides[k].markets;
   function market(s, k, n) { const p = s.sides[k], t = p.towns[n]; if (s.over || !p.rung || !t || t.market || p.coins < marketCost(s, k)) return false; p.coins -= marketCost(s, k); p.markets++; t.market = true; return true; }
   const safe = (s, k, n) => { const p = s.sides[k], a = s.map.tiles[p.towns[n].i]; return p.towns.some(t => t.guard && dist(s.map.tiles[t.i], a) <= 3); };
+  /* paying: supplies before your bell, gold after it */
+  const purse = (s, k) => s.sides[k].rung ? 'coins' : 'supplies';
+  function pay(s, k, c) { const p = s.sides[k], u = purse(s, k); if (p[u] < c) return false; p[u] -= c; return true; }
+  const shopCost = (s, k) => TUNE.shopBase + TUNE.shopStep * s.sides[k].shops;
+  const canShop = (s, k, n, id) => { const p = s.sides[k], t = p.towns[n]; return !s.over && !!t && !t.shop && !!SHOPS[id] && landIn(s, t, id) > 0 && !(id === 'mill' && p.rung); };
+  function shop(s, k, n, id) { if (!canShop(s, k, n, id) || !pay(s, k, shopCost(s, k))) return false; s.sides[k].shops++; s.sides[k].towns[n].shop = id; return true; }
+  const reachOf = (s, i) => Math.min(...s.sides[0].towns.map(t => dist(s.map.tiles[t.i], s.map.tiles[i])));
+  const raidCost = s => s.sides[0].rung ? TUNE.raidPay : TUNE.raidGrow;
+  function whyNoRaid(s, i) { const t = s.sides[1].towns.find(o => o.i === i); if (!t || s.over) return 'no'; if (s.my) return 'Your raiders are already out.'; if (s.turn < 4) return 'Raids start on turn 4.'; if (s.turn - s.myLast < 3) return 'Your raiders are resting.'; if (t.hurt) return 'Already raided.'; if (reachOf(s, i) > 5) return 'Too far. Raiders travel 5 spaces.'; if (s.turn >= s.turns) return 'No time left.'; return ''; }
+  function raid(s, i) { if (whyNoRaid(s, i) || !pay(s, 0, raidCost(s))) return false; s.my = { i, at: s.turn + 1 }; if (!s.raids) { s.raids = 5; s.lastRaid = s.turn; } else s.raids = Math.min(s.raids, 5); s.quarrel = s.turn + 6; s.log.push({ t: 'sent', i }); return true; }
+  const tradeDist = (s, i) => dist(s.map.tiles[s.map.starts[0]], s.map.tiles[i]);
+  const tradeRate = s => TUNE.tradeRate * (s.turn >= s.fair.turn ? 2 : 1), tradeTurns = d => Math.max(2, Math.ceil(d / 4));
+  function whyNoTrade(s, i) { if (s.townAt[i] !== 1 || s.over) return 'no'; if (!s.rival.trades) return 'She won’t trade with anyone.'; if (s.trade) return 'Your caravan is already out.'; if (s.turn < s.quarrel) return `No trade until turn ${s.quarrel}, after your raid.`; if (s.turn + tradeTurns(tradeDist(s, i)) - 1 > s.turns) return 'It wouldn’t get back in time.'; return ''; }
+  function trade(s, i) { if (whyNoTrade(s, i) || !pay(s, 0, TUNE.trade)) return false; const d = tradeDist(s, i), n = tradeTurns(d); s.trade = { i, t0: s.turn, at: s.turn + n - 1, gold: d * tradeRate(s) }; return true; }
+  function whyNoTrek(s, i) { if (s.map.tiles[i].land !== 'peak' || s.over) return 'no'; if (s.peaks[i]) return 'Already explored.'; if (s.trek) return 'Your explorers are already out.'; if (reachOf(s, i) > 4) return 'Too far. Explorers travel 4 spaces.'; if (s.turn + TUNE.trekTurns - 1 > s.turns) return 'They wouldn’t get back in time.'; return ''; }
+  function trek(s, i) { if (whyNoTrek(s, i) || !pay(s, 0, TUNE.trek)) return false; s.peaks[i] = 1; s.trek = { i, at: s.turn + TUNE.trekTurns - 1 }; return true; }
+  function guess(s, n) {   // called just after your bell: how close was your sum?
+    const real = income(s, 0).pay, off = Math.abs(n - real) / Math.max(1, real), gold = off <= .05 ? 40 : off <= .15 ? 20 : 0; s.sides[0].coins += gold; s.log.push({ t: 'guess', n, real, gold }); return true;
+  }
   function endTurn(s) {
     if (s.over) return; rivalTurn(s);
     for (const k of [0, 1]) { const p = s.sides[k], y = income(s, k); if (p.rung) p.coins += y.pay; else p.supplies += y.grow; for (const t of p.towns) if (t.hurt) t.hurt--; p.history.push({ towns: p.towns.length, coins: p.coins, supplies: p.supplies }); }
-    if (s.raid && s.turn >= s.raid.at) {
-      const p = s.sides[0], n = p.towns.findIndex(t => t.i === s.raid.i);
-      if (n >= 0) { if (safe(s, 0, n)) s.log.push({ t: 'held', i: s.raid.i }); else { p.towns[n].hurt = 3; const l = Math.min(p.coins, 15); p.coins -= l; s.sides[1].coins += l; s.log.push({ t: 'raided', i: s.raid.i, l }); } }
-      s.raid = null; s.lastRaid = s.turn;
-    }
+    if (s.trade && s.turn >= s.trade.at) { s.sides[0].coins += s.trade.gold; s.log.push({ t: 'traded', i: s.trade.i, l: s.trade.gold }); s.trade = null; }
+    if (s.trek && s.turn >= s.trek.at) { let r = rng(s.seed * 13 + s.trek.i * 977)() * 100, g = 0; for (const o of TREK) { if (r < o.odds) { g = o.gold; break; } r -= o.odds; } s.sides[0].coins += g; s.log.push({ t: 'trekked', i: s.trek.i, l: g }); s.trek = null; }
+    if (s.my && s.turn >= s.my.at) { hit(s, 1, s.my.i); s.my = null; s.myLast = s.turn; }
+    if (s.raid && s.turn >= s.raid.at) { hit(s, 0, s.raid.i); s.raid = null; s.lastRaid = s.turn; }
     if (s.turn >= s.turns) { s.over = true; return; }
     s.turn++;
-    if (s.rival.raids && !s.raid && s.turn >= 6 && s.turn - s.lastRaid >= s.rival.raids && s.turns - s.turn >= 3) {
+    if (s.raids && !s.raid && s.turn >= 6 && s.turn - s.lastRaid >= s.raids && s.turns - s.turn >= 3) {
       const c = s.sides[0].towns.map((t, n) => ({ t, n })).filter(o => !safe(s, 0, o.n) && !o.t.hurt).map(o => ({ i: o.t.i, d: Math.min(...s.sides[1].towns.map(e => dist(s.map.tiles[e.i], s.map.tiles[o.t.i]))) })).sort((a, b) => a.d - b.d || a.i - b.i);
       if (c.length && c[0].d <= 5) { s.raid = { i: c[0].i, at: s.turn + 1 }; s.log.push({ t: 'warn', i: c[0].i }); }
     }
+  }
+  function hit(s, k, i) {   // raiders reach town i of side k
+    const p = s.sides[k], n = p.towns.findIndex(t => t.i === i); if (n < 0) return; if (safe(s, k, n)) { s.log.push({ t: 'held', k, i }); return; }
+    // loot is two turns of what the town makes: supplies before its owner's bell, gold after
+    const y = townYield(s, p.towns[n]), u = purse(s, k), o = s.sides[1 - k], l = Math.min(p[u], (p.rung ? y.pay : y.grow) * 2); p.towns[n].hurt = 3; p[u] -= l; o[purse(s, 1 - k)] += l; s.log.push({ t: 'raided', k, i, l, u });
   }
 
   /* ---------- a computer player, used by the rival, the test and the end report ---------- */
@@ -150,17 +181,22 @@
   }
   function autoGrow(s, k, bell, style) {
     const p = s.sides[k];
-    if (k === 0 && s.raid && p.supplies >= TUNE.guard) { const n = p.towns.findIndex(t => t.i === s.raid.i); if (n >= 0 && !safe(s, 0, n)) guard(s, 0, n); }
+    const dg = k ? s.rival.defends && s.my : s.raid; if (dg && p.supplies >= (k ? TUNE.spare : TUNE.guard)) { const n = p.towns.findIndex(t => t.i === dg.i); if (n >= 0 && !safe(s, k, n)) guard(s, k, n); }
     for (let c = 0; c < 6; c++) {
       const pr = price(s, k), spend = s.turn < bell * 0.6 ? p.coins : 0; if (pr.coins > spend) break;
       let b = -1, bs = -1e9; for (const i of sites(s, k)) { const v = siteScore(s, k, i, bell - s.turn, style); if (v > bs) { bs = v; b = i; } }
+      const left = bell - s.turn, sc = shopCost(s, k); if (left > 3 && p.supplies >= sc) { let m = -1, mv = 0; p.towns.forEach((t, n) => { if (canShop(s, k, n, 'mill')) { const v = landIn(s, t, 'mill'); if (v > mv) { mv = v; m = n; } } }); const tg = b < 0 ? 0 : yields(s, siteOwn(s, b), s.turn).grow + 1; if (m >= 0 && mv * (left - 1) > sc * 1.25 && mv / sc > tg / pr.cost * 1.05) { shop(s, k, m, 'mill'); continue; } }
       if (b < 0) break; found(s, k, b);
     }
   }
   function autoPay(s, k) {
     const p = s.sides[k], left = s.turns - s.turn + 1;
-    if (k === 0 && s.raid && p.coins >= TUNE.guard) { const n = p.towns.findIndex(t => t.i === s.raid.i); if (n >= 0 && !safe(s, 0, n) && townYield(s, p.towns[n]).pay * 3 + 6 > TUNE.guard) guard(s, 0, n); }
-    for (;;) { let b = -1, bs = 0; p.towns.forEach((t, n) => { if (!t.market) { const g = marketAdd(townYield(s, t).pay) * left; if (g > bs) { bs = g; b = n; } } }); if (b < 0 || bs <= marketCost(s, k) || p.coins < marketCost(s, k)) break; market(s, k, b); }
+    const dg = k ? s.rival.defends === 1 && s.my : s.raid; if (dg && p.coins >= (k ? TUNE.spare : TUNE.guard)) { const n = p.towns.findIndex(t => t.i === dg.i); if (n >= 0 && !safe(s, k, n) && townYield(s, p.towns[n]).pay * 3 + 6 > TUNE.guard) guard(s, k, n); }
+    for (;;) {
+      let f = null, best = 1; const mc = marketCost(s, k), sc = shopCost(s, k);
+      p.towns.forEach((t, n) => { const y = townYield(s, t).pay; if (!t.market) { const v = marketAdd(y) * left / mc; if (v > best) { best = v; f = [n, '', mc]; } } if (!t.shop) for (const id of ['harbor', 'mine']) if (canShop(s, k, n, id)) { const v = landIn(s, t, id) * (t.market ? 1.5 : 1) * left / sc; if (v > best) { best = v; f = [n, id, sc]; } } });
+      if (!f || p.coins < f[2]) break; f[1] ? shop(s, k, f[0], f[1]) : market(s, k, f[0]);
+    }
   }
   function auto(s, k, bell, style) { const p = s.sides[k]; if (!p.rung && s.turn >= bell) ring(s, k); if (p.rung) autoPay(s, k); else autoGrow(s, k, bell, style); }
   function rivalBell(s) { return s.bell; }
@@ -168,6 +204,6 @@
   function playOut(s, bell, style) { while (!s.over) { auto(s, 0, bell, style); endTurn(s); } return s; }
   // your own kingdom, had you rung the bell on each turn from here
   function whatIf(s) { const out = []; for (let b = s.turn; b <= s.turns; b++) out.push({ bell: b, coins: playOut(clone(s), b).sides[0].coins }); return out; }
-  const api = { R, DIRS, LAND, TUNE, WEATHER, RIVALS, PRIZES, rng, dist, noise2, makeMap, newGame, clone, count, cost, price, siteOwn, yields, townYield, marketAdd, income, canSite, sites, found, guard, ring, marketCost, market, safe, endTurn, auto, playOut, whatIf, rivalBell };
+  const api = { SHOPS, TREK, landIn, shopCost, canShop, shop, purse, raidCost, whyNoRaid, raid, tradeDist, tradeRate, tradeTurns, whyNoTrade, trade, whyNoTrek, trek, guess, reachOf, R, DIRS, LAND, TUNE, WEATHER, RIVALS, PRIZES, rng, dist, noise2, makeMap, newGame, clone, count, cost, price, siteOwn, yields, townYield, marketAdd, income, canSite, sites, found, guard, ring, marketCost, market, safe, endTurn, auto, playOut, whatIf, rivalBell };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Rules = api;
 })(typeof self !== 'undefined' ? self : this);

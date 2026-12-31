@@ -9,8 +9,8 @@
   async function pic(url) { const r = await fetch(url); if (!r.ok) throw new Error(url); return createImageBitmap(await r.blob()); }
   async function load(step) {
     const names = ['atlas.webp', 'g_meadow_s.jpg', 'g_meadow_a.jpg', 'g_forest_s.jpg', 'g_forest_a.jpg', 'g_sand.jpg', 'g_water.jpg']; let n = 0;
-    atlas = await (await fetch('img/atlas.json')).json();
-    await Promise.all(names.map(async f => { img[f.split('.')[0]] = await pic('img/' + f); step(++n / names.length); }));
+    atlas = await (await fetch('img/atlas.json?v=20261231145022')).json();
+    await Promise.all(names.map(async f => { img[f.split('.')[0]] = await pic('img/' + f + '?v=20261231145022'); step(++n / names.length); }));
   }
   const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -74,14 +74,16 @@
         if (over) { st(k ? '#ff6a55' : '#5aa6f2', K * .04, .55); g.restore(); continue; } st(k ? '#5b120c' : '#0e2f55', K * .10, .35); st(k ? '#e2523f' : '#3f8fe0', K * .055, .95); st('#fff', K * .014, .75); g.restore();
       }
     }
+    me.stamp = 0;
     me.bake = function (s, season, hide) {
+      const sig = season + s.sides.map(p => p.towns.map(t => t.i + (t.market ? 'm' : '') + (t.guard ? 'g' : '') + t.shop).join()).join('|') + Object.keys(s.ruins) + (hide ? [...hide].join() : ''); me.sigs = me.sigs || {}; if (me.sigs[season] === sig) return me.canvas[season]; me.sigs[season] = sig; me.stamp++;
       const c = me.canvas && me.canvas[season] || cv(W, H), g = c.getContext('2d'), gr = ground[season] || makeGround(season), rd = roads(s); g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, W, H); g.drawImage(gr, 0, 0);
       g.lineCap = 'round'; g.lineJoin = 'round';
       for (const [col, wd, al] of [['#5a3f22', .21, .5], ['#b98d58', .155, 1], ['#dcb981', .08, .9]]) { g.strokeStyle = col; g.lineWidth = wd * K; g.globalAlpha = al; for (const r of rd) if (r.dry) { line(g, r.P); g.stroke(); } } g.globalAlpha = 1;
       borders(g, s);
       const list = [], near = (o, r) => r.dry && r.P.some(p => Math.hypot(p[0] - o.x, (p[1] - o.y)) < .24);
       for (const o of things) { if (s.townAt[o.i] != null) { const t = tiles[o.i], d = Math.hypot(o.x - HX(t.q, t.r), o.y - HY(t.r)); if (o.big || d < .80 || o.y - HY(t.r) > .2) continue; } if (o.n === 'ruin' && s.ruins[o.i]) continue; if (!o.big && rd.some(r => near(o, r))) continue; list.push(o); }
-      s.sides.forEach((p, k) => p.towns.forEach((t, n) => { if (hide && hide.has(t.i)) return; const a = tiles[t.i], x = HX(a.q, a.r), y = HY(a.r), z = k ? 'r' : 'b'; list.push({ n: n === 0 ? 'home_' + z : (t.market ? 'big' : 'small') + t.i % 3 + '_' + z, x, y: y + .02, s: n === 0 ? 1.30 : 1.34, all: 1 }); if (t.guard) list.push({ n: 'tower_' + z, x: x + .74, y: y + .30, s: 1.15, all: 1 }); }));
+      s.sides.forEach((p, k) => p.towns.forEach((t, n) => { if (hide && hide.has(t.i)) return; const a = tiles[t.i], x = HX(a.q, a.r), y = HY(a.r), z = k ? 'r' : 'b'; list.push({ n: n === 0 ? 'home_' + z : (t.market ? 'big' : 'small') + t.i % 3 + '_' + z, x, y: y + .02, s: n === 0 ? 1.30 : 1.34, all: 1 }); if (t.shop) list.push({ n: t.shop + '_' + z, x: x - .70, y: y + .40, s: 1.18, all: 1 }); if (t.guard) list.push({ n: 'tower_' + z, x: x + .74, y: y + .30, s: 1.15, all: 1 }); }));
       list.sort((a, b) => a.y - b.y); for (const o of list) me.sprite(g, o.all || o.n === 'ruin' ? o.n : o.n + '_' + season, X(o.x), Y(o.y), o.s);
       borders(g, s, true); (me.canvas = me.canvas || {})[season] = c; return c;
     };
