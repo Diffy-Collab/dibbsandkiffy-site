@@ -39,7 +39,7 @@ const PIP = [
   ['soldier', () => fighters().length >= 1, 'A soldier hatched! Pick Rally to send squads where they\'re needed. Tap Squads there to see their levels.'],
   ['orders', () => workers().length >= 6, 'Big colonies need plans. Check Orders for shifts, room upgrades and the weather radio, and the Journal for your colony\'s story.'],
 ];
-X50.ticks.push(() => { const X = x50(); if (S.mode !== 'sandbox' || !ideaOn('pip', true)) return; X.pip ||= {}; for (const [k, f, line] of PIP) { if (X.pip[k]) continue; if (!f()) break; X.pip[k] = 1; hostSay('pip', line); break; } });
+X50.ticks.push(() => { const X = x50(); if (S.mode !== 'sandbox' || !ideaOn('pip', true)) return; X.pip ||= {}; if (!X.pipV) { X.pipV = 1; if (S.day >= 24 || (typeof wonStory === 'function' && wonStory())) for (const q of PIP) X.pip[q[0]] = 1; } for (const [k, f, line] of PIP) { if (X.pip[k]) continue; if (!f()) break; X.pip[k] = 1; hostSay('pip', line); break; } });
 X50.orders.push({ id: 'pip', title: 'Pip the guide', show: () => S.mode === 'sandbox', html: () => `Tips as your sandbox colony grows.<span class="seg">${ordBtn('Pip on', ideaOn('pip', true), "ideaSet('pip', true)")}${ordBtn('Pip off', !ideaOn('pip', true), "ideaSet('pip', false)")}${ordBtn('Replay tips', false, "x50().pip={};ideaSet('pip', true)")}</span>` });
 
 // ---------- 44. photo mode ----------

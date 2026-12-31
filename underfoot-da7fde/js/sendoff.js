@@ -26,8 +26,8 @@ X50.ticks.push(() => { const X = S.x50; if (X && X.flyQ && !yqAll().length) X.fl
 const yqCard = () => `<div class="yqn">${yqLine()}</div>${yqBtn('yqb')}<div class="yqn">Each one that flies off brings 8 research, or 16 on the big spring flight day.</div>`;
 
 // ---------- winning the story: say so plainly, and let them keep the colony ----------
-function storyOn() { S.over = false; x50().won = 1; S.mode = 'sandbox'; S.chapter = undefined; S.chBase = null; S.chDone = []; S.raidEvery = undefined; if (!(S.nextRaid > S.day + 3)) S.nextRaid = S.day + 4; Music.hold = null; closeModal(); S.paused = false; if (typeof buildTools === 'function') buildTools(); updateHud(true); musicUpdate(true); saveGame();
-  toast('The story is done, and the colony is yours. Play on as long as you like!', 'good'); }
+function storyOn() { S.over = false; x50().won = 1; S.mode = 'sandbox'; S.chapter = undefined; S.chBase = null; S.chDone = []; S.raidEvery = undefined; if (!(S.nextRaid > S.day + 3)) S.nextRaid = S.day + 4; { const X = x50(); X.pip = Object.fromEntries(PIP.map(q => [q[0], 1])); X.pipV = 1; S.seasonKey = Math.floor(S.day / 6); S.seasonBase = snap(); S.seasonDone = [false, false, false, false]; } Music.hold = null; closeModal(); S.paused = false; if (typeof buildTools === 'function') buildTools(); updateHud(true); musicUpdate(true); saveGame();
+  toast('Same colony, no more chapters. Play on as long as you like!', 'good'); }
 { const eg = window.endGame; window.endGame = function (win, msg, stars) { const story = win && !S.over && S.mode === 'campaign'; if (!story) return eg.apply(this, arguments);
     const r = eg.call(this, win, msg, stars); x50().won = 1; Music.hold = WIN_SONG; musicUpdate(true); finScreen(); return r; }; }
 X50.ticks.push(() => { if (S.mode === 'campaign' && S.chapter >= CHAPTERS.length && !S.over && !S.demo) storyOn(); });

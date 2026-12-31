@@ -2,7 +2,7 @@
 // everyone cheering, and the young queens spiraling up into the light. Drawn in code, once per layer, then stamped.
 'use strict';
 const WIN_SONG = 'mating-flight'; // stand-in until "story-won" is made (Suno list, January 2027)
-const wonStory = () => !!(S && !S.demo && S.x50 && (S.x50.won || (S.mode === 'sandbox' && S.chapter == null)));
+const wonStory = () => !!(S && !S.demo && S.x50 && (S.x50.won || (S.mode === 'sandbox' && S.chBase === null)));
 let FIN = null;
 { const H = (a, b) => hash(a, b, 733), calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, ease = u => u <= 0 ? 0 : u >= 1 ? 1 : 1 - (1 - u) ** 3, mix = (a, b, u) => a + (b - a) * u;
   const cvs = (w, h, d, f) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * d)); c.height = Math.max(1, Math.ceil(h * d)); const g = c.getContext('2d'); g.scale(d, d); f(g); c._w = w; c._h = h; return c; };
