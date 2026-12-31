@@ -9,8 +9,8 @@
   async function pic(url) { const r = await fetch(url); if (!r.ok) throw new Error(url); return createImageBitmap(await r.blob()); }
   async function load(step) {
     const names = ['atlas.webp', 'g_meadow_s.jpg', 'g_meadow_a.jpg', 'g_forest_s.jpg', 'g_forest_a.jpg', 'g_sand.jpg', 'g_water.jpg']; let n = 0;
-    atlas = await (await fetch('img/atlas.json?v=20261231145022')).json();
-    await Promise.all(names.map(async f => { img[f.split('.')[0]] = await pic('img/' + f + '?v=20261231145022'); step(++n / names.length); }));
+    atlas = await (await fetch('img/atlas.json?v=20261231171352')).json();
+    await Promise.all(names.map(async f => { img[f.split('.')[0]] = await pic('img/' + f + '?v=20261231171352'); step(++n / names.length); }));
   }
   const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
