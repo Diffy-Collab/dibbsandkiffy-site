@@ -29,7 +29,7 @@ function rootOwner(x, y) {
   return null;
 }
 function rootCut(x, y) {
-  const o = rootOwner(x, y); if (!o) return;
+  const o = rootOwner(x, y); if (!o || o.t.sp === 'redwood') return; // nothing an ant does can kill a redwood
   const t = o.t; S.trees ||= {};
   const st = S.trees[t.g] ||= { stage: 'alive', cut: [] };
   st.lastChew = S.t;
@@ -139,6 +139,7 @@ function treeYear() { // each spring, very rarely: an old tree begins to fail, o
   const hx = S.home.x;
   for (const g of treeSlots(hx - 400, hx + 400)) {
     const st = S.trees[g], t = treeInfo(g);
+    if (t && t.sp === 'redwood') continue;
     if (t && (!st || (st.stage === 'alive' && st.grow === undefined && !st.doom)) && R() < 0.012) {
       S.trees[g] = { ...(st || { cut: [] }), stage: 'sick', natural: true, t0: S.day, lastHeal: S.day, cut: (st && st.cut) || [] };
       toast('A very old tree is failing: its leaves came in thin and yellow. Old trees die slowly.', 'bad', undefined, { x: t.tx, y: t.s - 3 });

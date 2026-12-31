@@ -17,7 +17,7 @@ function bushInfo(j) {
   let out = null;
   const h = k => hash(j, k, W.seed + 900), x = j * BG + 6 + Math.floor(h(1) * 8), bm = biome(x), s = surf(x);
   const p = bm === 'jungle' ? 0.8 : bm === 'forest' ? 0.66 : bm === 'meadow' ? 0.6 : bm === 'pond' ? 0.4 : bm === 'rocky' ? 0.25 : bm === 'desert' ? 0.12 : 0;
-  let ok = h(2) < p && s < WL - 1 && Math.abs(surf(x - 3) - s) <= 2 && Math.abs(surf(x + 3) - s) <= 2 && !(W.home && Math.abs(x - (W.gHome || W.home).x) < 9);
+  let ok = !(W.rare && rareAt(x, 3)) && h(2) < p && s < WL - 1 && Math.abs(surf(x - 3) - s) <= 2 && Math.abs(surf(x + 3) - s) <= 2 && !(W.home && Math.abs(x - (W.gHome || W.home).x) < 9);
   if (ok) for (const g of treeSlots(x, x)) { const t = treeBase(g, 0); if (t && Math.abs(x + 0.5 - t.cx) < t.w + 5) ok = false; }
   if (ok) {
     const sp = bm === 'desert' ? 'thorn' : bm === 'jungle' ? (h(3) < 0.6 ? 'fern' : 'berry') : bm === 'forest' ? (h(3) < 0.35 ? 'fern' : h(3) < 0.65 ? 'hazel' : h(3) < 0.85 ? 'berry' : 'thorn') : (h(3) < 0.4 ? 'berry' : h(3) < 0.65 ? 'thorn' : h(3) < 0.85 ? 'hazel' : 'fern');

@@ -28,9 +28,11 @@ function bestFreeMult(stage) {
   return m;
 }
 // nurses: carry a piece of brood to a better room for its stage
+const sortWait = new WeakMap();
 function sortBrood(a) {
   if (!S.broodFree) return false;
   const cur = b => broodMult(b.stage, S.rooms.get(K(b.x, b.y)), b.x, b.y);
+  if (sortWait.get(S) > S.t) return false;
   const loose = S.brood.filter(b => !b.carried && cur(b) + 0.01 < bestFreeMult(b.stage));
   if (!loose.length) return false;
   const ks = new Set(loose.map(b => K(b.x, b.y)));
@@ -39,7 +41,7 @@ function sortBrood(a) {
     if (!b) return;
     const m0 = cur(b);
     b.carried = a; a.cb = b;
-    if (!goTo(a, (x, y, k) => { const r = roomOf(k); return r && BROODROOM[r] && (S.broodAt.get(k) || 0) < ROOMS[r].brood && broodMult(b.stage, r, x, y) > m0 + 0.01; }, () => { b.carried = null; a.cb = null; unlock('nurse'); }, 6000)) { b.carried = null; a.cb = null; }
+    if (!goTo(a, (x, y, k) => { const r = roomOf(k); return r && BROODROOM[r] && (S.broodAt.get(k) || 0) < ROOMS[r].brood && broodMult(b.stage, r, x, y) > m0 + 0.01; }, () => { b.carried = null; a.cb = null; unlock('nurse'); }, 6000)) { b.carried = null; a.cb = null; sortWait.set(S, S.t + 6 + R() * 4); } // no way there: don't search again on every step
     else a.goal = 'Carrying brood to a better room';
   }, 6000) ? (a.goal = 'Sorting the brood', true) : false;
 }

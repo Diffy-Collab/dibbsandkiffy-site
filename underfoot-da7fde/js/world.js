@@ -15,7 +15,7 @@ function caveCut(x, y, S) { return vn2(x / 110, y / 70, S + 31) > 0.86 ? 0.74 : 
 function newWorld(seed) {
   W = { seed: seed | 0, chunks: new Map(), mods: new Map(), spawned: new Set(), fog: new Map(),
     surfC: new Map(), wActive: new Set(), loose: new Set(), home: null, dirtyAll: true };
-  W.cave2 = !!(S && S.cfg && S.cfg.cave === 2);
+  W.rare = null; W.cave2 = !!(S && S.cfg && S.cfg.cave === 2);
   wInit();
   return W;
 }
@@ -23,6 +23,7 @@ function newWorld(seed) {
 // ---------- terrain shape ----------
 function bval(x) { return vn1(x / 170, W.seed + 11); }
 function biome(x) {
+  if (W.rare) { const r = rareAt(x); if (r) return r.D.base; } // rare lands lie over the ordinary ones (rarelands.js)
   const b = bval(x);
   if (b < 0.24) return 'desert';
   if (b < 0.36) return 'meadow';
@@ -42,6 +43,7 @@ function surf(x) {
   const hill = sstep(0.42, 0.5, b) * (1 - sstep(0.55, 0.6, b));
   h -= hill * 12 * fbm1(x / 30, S + 3, 2);
   const rocky = sstep(0.8, 0.86, b); h -= rocky * 9 * vn1(x / 12, S + 4);
+  if (W.rare) h = rareSurf(x, h);
   v = Math.round(h);
   W.surfC.set(x, v);
   return v;
@@ -55,6 +57,7 @@ function treeBase(g, gen = 0, ptx) {
   W.treeC ||= new Map();
   const ck = g + ':' + gen + ':' + (ptx ?? '');
   if (W.treeC.has(ck)) return W.treeC.get(ck);
+  if (W.rare) { const q = rareTree(g, gen, ptx); if (q !== undefined) { W.treeC.set(ck, q); return q; } }
   let out = null;
   // slots on the half-steps (12.5, 13.5 ...) hold the smaller birches and pines that grow between the big trees
   const gi = Math.floor(g), fr = g - gi, half = fr === 0.5, quarter = fr === 0.25 || fr === 0.75, hs = k => hash(gi, k + gen * 1000 + (half ? 5000 : 0) + (quarter ? (fr === 0.25 ? 7000 : 9000) : 0), W.seed);
@@ -75,7 +78,7 @@ function treeBase(g, gen = 0, ptx) {
     : gen > 0 ? (h7 < 0.35 ? 'oak' : h7 < 0.6 ? 'maple' : h7 < 0.85 ? 'birch' : 'pine') : quarter ? (h7 < 0.5 ? 'birch' : 'pine') : half ? (h7 < 0.55 ? 'birch' : 'pine') : (h7 < 0.25 ? 'maple' : 'oak');
   const byPond = tx != null && [-25, 0, 25].some(d => biome(tx + d) === 'pond');
   if (byPond && !quarter && hs(13) < 0.6) sp = 'maple'; // willows like their feet wet (even at a jungle's edge)
-  if (tx !== null && tx !== undefined && (hs(2) < p || gen > 0)) {
+  if (tx !== null && tx !== undefined && !(W.rare && rareAt(tx, 14)) && (hs(2) < p || gen > 0)) {
     const SP = TREE_SP[sp], s = surf(tx), w = SP.w[0] + hs(6) * SP.w[1];
     let flat = s < WL - 1;
     for (const k of [-Math.ceil(w) - 3, -3, 3, Math.ceil(w) + 3]) if (Math.abs(surf(tx + k) - s) > 3 || surf(tx + k) >= WL - 1) flat = false;
@@ -218,7 +221,7 @@ function leafF0(t) {
   if (sea === 0) { const st = 0.1 + hash(t.g, 201, 7) * 0.9, du = 0.9 + hash(t.g, 202, 7) * 1.2; return clamp((dis - st) / du, 0, 1); }
   const st = 3.2 + hash(t.g, 203, 7) * 1.2, du = 1.2 + hash(t.g, 204, 7) * 1.0; return 1 - clamp((dis - st) / du, 0, 1);
 }
-function trunkHalf(t, up) { return t.w * (1 - (t.taper ?? 0.35) * Math.min(1, up / t.H)) + (t.flare ?? 4.5) * Math.exp(-up / 2.2); }
+function trunkHalf(t, up) { return t.w * (1 - (t.taper ?? 0.35) * Math.min(1, up / t.H)) + (t.flare ?? 4.5) * Math.exp(-up / (t.flareH || 2.2)); }
 // tree kinds: size ranges [min, extra], root count and size, trunk flare and taper
 const TREE_SP = {
   kapok: { w: [4.6, 2.4], H: [66, 22], rx: [25, 8], ry: [8, 3], roots: 1.2, rootR: 1.1, flare: 1.8, taper: 0.3, name: 'Kapok', ever: true, jungle: true },
@@ -317,7 +320,7 @@ function gen(x, y) {
   if (nc >= 0) return nc;
   if (y < s) {
     if (y >= WL) return T.WATER;
-    if (y < s - 120) return T.AIR;
+    if (y < s - 120 && !(W.rare && rareTall(x))) return T.AIR;
     const tr = treeAt(x, y); if (tr) return tr;
     if (y < s - 26) return T.AIR;
     const bu = bushAt(x, y); if (bu) return bu;
@@ -330,6 +333,7 @@ function gen(x, y) {
     return T.AIR;
   }
   const d = y - s, bm = biome(x), S = W.seed;
+  if (W.rare) { const q = rareTile(x, y, d, s); if (q >= 0) return q; }
   if (d === 0) return (bm === 'desert' || s >= WL) ? T.SAND : T.GRASS;
   if (bm === 'desert' && d < 9 + hash(x, 8, S) * 3) return T.SAND;
   if (s >= WL && d < 3) return T.SAND;

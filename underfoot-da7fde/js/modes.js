@@ -6,8 +6,9 @@ function startGame(cfg, opts = {}) {
   newState(cfg); S.demo = !!opts.demo; if (typeof Music !== 'undefined') Music.hold = null;
   if (S.mode !== 'challenge') S.cfg.cave = 2; // the newer, smaller caverns
   newWorld(cfg.seed);
-  let hx = findSpawn(cfg.spawnNear || 0, cfg.spawnBiome);
+  const rst = typeof rareStart === 'function' && !opts.demo ? rareStart(cfg) : null; let hx = rst !== null ? rst : findSpawn(cfg.spawnNear || 0, cfg.spawnBiome);
   W.home = { x: hx, y: surf(hx) }; S.home = W.home; W.gHome = { x: hx }; W.treeC = new Map(); W.treeY = new Map(); W.bushC = new Map(); // in-between trees keep clear of the new nest
+  if (typeof rareNew === 'function' && !opts.demo) rareNew();
   foodAdjInit();
   if (cfg.start === 'founding') {
     const q = makeAnt('queen', hx, surf(hx) - 1); q.hunger = 90;
@@ -211,6 +212,7 @@ function restore(d) {
   newState(d.cfg); newWorld(d.seed); if (typeof Music !== 'undefined') Music.hold = null;
   W.home = d.home; S.home = d.home; S.trees = d.trees || {}; S.bushes = d.bushes || {}; S.ui = d.ui || {}; W.gHome = d.gHome || { x: d.home.x }; S.floats = d.floats || []; S.rafts = null; if (d.ideas) Object.assign(S, d.ideas); S.site = d.site || undefined; S.scout = d.scout || null; S.qDigs = d.qDigs || null; S.leafNests = d.leafNests || []; S.wind = d.wind || null;
   for (const [k, t] of d.mods) { W.mods.set(k, t); if (t === T.WALL) W.anyWall = true; }
+  if (typeof rareLoad === 'function') rareLoad(d);
   for (const k of d.spawned) W.spawned.add(k);
   for (const [k, f] of d.fog) W.fog.set(k, unb64(f));
   if (d.wm) for (const [k, m] of d.wm) { W.M.set(k, m); W.act.add(k); }

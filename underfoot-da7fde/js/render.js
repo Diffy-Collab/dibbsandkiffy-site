@@ -259,7 +259,7 @@ function draw() {
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   // nearest chunks first so the middle of the screen sharpens first
   const list = [], Q0 = typeof sky === 'function' ? sky() : null;
-  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cy * CH + CH >= -40 || (Q0 && cy * CH <= Q0.f + 12 && cy * CH + CH >= Q0.f - 2 && cx * CH <= Q0.cx + 24 && cx * CH + CH >= Q0.cx - 24)) list.push([cx, cy, Math.hypot(cx * CH + 16 - cam.x, cy * CH + 16 - cam.y)]);
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) if (cy * CH + CH >= (W.rare ? rareTopY(cx0 * CH, cx1 * CH + CH) : -40) || (Q0 && cy * CH <= Q0.f + 12 && cy * CH + CH >= Q0.f - 2 && cx * CH <= Q0.cx + 24 && cx * CH + CH >= Q0.cx - 24)) list.push([cx, cy, Math.hypot(cx * CH + 16 - cam.x, cy * CH + 16 - cam.y)]);
   list.sort((a, b) => a[2] - b[2]);
   if (typeof SOILW !== 'undefined' && SOILW.on) soilFrame(list, P); else for (const [cx, cy] of list) {
     const c = getChunk(cx, cy); if (c.job && c.job.w) c.job = null;

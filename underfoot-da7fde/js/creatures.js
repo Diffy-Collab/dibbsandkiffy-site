@@ -30,6 +30,7 @@ function mkCreature(kind, x, y, o = {}) {
 }
 function mkFood(kind, x, y, o) {
   if (kind === 'flower' && !(o && o.force) && typeof flowerBlocked === 'function' && flowerBlocked(x)) return null; // no flowers inside bushes or on top of each other
+  if (kind === 'flower' && !(o && o.force) && W.rare) { const rl = rareAt(x); if (rl && ['glacier', 'volcano', 'ocean', 'tar'].includes(rl.k) && hash(x, 77, W.seed) > (rl.home ? 0.6 : 0.3)) return null; } // few flowers on ice, lava, sand and tar
   const base = {
     flower: { name: 'Flower nectar', food: 's', amt: 5, max: 8, regen: 7, fact: null },
     carcass: { name: 'Dead beetle', food: 'p', amt: 14, finite: true },

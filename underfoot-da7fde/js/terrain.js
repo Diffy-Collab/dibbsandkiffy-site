@@ -742,9 +742,9 @@ function drawTrees(tx0, tx1) {
   // the smaller in-between trees are drawn first, so the big ones stand in front
   const slots = treeSlots(tx0 + 10, tx1 - 10).sort((a, b) => (b % 1) - (a % 1));
   // a dense wood close up needs more picture memory than there is: paint it a step softer instead of throwing pictures away and starting over
-  const offX = t => wsx(t.cx + t.rx * 1.5 + 9) < 0 || wsx(t.cx - t.rx * 1.5 - 9) > CW; { let a = 0; for (const g of slots) { const t = treeInfo(g); if (t && !offX(t)) a += (t.rx * 3 + 14) * (t.ry * 1.7 + (t.s - t.cy) + 7); } const L = [16, 12, 8, 6, 4]; let i = L.indexOf(P); if (i < 0) i = 0; while (i < 4 && a * L[i] * L[i] > treeCap() * (L[i] > treeCapP ? 0.6 : 0.92)) i++; treeCapP = L[i] < P ? L[i] : 99; P = L[i]; }
+  const offX = t => wsx(t.cx + t.rx * 1.5 + 9) < 0 || wsx(t.cx - t.rx * 1.5 - 9) > CW; { let a = 0; for (const g of slots) { const t = treeInfo(g); if (t && t.sp !== 'redwood' && !offX(t)) a += (t.rx * 3 + 14) * (t.ry * 1.7 + (t.s - t.cy) + 7); } const L = [16, 12, 8, 6, 4]; let i = L.indexOf(P); if (i < 0) i = 0; while (i < 4 && a * L[i] * L[i] > treeCap() * (L[i] > treeCapP ? 0.6 : 0.92)) i++; treeCapP = L[i] < P ? L[i] : 99; P = L[i]; }
   for (const g of slots) {
-    const t = treeInfo(g); if (!t || (offX(t) && (!S.fall || S.fall.g !== g) && treeStage(t) !== 'log')) continue;
+    const t = treeInfo(g); if (t && t.sp === 'redwood') continue; if (!t || (offX(t) && (!S.fall || S.fall.g !== g) && treeStage(t) !== 'log')) continue;
     const stg = treeStage(t);
     if (stg === 'log' || stg === 'gone') { const nt = nextTree(g, treeSt(g)); if (nt) { const sp = treeSprite(nt, sea, P); ctx.drawImage(sp.cv, wsx(sp.x0), wsy(sp.y0), (sp.x1 - sp.x0) * z, (sp.y1 - sp.y0) * z); } continue; }
     const sp = treeSprite(t, sea, P);
