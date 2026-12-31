@@ -35,7 +35,7 @@ function makeMeadow() {
   fs.forEach((i, j) => { const sd = j % 2 ? 1 : -1, x = sd * (520 + (j / fs.length) * (WORLD_R - 900) + (r() - 0.5) * 160); finds.push({ i, x: Math.round(x), on: 0, got: 0 }); }); S.finds = finds;
   clearTrunk();
   // nothing stands on top of anything else
-  for (const f of S.finds) for (let k = 0; k < 12; k++) { const hit = [...S.patches, ...S.marks].find(o => Math.abs(o.x - f.x) < (o.k === 'pond' ? 190 : 105)); if (!hit) break; f.x += (f.x >= hit.x ? 1 : -1) * 60; }
+  for (const f of S.finds) { const clash = (L = [...S.patches, ...S.marks, ...S.finds]) => L.find(o => o !== f && Math.abs(o.x - f.x) < (o.k === 'pond' ? 330 : o.i !== undefined ? 260 : 125)), x0 = f.x, sd = x0 > 0 ? 1 : -1; let ok = 0; for (let k = 0; k < 40 && !ok; k++) { f.x = sd * clamp(Math.abs(x0) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 45, 480, WORLD_R - 120); ok = !clash(); } for (let k = 0; k < 60 && !ok; k++) { f.x = sd * clamp(Math.abs(x0) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 60, 480, WORLD_R - 120); ok = !clash([...S.marks, ...S.finds]); } if (!ok) f.x = x0; }
 }
 function profit(p) { // how worthwhile a trip is, for what the hive needs now
   if (!blooming(p)) return 0; const F = FLOWERS[p.f], bk = bloomK(p), n = F.s * clamp(p.st / 2, 0, 1), po = F.p * clamp(p.sp / 2, 0, 1); return (n * S.need.n + po * S.need.p) * bk / (1 + p.d / 1900);

@@ -88,7 +88,7 @@ function pickAt(sx, sy) {
   let best = null, bd = (15 + 7 / z) ** 2; for (const b of S.bees) { if (b.out && Math.abs(b.x) < DOOR.ox - 4) continue; const d = (b.x - x) ** 2 + (b.y - y) ** 2 - (b.k === 'q' ? 200 : 0); if (d < bd && (z > 0.55 || b.out)) { bd = d; best = b; } } if (best) return { bee: best.id };
   if (z >= 0.3) for (const h of WART.homes()) if (dist(h.x, h.y, x, y) < h.r * 1.3) return { home: h.i };
   if (inHollow(x, y)) { const c = cellAt(x, y); return c && (c.b > 0 || c.plan) ? { cell: c.i } : null; } if (Math.abs(x) < 214 * siteOf().w + 98 && y < -10) return null;
-  for (const f of S.finds) if (f.on && Math.abs(f.x - x) < 34 && y > GROUND(f.x) - 100 && y < GROUND(f.x) + 14) return { find: f.i };
+  for (const f of S.finds) if (f.on && Math.abs(f.x - x) < 44 * FINDART.BIG[FINDS[f.i][0]] && y > GROUND(f.x) - 100 * FINDART.BIG[FINDS[f.i][0]] && y < GROUND(f.x) + 14) return { find: f.i };
   for (const p of S.patches) { if (!p.known) continue; const t = FLOWERS[p.f].tree, w = t ? 120 : p.heads.reduce((m, h) => Math.max(m, Math.abs(h[0])), 0) + 18; if (Math.abs(p.x - x) < w && y > GROUND(p.x) - (t ? 390 : (FLOWERS[p.f].h || 30) + 36) && y < GROUND(p.x) + 16) return { patch: p.id }; }
   for (const m of S.marks) if (Math.abs(m.x - x) < (m.k === 'pond' ? 180 : 70) && y > GROUND(m.x) - (m.k === 'pond' ? 40 : 580) && y < GROUND(m.x) + 60) return { mark: m.k }; return null;
 }
