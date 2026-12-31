@@ -34,5 +34,5 @@ function growthTick() {
 }
 function applySideGating() {
   for (const [id, el] of Object.entries(SIDE_ID)) { const b = $(el); if (!b) continue; b.classList.toggle('hidden', !uiOK(id)); b.classList.toggle('newpulse', !!(S.uiNew && S.uiNew.id === id && S.t < S.uiNew.until)); }
-  for (const b of document.querySelectorAll('#tools .tool')) b.classList.toggle('newpulse', !!(S.uiNew && S.uiNew.id === b.dataset.t && S.t < S.uiNew.until));
+  for (const b of document.querySelectorAll('#tools .tool')) b.classList.toggle('newpulse', !!(S.uiNew && (S.uiNew.id === b.dataset.t || S.uiNew.id === 'land' && b.dataset.t === 'dig') && S.t < S.uiNew.until));
 }

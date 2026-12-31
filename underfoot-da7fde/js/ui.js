@@ -117,7 +117,7 @@ function roomTiles(x, y, r) { const st = [K(x, y)], seen2 = new Set(st); for (le
 function itemList(it) { return Object.entries(it).filter(([, n]) => n > 0).map(([c, n]) => `<span style="display:inline-flex;align-items:center;gap:3px;margin-right:8px"><img src="${itemIcon(c)}" alt="" style="width:18px;height:18px">${n} ${ITEM[c]}</span>`).join(''); }
 function refreshTools() {
   $('tools').querySelectorAll('.tool').forEach(b => {
-    b.classList.toggle('on', b.dataset.t === tool || (tool === 'dye' && b.dataset.t === 'build') || (b.dataset.t === 'brush' && brush > 1));
+    b.classList.toggle('on', b.dataset.t === tool || (tool === 'dye' && b.dataset.t === 'build') || (tool === 'land' && b.dataset.t === 'dig') || (b.dataset.t === 'brush' && brush > 1));
     if (b.dataset.t === 'brush') b.querySelector('span').textContent = 'Brush ' + brush;
   });
   $('roompick').classList.toggle('hidden', tool !== 'room'); if ($('sqpick')) { $('sqpick').classList.toggle('hidden', tool !== 'flag'); if (tool === 'flag') sqPickFill(); }
