@@ -86,7 +86,8 @@ function pickAt(sx, sy) {
   const x = sxw(sx), y = syw(sy), z = cam.z; for (const [hx, hy, r, k, id] of VIEW.hits || []) if (Math.abs(hx - sx) < r && Math.abs(hy - sy) < 15) return { patch: id };
   for (const f of S.foes) if (!f.dead && dist(f.x, f.y, x, y) < f.r + 14 / z) return { foe: f.id };
   let best = null, bd = (15 + 7 / z) ** 2; for (const b of S.bees) { if (b.out && Math.abs(b.x) < DOOR.ox - 4) continue; const d = (b.x - x) ** 2 + (b.y - y) ** 2 - (b.k === 'q' ? 200 : 0); if (d < bd && (z > 0.55 || b.out)) { bd = d; best = b; } } if (best) return { bee: best.id };
-  if (inHollow(x, y)) { const c = cellAt(x, y); return c && (c.b > 0 || c.plan) ? { cell: c.i } : null; } if (Math.abs(x) < WART.halfW(y, S.cfg.site) && y < -10) return null;
+  if (z >= 0.3) for (const h of WART.homes()) if (dist(h.x, h.y, x, y) < h.r * 1.3) return { home: h.i };
+  if (inHollow(x, y)) { const c = cellAt(x, y); return c && (c.b > 0 || c.plan) ? { cell: c.i } : null; } if (Math.abs(x) < 214 * siteOf().w + 98 && y < -10) return null;
   for (const f of S.finds) if (f.on && Math.abs(f.x - x) < 34 && y > GROUND(f.x) - 100 && y < GROUND(f.x) + 14) return { find: f.i };
   for (const p of S.patches) { if (!p.known) continue; const t = FLOWERS[p.f].tree, w = t ? 120 : p.heads.reduce((m, h) => Math.max(m, Math.abs(h[0])), 0) + 18; if (Math.abs(p.x - x) < w && y > GROUND(p.x) - (t ? 390 : (FLOWERS[p.f].h || 30) + 36) && y < GROUND(p.x) + 16) return { patch: p.id }; }
   for (const m of S.marks) if (Math.abs(m.x - x) < (m.k === 'pond' ? 180 : 70) && y > GROUND(m.x) - (m.k === 'pond' ? 40 : 580) && y < GROUND(m.x) + 60) return { mark: m.k }; return null;
@@ -114,7 +115,7 @@ function bindInput() {
 }
 function zoomAt(sx, sy, z, now) { const wx = (sx - CW / 2) / cam.tz + cam.tx, wy = (sy - CH / 2) / cam.tz + cam.ty; cam.tz = z; clampCam(); cam.tx = wx - (sx - CW / 2) / cam.tz; cam.ty = wy - (sy - CH / 2) / cam.tz; clampCam(); if (now) { cam.x = cam.tx; cam.y = cam.ty; cam.z = cam.tz; } }
 function keyPan(dt) { const k = UI.keys; if (!k || !k.size) return; const v = 760 * dt / cam.z * (k.has('shift') ? 2.6 : 1); if (k.has('a') || k.has('arrowleft')) cam.tx -= v; if (k.has('d') || k.has('arrowright')) cam.tx += v; if (k.has('w') || k.has('arrowup')) cam.ty -= v; if (k.has('s') || k.has('arrowdown')) cam.ty += v; if (k.has('q')) cam.tz *= 1 - dt * 1.4; if (k.has('e')) cam.tz *= 1 + dt * 1.4; clampCam(); }
-function tapAt(sx, sy) { if (VIEW.tool === 'comb') return; const s = pickAt(sx, sy); if (!s) return closeInfo(); playFx('click'); if (s.find !== undefined) return act('find:' + s.find); showInfo(s); }
+function tapAt(sx, sy) { if (VIEW.tool === 'comb') return; const s = pickAt(sx, sy); if (!s) return closeInfo(); playFx('click'); if (s.home !== undefined) return poke(s.home); if (s.find !== undefined) return act('find:' + s.find); showInfo(s); }
 function undoStroke(s) { for (const [i, z, p, b] of s.ch.reverse()) { const c = S.cells[i]; if (c.b >= 1 && b < 1) { c.z = z || c.z; continue; } c.z = z; c.plan = p; } S.dirtyV++; }
 
 // ---------- what each button does ----------

@@ -15,6 +15,11 @@ function makeHeads(p) {
   p.heads = out;
 }
 function addPatch(f, x, n) { const p = { id: S.nid++, f, x, n, st: 0, sp: 0, known: 0, set: 1, pol: 0, dance: 0, spider: 0, br: 0 }; p.br = Math.round((x > 0 ? 1 : -1) * (25 + hash(p.id, 7, S.seed) * 130)); p.d = Math.abs(x); p.st = PCAP(p); p.sp = PCAP(p) * FLOWERS[f].p; makeHeads(p); S.patches.push(p); return p; }
+// the giant trunk fills the near left side, so blossom trees and pines there trade places with something the same distance away on the right
+function clearTrunk() {
+  if (S.cfg.site !== 'oak' && S.cfg.site !== 'willow') return; const lim = -1480 * siteOf().w, set = (p, x) => { p.x = x; if (p.d !== undefined) { p.d = Math.abs(x); p.br = (x > 0 ? 1 : -1) * Math.abs(p.br || 40); } }, isT = o => o.k ? o.k === 'pine' : FLOWERS[o.f].tree;
+  for (const p of [...S.patches, ...S.marks]) if (isT(p) && p.x < 0 && p.x > lim) { const q = [...S.patches, ...S.marks].filter(o => o.x > 0 && !isT(o)).sort((a, b) => Math.abs(a.x + p.x) - Math.abs(b.x + p.x))[0]; if (!q) continue; const x = p.x; set(p, q.x); set(q, x); }
+}
 function makeMeadow() {
   const r = rng(S.seed * 7 + 13), mix = siteOf().mix, lands = []; for (const k in mix) for (let i = 0; i < mix[k]; i++) lands.push(k);
   const slots = []; for (const sd of [-1, 1]) for (let x = 430 + r() * 80; x < WORLD_R - 150; x += 215 + r() * 120) slots.push(sd * x); S.slots = [];
@@ -28,6 +33,7 @@ function makeMeadow() {
   const finds = []; const fs = FINDS.map((_, i) => i).sort(() => r() - 0.5);
   for (const x of slots) { const L = landAt(x), pool = FLOWERS.filter(f => f.land === L || r() < 0.12); if (r() < 0.86) { const have = new Set(S.patches.map(p => p.f)), fresh = pool.filter(f => !have.has(f.i)), f = (fresh.length && r() < 0.75 ? fresh : pool)[Math.floor(r() * (fresh.length && r() < 0.75 ? fresh : pool).length)] || FLOWERS[4]; addPatch(f.i, x, (f.tree ? 13 + r() * 5 : 7 + r() * 9) * big); } else S.slots.push(Math.round(x)); }
   fs.forEach((i, j) => { const sd = j % 2 ? 1 : -1, x = sd * (520 + (j / fs.length) * (WORLD_R - 900) + (r() - 0.5) * 160); finds.push({ i, x: Math.round(x), on: 0, got: 0 }); }); S.finds = finds;
+  clearTrunk();
   // nothing stands on top of anything else
   for (const f of S.finds) for (let k = 0; k < 12; k++) { const hit = [...S.patches, ...S.marks].find(o => Math.abs(o.x - f.x) < (o.k === 'pond' ? 190 : 105)); if (!hit) break; f.x += (f.x >= hit.x ? 1 : -1) * 60; }
 }
@@ -77,4 +83,11 @@ function weatherTick(dt) {
   if (S.t > S.wx.u) rollWeather(); const y = ydayF(), i = Math.floor(y), b = lerp(TBASE[i], TBASE[(i + 1) % 24], y - i), t = tod();
   const sw = Math.sin((clamp(t, -0.05, 0.75) - 0.08) / 0.62 * Math.PI) * 5.2 - 1.6 - (t > 0.7 ? 2.2 : 0), wx = { clear: 1, cloud: -1.5, rain: -4, storm: -5, snow: -3 }[S.wx.k], th = S.threat ? S.threat.k === 'heat' ? 9 + S.threat.lv * 1.5 : S.threat.k === 'cold' ? -7 - S.threat.lv * 1.8 : 0 : 0;
   S.temp = lerp(S.temp, b + sw + wx + th + (S.site_t || 0), Math.min(1, dt * 0.05));
+}
+
+// odd things turn up one at a time, days apart, however far the scouts have been
+function spotFind() {
+  if (S.cfg.mode === 'demo') return; if (S.findT === undefined) S.findT = S.t + DAY * 1.5; if (S.t < S.findT) return;
+  const F = S.finds.filter(f => !f.on && (f.x > 0 ? f.x <= S.seenR : -f.x <= S.seenL)).sort((a, b) => Math.abs(a.x) - Math.abs(b.x))[0]; if (!F) return;
+  F.on = 1; S.findT = S.t + DAY * (1.8 + hash(F.i, 3, S.seed) * 1.4); say(`A scout saw something odd: ${FINDS[F.i][1].toLowerCase()}`, 'good', { x: F.x, y: -40, find: F.i });
 }

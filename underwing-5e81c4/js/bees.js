@@ -140,7 +140,7 @@ const DO = {
   report(b) {
     b.fl = 0; b.sc = 0; if (b.sd > 0) S.seenR = Math.max(S.seenR, b.sx); else S.seenL = Math.max(S.seenL, b.sx);
     const nw = S.patches.filter(p => !p.known && (p.x > 0 ? p.x <= S.seenR : -p.x <= S.seenL)); let any = null; for (const p of nw) { p.known = 1; inc('known'); if (blooming(p)) any = any || p; }
-    for (const F of S.finds) if (!F.on && (F.x > 0 ? F.x <= S.seenR : -F.x <= S.seenL)) { F.on = 1; say(`A scout saw something odd: ${FINDS[F.i][1].toLowerCase()}`, 'good', { x: F.x, y: -40, find: F.i }); }
+    spotFind();
     if (any) { goIn(b, DOOR.ix - 44, DOOR.y); b.next = 'danced'; b.tm = 8; b.dance = any.id; S.scoutDance = { p: any.id, t: S.t, b: b.id }; say(`A scout is dancing about ${FLOWERS[any.f].n.toLowerCase()}`, 'info', { dance: any.id }); if (hook.change) hook.change('dance'); return; }
     b.next = 'think'; b.tm = 1;
   },

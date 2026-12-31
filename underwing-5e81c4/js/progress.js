@@ -22,7 +22,7 @@ function newState(cfg) {
 }
 const SAVE_SKIP = new Set(['_x', '_y', '_a', '_m', '_mt', '_eat', '_eatT', 'T', 'zc']);
 function serialize() { return JSON.stringify(S, (k, v) => SAVE_SKIP.has(k) ? undefined : typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v); }
-function restore(str) { const o = typeof str === 'string' ? JSON.parse(str) : str; if (!o || !o.cells || !o.bees) throw new Error('Not a hive save'); S = o; DAY = S.cfg.mode === 'challenge' ? 150 : 240; DOOR = doorGeo(); S.dirtyV = (S.dirtyV || 1) + 1; S.modV = (S.modV || 0) + 1; for (const c of S.cells) { c.res = 0; } S.reports ||= []; S.years ||= []; S.x ||= {}; S.heir ||= []; tally(); needs(); assignRoles(); return S; }
+function restore(str) { const o = typeof str === 'string' ? JSON.parse(str) : str; if (!o || !o.cells || !o.bees) throw new Error('Not a hive save'); S = o; DAY = S.cfg.mode === 'challenge' ? 150 : 240; DOOR = doorGeo(); clearTrunk(); S.dirtyV = (S.dirtyV || 1) + 1; S.modV = (S.modV || 0) + 1; for (const c of S.cells) { c.res = 0; } S.reports ||= []; S.years ||= []; S.x ||= {}; S.heir ||= []; tally(); needs(); assignRoles(); return S; }
 
 // ---------- the clock ----------
 let slowT = 0;
@@ -31,7 +31,7 @@ function step(dt) {
   slowT += dt; if (slowT >= 1) { const d = slowT; slowT = 0; slow(d); }
 }
 function slow(dt) {
-  tally(); needs(); warmth(); assignRoles(); noQueen(dt);
+  if (S.t > (S.findT || 0) && Math.floor(S.t) !== Math.floor(S.t - dt)) spotFind(); tally(); needs(); warmth(); assignRoles(); noQueen(dt);
   for (const p of S.patches) p.out = 0; for (const b of S.bees) if (b.fl && b.pt) { const p = S.patches.find(q => q.id === b.pt); if (p) p.out++; }
   const g = dt / DAY, w = season() === 3, eat = 0.27 * mod('eat') * (w && S.up.fat ? 0.75 : 1);
   const adults = S.bees.length, want = (adults * eat * (w ? 0.9 : 1) + S.T.larva * 0.16 + S.heatCost) * g, got = useHoney(want);
