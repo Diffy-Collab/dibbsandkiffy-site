@@ -24,3 +24,11 @@ X50.ticks.push(() => { const X = S.x50; if (X && X.flyQ && !yqAll().length) X.fl
   const st = document.createElement('style'); st.textContent = '.yqb{min-height:44px;width:100%;margin-top:6px;padding:6px 12px;font-size:15px}.yqn{margin:6px 0 2px;font-size:13.5px;line-height:1.35}'; document.head.append(st);
   const re = window.roomExtra; window.roomExtra = function (o) { return o.room === 'court' && yqAll().length ? `<div class="yqn">${yqLine()}</div>${yqBtn('yqb')}` : re.apply(this, arguments); }; }
 const yqCard = () => `<div class="yqn">${yqLine()}</div>${yqBtn('yqb')}<div class="yqn">Each one that flies off brings 8 research, or 16 on the big spring flight day.</div>`;
+
+// ---------- winning the story: say so plainly, and let them keep the colony ----------
+function storyOn(quiet) { S.over = false; S.mode = 'sandbox'; S.chapter = undefined; S.chBase = null; S.chDone = []; S.raidEvery = undefined; if (!(S.nextRaid > S.day + 3)) S.nextRaid = S.day + 4; Music.hold = null; closeModal(); S.paused = false; if (typeof buildTools === 'function') buildTools(); updateHud(true); musicUpdate(true); saveGame();
+  toast('The story is done, and the colony is yours. Play on as long as you like!', 'good'); }
+{ const eg = window.endGame; window.endGame = function (win, msg, stars) { const story = win && !S.over && S.mode === 'campaign'; if (!story) return eg.apply(this, arguments);
+    const r = eg.call(this, win, 'You finished all 7 chapters and won the story! Your young queens are off to start colonies of their own. This colony is still yours.', stars), c = document.querySelector('#modal .card'); if (!c) return r;
+    const h = c.querySelector('h2'); if (h) h.textContent = 'You won the story!'; const row = c.querySelector('.row2'); row.innerHTML = '<button class="btn sun" onclick="storyOn()">Continue the colony</button><button class="btn ghost" onclick="titleScreen()">Main menu</button>'; return r; }; }
+X50.ticks.push(() => { if (S.mode === 'campaign' && S.chapter >= CHAPTERS.length && !S.over && !S.demo) storyOn(); });
