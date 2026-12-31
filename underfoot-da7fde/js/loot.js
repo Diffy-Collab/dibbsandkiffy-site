@@ -24,7 +24,7 @@ x50fact('rematch', 'Enemies', 'Calling enemies with scent', 'Some hunters do fol
 const lootX = () => { const X = x50(), L = X.loot ||= { got: {}, on: [], best: {}, miss: {}, lv: {} }; return L; };
 const callBy = id => CALLS.find(b => b.id === id), callOpen = b => b.sky ? !!(sky() && sky().st === 2) : lairList().some(l => l.i === b.den && l.cleared), callAny = () => S && S.mode !== 'challenge' && CALLS.some(callOpen);
 const lootSlots = () => 3 + (memAll() ? 1 : 0) + (sky() && sky().st === 2 ? 1 : 0), callTop = b => Math.min(LVMAX, (lootX().best[b.id] || 0) + 1), callLv = b => clamp(lootX().lv[b.id] || callTop(b), 1, callTop(b)), callCost = (b, lv) => Math.round(b.food * (1 + 0.2 * (lv - 1)));
-const lootVal = (id, st) => Math.round(TREAS[id][4] * (1 + 0.25 * ((st || lootX().got[id] || 1) - 1)) * 10) / 10, lootText = (id, st) => TREAS[id][2].replace('N', lootVal(id, st));
+const lootVal = (id, st) => Math.round(TREAS[id][4] * (1 + 0.25 * ((st || lootX().got[id] || 1) - 1)) * 10) / 10, lootText = (id, st) => TREAS[id][2].replace(/\bN\b/, lootVal(id, st));
 const lootSum = k => { const L = S && S.x50 && S.x50.loot; if (!L) return 0; let n = 0; for (const id of L.on) if (TREAS[id] && TREAS[id][3] === k) n += lootVal(id); return n; };
 const lootOdds = (b, id, lv) => Math.min(0.6, TIERS_L[TREAS[id][1]][2] * (b.pool.length < 4 ? 1.5 : 1) * (1 + 0.15 * (lv - 1)) * (1 + 0.15 * (lootX().miss[id] || 0)));
 // the plain effects join the perks
