@@ -73,7 +73,7 @@ function nightTint(g, w, h, L) { if (!isNightCode(L)) return; const lv = +L.slic
 function drawForeground() {
   if (!S || S.demo || cam.z < 6 || cam.z > 40 || !S.cfg || S.cfgNoFg || (typeof skyVisible === 'function' && !skyVisible())) return;
   const q = nightStep();
-  cachedLayer(3, ['fg', cam.z.toFixed(2), Math.round(autK() * 10), Math.round(snowK() * 5)].join('|'), [() => drawForegroundRaw(false), () => drawForegroundRaw(true), q], cam.z, cam.z);
+  cachedLayer(3, ['fg', cam.z.toFixed(2), Math.round(autK() * 10), Math.round(snowK() * 5), W.landV || 0].join('|'), [() => drawForegroundRaw(false), () => drawForegroundRaw(true), q], cam.z, cam.z);
 }
 function drawForegroundRaw(night) {
   // tufts stand on the ground they grow from and move with it: a faster 'parallax' speed made them slide over the
