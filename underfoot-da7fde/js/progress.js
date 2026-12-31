@@ -133,12 +133,13 @@ const TRAITS = {
   thrifty: ['Thrifty', 'Ants get hungry 15% slower'],
 };
 const hasTrait = id => !!(S && S.cfg.traits && S.cfg.traits.includes(id));
-function traitsScreen() {
+function traitsScreen(keep) {
+  if (!keep) traitPick = null;
   S.cfg.traits ||= [];
   const free = traitSlots() - S.cfg.traits.length;
   modal(`<div class="card cw">${cx()}${hero('p:lay', "The queen's inheritance", 'Queen traits', '', 'sm')}
-    <p class="lead">${free > 0 ? `<b class="okk">${free} slot${free > 1 ? 's' : ''} free.</b> A trait passes to every daughter and can't be taken back.` : traitSlots() < 4 ? 'All slots used. A higher tier opens another.' : 'All 4 slots used.'}</p>
-    <div class="pcs">${Object.entries(TRAITS).map(([k, [n, d]]) => { const on = S.cfg.traits.includes(k); return pcd({ p: TRAIT_PIC[k], t: n, d, f: on ? '<span class="okk">✓ Yours</span>' : free > 0 ? '<span class="lkk">Tap to choose</span>' : '', act: `S.cfg.traits.push('${k}');toast('New queen trait: ${n}','good');traitsScreen()`, off: on || free <= 0, cls: on ? 'now' : free <= 0 ? 'dim' : '' }); }).join('')}</div></div>`, { dismiss: true });
+    ${traitSlotsRow()}
+    <div class="pcs">${Object.entries(TRAITS).map(([k, [n, d]]) => { const on = S.cfg.traits.includes(k); return pcd({ p: TRAIT_PIC[k], t: n, d, f: on ? '<span class="okk">✓ Yours</span>' : traitPick === k ? '<span class="trk">Tap again to keep</span>' : free > 0 ? '<span class="lkk">Tap to choose</span>' : '', act: `traitTap('${k}')`, off: on || free <= 0, cls: on || traitPick === k ? 'now' : free <= 0 ? 'dim' : '' }); }).join('')}</div></div>`, { dismiss: true });
 }
 
 // ---------- banner ----------
