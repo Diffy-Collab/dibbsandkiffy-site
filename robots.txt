@@ -4,3 +4,4 @@ Disallow: /underfoot-
 Disallow: /aquarium-
 Disallow: /underwing-
 Disallow: /twentytowns-
+Disallow: /shopgame-
