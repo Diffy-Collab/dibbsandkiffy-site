@@ -1,5 +1,5 @@
 // Takes a little studio photo of every object, so menus show the real thing instead of drawn icons.
-import {T} from './art.js?v=20270101150823';
+import {T} from './art.js?v=20270101155112';
 let env,scene,cam;
 export function rig(r){r.toneMapping=T.NoToneMapping;r.outputColorSpace=T.SRGBColorSpace;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
   const s=new T.Scene();s.background=new T.Color('#6d7683');const add=(c,i,p,z)=>{const m=new T.Mesh(new T.SphereGeometry(z,16,12),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i)}));m.position.set(...p);s.add(m)};add('#fff0d0',7,[-6,7,3],2.2);add('#ffd9a0',2.5,[7,2,4],2.5);add('#a9c8e8',1.6,[0,9,-6],4);add('#6b4a30',1,[0,-9,0],6);

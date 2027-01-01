@@ -1,10 +1,10 @@
 // Draws the shop, the street and everyone in it. It only looks at the rules in sim.js, never changes them.
-import {T,Kit,MAT,SWAY,OUT,INK,INKOUT,INKSWAY,ink,U,SM,WOOD,CLOTH,METAL,STONE,ORG,FUR,GLAZE,LEAF,STRIPE,BRICK,shape,hash,shade} from './art.js?v=20270101150823';
-import {GOODMODEL,FIXMODEL,SLOTS,TAGS,cropModel,MOVING,LH} from './models.js?v=20270101150823';
-import {person,animate} from './folk.js?v=20270101150823';
-import * as Z from './sim.js?v=20270101150823';
-import {FIX,GOODS} from './data.js?v=20270101150823';
-import {rig} from './thumbs.js?v=20270101150823';import * as Isle from './island.js?v=20270101150823';
+import {T,Kit,MAT,SWAY,OUT,INK,INKOUT,INKSWAY,ink,U,SM,WOOD,CLOTH,METAL,STONE,ORG,FUR,GLAZE,LEAF,STRIPE,BRICK,shape,hash,shade} from './art.js?v=20270101155112';
+import {GOODMODEL,FIXMODEL,SLOTS,TAGS,cropModel,MOVING,LH} from './models.js?v=20270101155112';
+import {person,animate} from './folk.js?v=20270101155112';
+import * as Z from './sim.js?v=20270101155112';
+import {FIX,GOODS} from './data.js?v=20270101155112';
+import {rig} from './thumbs.js?v=20270101155112';import * as Isle from './island.js?v=20270101155112';
 const H=2.6,N=Z.N,lv=Z.lv,PX=Z.flat,PY=x=>lv(x)*LH;export const cur0=()=>lv(Z.S.x);const fl=f=>FIX[f.type].wall?lv(+f.k.slice(1).split(',')[0]):lv(f.x),seen=f=>{const d=cur0()-fl(f);return d===0||(d===1&&f.type==='stairs')};export let R,scene,cam;let sun,hemi,pts=[],shop,fixG,goodsG,tagG,folkG,rain,snow,dust,shafts,lampGlow,signTex,signC;
 export const view={title:0,yaw:.62,pit:.8,dist:13.5,tx:6.5,tz:7.4,follow:1};
 const mesh=(k,m=MAT,c=1,r=1)=>{const q=new T.Mesh(k instanceof Kit?k.build():k,m);q.castShadow=!!c;q.receiveShadow=!!r;return q};
@@ -132,7 +132,7 @@ const live=new Map();let me,meKey='',ring;export const people=()=>live;
 function folk(t,dt){const S=Z.S,L=Z.L,key=JSON.stringify(S.look);if(key!==meKey){meKey=key;if(me)folkG.remove(me);me=person({...S.look,s:1.05});folkG.add(me);if(!ring){ring=new T.Mesh(new T.RingGeometry(Z.REACH-.05,Z.REACH,72),new T.MeshBasicMaterial({color:'#ffe9a6',transparent:true,opacity:.35,depthWrite:false}));ring.rotation.x=-Math.PI/2;scene.add(ring)}}
   const mv=(m,o,w,extra)=>{if(o.sv){const {a,b,k}=o.sv,q=Math.min(1,Math.max(0,k*1.5-.25));m.position.set(PX(a[0])+(PX(b[0])-PX(a[0]))*k,PY(a[0])+(PY(b[0])-PY(a[0]))*q,a[1]+(b[1]-a[1])*k);m.visible=lv(a[0])===cur0()||lv(b[0])===cur0()}else{m.position.set(PX(o.x),PY(o.x),o.z);m.visible=lv(o.x)===cur0()}let d=o.face-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*11);animate(m,t,w,extra)};
   if(L.cheer>0)L.cheer-=dt;mv(me,{x:S.x,z:S.z,face:L.face,sv:L.sv},L.moving,{cheer:L.cheer>0,busy:!!L.craft&&!L.moving||L.hold>0});ring.visible=!view.title&&!L.sv;ring.position.set(PX(S.x),PY(S.x)+.035,S.z);ring.material.opacity=L.hold>0?.8:L.moving?.42:.2;
-  const seen=new Set();for(const o of L.folk){let m=live.get(o);if(!m){m=person({...o.look,s:o.s,...(o.trader?{hat:'straw'}:{})});m.rotation.y=o.face;live.set(o,m);folkG.add(m);if(o.trader){const k=new Kit();k.box(.34,.36,.2,'#8a5a34',CLOTH,{p:[0,.34,-.3],b:.05});k.cyl(.07,.07,.42,'#a8433a',CLOTH,{p:[0,.57,-.3],r:[0,0,1.57]});const q=new T.Mesh(packG??=k.build(),MAT);q.castShadow=true;m.userData.body.add(q)}}seen.add(o);const n=o.got.length;if(n!==m.userData.n){m.userData.n=n;if(m.userData.it)m.userData.body.remove(m.userData.it);m.userData.it=null;if(n){const q=new T.Mesh(goodGeo(o.got[n-1]),INK);q.position.set(0,.2,.33);q.castShadow=true;m.userData.body.add(q);m.userData.it=q}}// legs follow real movement, so nobody marches on the spot while they wait
+  const seen=new Set();for(const o of L.folk){let m=live.get(o);if(!m){m=person({...o.look,s:o.s,...(o.trader?{hat:'straw'}:{})});m.rotation.y=o.face;live.set(o,m);folkG.add(m);if(o.trader){const k=new Kit();k.box(.34,.36,.2,'#8a5a34',CLOTH,{p:[0,.34,-.3],b:.05});k.cyl(.07,.07,.42,'#a8433a',CLOTH,{p:[0,.57,-.3],r:[0,0,1.57]});const q=new T.Mesh(packG??=k.build(),MAT);q.castShadow=true;m.userData.body.add(q)}}seen.add(o);m.visible=!(o.hid>0);const n=o.got.length;if(n!==m.userData.n){m.userData.n=n;if(m.userData.it)m.userData.body.remove(m.userData.it);m.userData.it=null;if(n){const q=new T.Mesh(goodGeo(o.got[n-1]),INK);q.position.set(0,.2,.33);q.castShadow=true;m.userData.body.add(q);m.userData.it=q}}// legs follow real movement, so nobody marches on the spot while they wait
     const u=m.userData,mvd=u.px===undefined?0:Math.hypot(o.x-u.px,o.z-u.pz)/Math.max(dt,.004);u.px=o.x;u.pz=o.z;u.v=(u.v||0)+(Math.min(mvd,4)-(u.v||0))*Math.min(1,dt*9);u.go=!!o.sv||u.v>(u.go?.35:.7);mv(m,o,u.go,{carry:n>0})}
   for(const [o,m] of live)if(!seen.has(o)){folkG.remove(m);live.delete(o)}
   for(const h of hinges){let near=S.phase==='day'?.35:0;const chk=(x,z)=>{if(Math.hypot(x-h.position.x,z-h.position.z)<1.5)near=1};chk(S.x,S.z);for(const o of L.folk)chk(o.x,o.z);h.userData.a=(h.userData.a||0)+(near-(h.userData.a||0))*Math.min(1,dt*6);h.rotation.y=h.userData.r+h.userData.s*h.userData.a*1.75}}
