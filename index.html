@@ -143,10 +143,16 @@ footer a{color:var(--soft)}
 @font-face{font-family:"Bagel Fat One";src:url(fonts/bagel.woff2) format("woff2");font-display:swap}
 .tt{position:relative;overflow:hidden;min-height:min(47.5vw,640px);display:grid;align-items:center;background:#15506d}
 .tt-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:80% 50%}
-.tt-tx{position:relative;width:min(33%,500px);margin:40px 0 40px max(4vw,16px);color:#fff8e6}
-.tt-tx h2{font:400 clamp(46px,6.4vw,96px)/.92 "Bagel Fat One",'Lilita One',sans-serif;color:#fff3cf;text-shadow:0 .05em 0 #7c3a16,0 .1em .22em rgba(0,0,0,.5);margin:12px 0 18px}
-.tt-tx p{margin:0 0 12px;font-size:18px;color:#fff8e6}.tt-tx p b{color:#ffc94d}
-@media (max-width:900px){.tt{display:block;min-height:0}.tt-bg{position:static;display:block;height:auto;aspect-ratio:1.25;object-position:93% 50%}.tt-tx{width:auto;margin:0;padding:22px 20px 30px}.tt-tx h2{font-size:clamp(38px,12.6vw,104px)}}
+.tt-tx{position:relative;width:min(35%,500px);margin:28px 0 28px max(3vw,16px);color:#fff8e6;display:grid;justify-items:center}
+.tt-tx .tag{justify-self:start;margin:0}
+.tt-tx h2{margin:-14px 0 0;width:100%;line-height:0}.tt-tx h2 img{width:100%;height:auto;filter:drop-shadow(0 10px 14px rgba(0,20,30,.45))}
+.tt-n{width:88%;margin:-6px 0 12px;padding:15px 24px 14px;background:url(img/tt-parch.webp) center/100% 100% no-repeat;color:#43260f;text-align:center;font-weight:800;font-size:19px;line-height:1.3}
+.tt-w{width:100%;border:13px solid transparent;border-image:url(img/tt-wood.webp) 36 fill/13px;padding:7px 9px;box-sizing:border-box;filter:drop-shadow(0 6px 8px rgba(0,20,30,.4))}
+.tt-w p{margin:0;font-size:17px;line-height:1.5;color:#fff1d6}
+.tt-w ul{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.tt-w li{display:grid;grid-template-rows:54px auto;justify-items:center;align-items:end;gap:4px;font-weight:800;font-size:15px;color:#ffd76a}.tt-w li img{max-height:54px;max-width:100%;width:auto;height:auto}
+@media (max-width:900px){.tt{display:block;min-height:0}.tt-bg{position:static;display:block;height:auto;aspect-ratio:1.25;object-position:93% 50%}.tt-tx{width:auto;max-width:520px;margin:0 auto;padding:18px 16px 32px}.tt-tx h2{margin-top:-4px}.tt-n{font-size:clamp(14px,4.3vw,17px);padding:13px 12px 12px}}
+@media (min-width:901px) and (max-width:1250px){.tt-tx{width:38%;margin-left:16px}.tt-w p{font-size:16px;line-height:1.4}.tt-n{font-size:16px;padding:11px 16px 10px}}
 .uw{position:relative;overflow:hidden;min-height:min(47.5vw,640px);display:grid;align-items:center;background:#8cc8f0;cursor:pointer}
 .uw-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:24% 50%}.uw canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .uw-tx{position:relative;justify-self:end;width:min(40%,560px);margin:40px max(3vw,16px) 40px 0;text-align:center}
@@ -308,9 +314,10 @@ footer a{color:var(--soft)}
 
 <section class="tt" id="twenty-towns" aria-label="Twenty Towns">
  <img class="tt-bg" src="img/tt-island.webp?v=1231b" width="1600" height="760" alt="An island of forests, snowy peaks and little blue and red roofed towns, half in summer green and half in autumn gold" loading="lazy">
- <div class="tt-tx"><span class="tag">Early idea</span><h2>Twenty Towns</h2>
-  <p><b>Grow fast. Know when to stop.</b></p>
-  <p>A ten-minute strategy game. Spread your towns across an island before your rival does, then ring the bell once and turn everything you built into gold. We're trying it out now, and it may change a lot.</p></div>
+ <div class="tt-tx"><span class="tag">Early idea</span><h2><img src="img/tt-logo.webp" width="1000" height="511" alt="Twenty Towns" loading="lazy"></h2>
+  <p class="tt-n">Grow fast. Know when to stop.</p>
+  <div class="tt-w"><p>A ten-minute strategy game. Spread your towns across an island before your rival does, then ring the bell once and turn everything you built into gold. We're trying it out now, and it may change a lot.</p>
+   <ul><li><img src="img/tt-harbor.webp" width="183" height="162" alt="" loading="lazy">Build</li><li><img src="img/tt-trade.webp" width="210" height="121" alt="" loading="lazy">Trade</li><li><img src="img/tt-trek.webp" width="210" height="164" alt="" loading="lazy">Explore</li><li><img src="img/tt-raid.webp" width="167" height="182" alt="" loading="lazy">Raid</li></ul></div></div>
 </section>
 
 <section class="band about" id="contact">
