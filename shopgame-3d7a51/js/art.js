@@ -1,6 +1,6 @@
 // The paint box: one shared material whose shader draws wood grain, cloth weave, stone, fur and glaze,
 // so nothing in the game is ever a flat colour. Every object is built from small shaped parts.
-import * as T from '../vendor/three.js?v=20270101155112';
+import * as T from '../vendor/three.js?v=20270101163452';
 export {T};
 export const SM=0,WOOD=1,CLOTH=2,METAL=3,STONE=4,ORG=5,FUR=6,GLAZE=7,LEAF=8,STRIPE=9,BRICK=10;
 export const U={time:{value:0},snow:{value:0},aut:{value:0}};
@@ -56,14 +56,14 @@ export function material(o={}){
 // the old wood browns become painted driftwood, coral and plum
 const HUE={'#8a5a34':'#e59a62','#5d3a22':'#8a4a63','#b98452':'#f6c489','#c9983f':'#ffc23d','#b8653a':'#f0764f','#4a4d52':'#4b4680','#5b3720':'#f5efe4','#5f3a22':'#f5efe4','#54331e':'#e9dfd2','#6b4327':'#ff8f6b','#7a4d2d':'#f7ead6','#9a683d':'#fff6e6','#b4513f':'#ff6f5e','#8b5633':'#3fb5a5','#7d4c2c':'#36a596','#a26a3c':'#ffd79a','#c08852':'#ffe6b8','#a87548':'#f0b878','#a27044':'#5cc0b2','#3e7278':'#3fb5a5','#33383c':'#3f3a70','#33363b':'#3f3a70','#6b3f28':'#7c5aa8','#4a2b1d':'#5a3f86','#7d4c30':'#9a7cc8','#75492a':'#ffb59a','#6d4427':'#ffa88a','#a0693d':'#ff8f6b','#6e3526':'#ff6f5e','#2c666a':'#ff6f5e','#3a7d80':'#ff9180'};
 const hue=c=>HUE[c]||c;
-export const ink=new T.ShaderMaterial({side:T.BackSide,uniforms:{px:{value:1}},vertexShader:`attribute float iw;varying float vF;
+export const ink=new T.ShaderMaterial({side:T.BackSide,uniforms:{px:{value:1},fc:{value:new T.Color()},fn:{value:30},ff:{value:200}},vertexShader:`attribute float iw;varying float vF,vD;
 #include <common>
 void main(){vec4 p=vec4(position,1.);vec3 n=normal;
 #ifdef USE_INSTANCING
 p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
 #endif
 vec4 mv=modelViewMatrix*p;vec3 nn=normalize(mat3(modelViewMatrix)*n);float wob=.8+.45*sin(position.x*9.+position.y*13.+position.z*11.);float f=smoothstep(44.,14.,-mv.z);
-mv.xyz+=nn*iw*wob*(.0135+.0011*-mv.z)*(.25+.75*f);vF=f;gl_Position=projectionMatrix*mv;}`,fragmentShader:'varying float vF;void main(){gl_FragColor=vec4(mix(vec3(.52,.47,.66),vec3(.20,.12,.30),vF),1.);}'});
+mv.xyz+=nn*iw*wob*(.0135+.0011*-mv.z)*(.25+.75*f);vF=f;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,fragmentShader:'varying float vF,vD;uniform vec3 fc;uniform float fn,ff;void main(){gl_FragColor=vec4(mix(mix(vec3(.52,.47,.66),vec3(.20,.12,.30),vF),fc,smoothstep(fn,ff,vD)),1.);}'});
 export const MAT=material(),SWAY=material({defines:{SWAY:1,OUTSIDE:1}}),OUT=material({defines:{OUTSIDE:1}});
 const DEF={0:[.6,0],1:[.72,0],2:[.95,0],3:[.36,.85],4:[.95,0],5:[.5,0],6:[.95,0],7:[.18,0],8:[.8,0],9:[.95,0],10:[.95,0],11:[.95,0],12:[.9,0]};
 const col=new T.Color(),V=new T.Vector3(),N=new T.Vector3(),mx=new T.Matrix4(),nm=new T.Matrix3(),qt=new T.Quaternion(),eu=new T.Euler();
