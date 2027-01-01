@@ -1,5 +1,5 @@
 // The rules of the game. No drawing here, so a computer player can test it at high speed.
-import {GOODS,FIX,WALLS,FLOORS,MODES,PAYMENTS,EVERY,payment,LEVELS,APPEAL,SEASONS,SDAYS,SEASONAL,EVENTS,STAFF,SHOPS,NAMES,GOALS,CATS,RIVALS,rivalTake,ONLY,FOLK,HEARTS,EGGS,XWALLS,XHATS,NEWCOMERS} from './data.js?v=20270101163452';
+import {GOODS,FIX,WALLS,FLOORS,MODES,PAYMENTS,EVERY,payment,LEVELS,APPEAL,SEASONS,SDAYS,SEASONAL,EVENTS,STAFF,SHOPS,NAMES,GOALS,CATS,RIVALS,rivalTake,ONLY,FOLK,HEARTS,EGGS,XWALLS,XHATS,NEWCOMERS} from './data.js?v=20270101172635';
 let R=Math.random;export const setRandom=f=>R=f;const pick=a=>a[Math.floor(R()*a.length)],U=(a,b)=>a+R()*(b-a);
 export const listeners=[];let quiet=0;const LOUD=['money','level','goal','goals','heart','egg'];const emit=(t,d={})=>{if(quiet){if(t==='sold')t='money';else if(!LOUD.includes(t))return}for(const f of listeners)f(t,d)};
 export let S=null,L=null,V=null,home=null;export const N=12,REACH=2.3;export const DIR=[[0,1],[1,0],[0,-1],[-1,0]];
