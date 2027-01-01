@@ -1,8 +1,8 @@
 // The waterfront: curvy white-trimmed gables, the floating bridge, the fruit boats and the bench by the water.
-import {T,Kit,INK,INKOUT,SM,WOOD,CLOTH,METAL,STONE,ORG,GLAZE,LEAF,shape,hash,shade} from './art.js?v=20270101144602';
-import {GOODMODEL,FIXMODEL} from './models.js?v=20270101144602';
-import {person,animate} from './folk.js?v=20270101144602';
-import * as Z from './sim.js?v=20270101144602';
+import {T,Kit,INK,INKOUT,SM,WOOD,CLOTH,METAL,STONE,ORG,GLAZE,LEAF,shape,hash,shade} from './art.js?v=20270101145835';
+import {GOODMODEL,FIXMODEL} from './models.js?v=20270101145835';
+import {person,animate} from './folk.js?v=20270101145835';
+import * as Z from './sim.js?v=20270101145835';
 const FURRY=6,K=()=>new Kit(),N=Z.N,WT='#fff8ec';
 /* ---------- island goods ---------- */
 const citrus=(k,x,y,z,r,c,leaf)=>{k.sph(r,r*.94,r,c,ORG,{p:[x,y,z]});k.cyl(r*.12,r*.16,r*.16,'#6f8a3a',LEAF,{p:[x,y+r*.95,z],n:6});if(leaf)k.sph(r*.55,r*.08,r*.24,'#4fa85a',LEAF,{p:[x+r*.45,y+r*1.05,z],r:[0,.5,.25]})};
@@ -57,5 +57,6 @@ export function tick(t,scene,title,up,late){if(!g){g=new T.Group();scene.add(g);
  const two=title||pair(late)||W0.show;I.two.forEach((p,i)=>{p.visible=two;if(!two)return;animate(p,t,0);p.userData.feet.forEach((f,j)=>{f.position.z=.16;f.position.y=-.04+Math.sin(t*1.7+j*1.5+i)*.02;f.rotation.x=-.5});p.userData.head.rotation.y=(i?-1:1)*(.25+.3*Math.max(0,Math.sin(t*.35)));p.userData.head.rotation.z=(i?1:-1)*.06});
  I.h.forEach((m,i)=>{const f=(t*.22+i/3)%1;m.visible=two;m.position.set(3.97+Math.sin(t*1.3+i*2)*.1,1.5+f*1.1,N+4.2);m.rotation.y=Math.sin(t+i)*.5;m.scale.setScalar(.9*Math.sin(Math.min(1,f*1.02)*3.1416)+.001)})}
 // Kiffy and Dibbs take the bench every third evening, and on New Year's Eve
-export const pair=late=>!Z.V&&late&&(Z.S.day%3===0||Z.nye());
+// never while they're out shopping: nobody can be in two places at once
+export const pair=late=>!Z.V&&late&&!Z.L.folk.some(c=>c.maker)&&(Z.S.day%3===0||Z.nye());
 export const clear=(x,z)=>x>Z.BX-3.4&&x<Z.BX+13||x>-5.5&&x<5;

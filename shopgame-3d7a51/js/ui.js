@@ -1,6 +1,6 @@
 // Menus, cards and speech bubbles.
-import * as Z from './sim.js?v=20270101144602';import * as W from './world.js?v=20270101144602';import {GOODS,FIX,CATS,WALLS,FLOORS,MODES,PAYMENTS,LEVELS,APPEAL,SEASONS,SDAYS,EVENTS,GOALS,ONLY,FOLK,HEARTS,EGGS,RIVALS,XWALLS} from './data.js?v=20270101144602';
-import {on as soundOn} from './sound.js?v=20270101144602';import {musicName} from './music.js?v=20270101144602';
+import * as Z from './sim.js?v=20270101145835';import * as W from './world.js?v=20270101145835';import {GOODS,FIX,CATS,WALLS,FLOORS,MODES,PAYMENTS,LEVELS,APPEAL,SEASONS,SDAYS,EVENTS,GOALS,ONLY,FOLK,HEARTS,EGGS,RIVALS,XWALLS} from './data.js?v=20270101145835';
+import {on as soundOn} from './sound.js?v=20270101145835';import {musicName} from './music.js?v=20270101145835';
 const $=q=>document.querySelector(q);export const pic={};const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const im=(k,a='')=>`<img src="${pic[k]||''}" alt="${a}">`,co='<i class="coin"></i>';const s=(n,w)=>n+' '+w+(n===1?'':'s');
 const svg=(b,v=24)=>`<svg viewBox="0 0 ${v} ${v}" aria-hidden="true">${b}</svg>`;

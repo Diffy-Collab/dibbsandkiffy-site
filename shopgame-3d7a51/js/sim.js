@@ -1,5 +1,5 @@
 // The rules of the game. No drawing here, so a computer player can test it at high speed.
-import {GOODS,FIX,WALLS,FLOORS,MODES,PAYMENTS,EVERY,payment,LEVELS,APPEAL,SEASONS,SDAYS,SEASONAL,EVENTS,NAMES,GOALS,CATS,RIVALS,rivalTake,ONLY,FOLK,HEARTS,EGGS,XWALLS,XHATS,NEWCOMERS} from './data.js?v=20270101144602';
+import {GOODS,FIX,WALLS,FLOORS,MODES,PAYMENTS,EVERY,payment,LEVELS,APPEAL,SEASONS,SDAYS,SEASONAL,EVENTS,NAMES,GOALS,CATS,RIVALS,rivalTake,ONLY,FOLK,HEARTS,EGGS,XWALLS,XHATS,NEWCOMERS} from './data.js?v=20270101145835';
 let R=Math.random;export const setRandom=f=>R=f;const pick=a=>a[Math.floor(R()*a.length)],U=(a,b)=>a+R()*(b-a);
 export const listeners=[];const emit=(t,d={})=>{for(const f of listeners)f(t,d)};
 export let S=null,L=null,V=null,home=null;export const N=12,REACH=2.3;export const DIR=[[0,1],[1,0],[0,-1],[-1,0]];
@@ -227,7 +227,7 @@ export const hearts=w=>{const p=S.regs?.[w]?.p||0;let h=0;while(h<5&&p>=HEARTS[h
 function love(w,n){const r=S.regs[w]??={p:0},a=hearts(w);r.p+=n;const b=hearts(w);if(b>a)emit('heart',{who:w,h:b})}
 const folkCut=g=>{let m=1;for(const k in FOLK)if(FOLK[k].disc?.[g]&&hearts(k)>=3)m*=FOLK[k].disc[g];return m};
 export const fcost=t=>Math.round(FIX[t].cost*(hearts('marrow')>=3?.8:1));
-function special(c){const mk=L.folk.some(f=>f.maker);if(!mk&&(R()<.004||(S.name.toLowerCase()==='diffy'&&!L.mk))){L.mk=1;const o={...base(),wants:wantList(),maker:1,name:'Dibbs',look:{sp:'penguin',coat:'#e07b2a',hat:'cap'},s:1.06};Object.assign(c,{maker:1,name:'Kiffy',look:{sp:'penguin',coat:'#5f9a4a',hat:'bonnet'},s:1.02,wants:[pick(shownGoods())||c.wants[0]]});o.x=c.x;o.z=c.z+.5;o.wants=[pick(shownGoods())||o.wants[0]];L.folk.push(o);L.log.visit++;return}
+function special(c){const mk=L.folk.some(f=>f.maker);if(!mk&&!S.demo&&(R()<.004||(S.name.toLowerCase()==='diffy'&&!L.mk))){L.mk=1;const o={...base(),wants:wantList(),maker:1,name:'Dibbs',look:{sp:'penguin',coat:'#e07b2a',hat:'cap'},s:1.06};Object.assign(c,{maker:1,name:'Kiffy',look:{sp:'penguin',coat:'#5f9a4a',hat:'bonnet'},s:1.02,wants:[pick(shownGoods())||c.wants[0]]});o.x=c.x;o.z=c.z+.5;o.wants=[pick(shownGoods())||o.wants[0]];L.folk.push(o);L.log.visit++;return}
   if(R()<.32){const l=Object.keys(FOLK).filter((k,i)=>i<2+S.lvl&&!L.folk.some(f=>f.reg===k)&&!(L.regs||[]).includes(k));if(l.length){const k=pick(l),F=FOLK[k];(L.regs??=[]).push(k);Object.assign(c,{reg:k,name:F.n,look:{sp:F.sp,coat:F.coat,hat:F.hat},s:1});const g=F.likes.filter(open);if(g.length&&R()<.75)c.wants=[pick(g),...c.wants.slice(0,2)].filter((g,i,a)=>a.indexOf(g)===i)}}}
 const shownGoods=()=>S.fix.flatMap(f=>(f.slots||[]).filter(q=>q.it.length).map(q=>q.g));
 /* ---------- things only one shop sells ---------- */
