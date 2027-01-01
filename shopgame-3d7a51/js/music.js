@@ -1,5 +1,5 @@
 // The soundtrack. Two players take turns, so one song can fade out while the next fades in. Each song picks up where it left off.
-import * as Z from './sim.js?v=20270101175826';import {wx} from './world.js?v=20270101175826';
+import * as Z from './sim.js?v=20270101180731';import {wx} from './world.js?v=20270101180731';
 const KEY='tuppenny_music_v1',LV=[0,.28,.6],NAME=['off','soft','full'];let lvl=2;try{const s=localStorage.getItem(KEY);if(s!=null&&LV[+s]!=null)lvl=+s}catch(e){}
 export const musicName=()=>NAME[lvl];export function cycle(){lvl=(lvl+2)%3;try{localStorage.setItem(KEY,lvl)}catch(e){}if(master)master.gain.value=LV[lvl];if(!lvl)P.forEach(p=>p.a.pause());else if(cur)cur.a.play().catch(()=>{})}
 let c,master,P=[],cur=null,at=-1e9,clock=0,once=null,fail=0;const pos={};
