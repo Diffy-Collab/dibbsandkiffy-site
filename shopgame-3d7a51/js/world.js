@@ -1,10 +1,10 @@
 // Draws the shop, the street and everyone in it. It only looks at the rules in sim.js, never changes them.
-import {T,Kit,MAT,SWAY,OUT,INK,INKOUT,INKSWAY,ink,U,SM,WOOD,CLOTH,METAL,STONE,ORG,FUR,GLAZE,LEAF,STRIPE,BRICK,shape,hash,shade} from './art.js?v=20270101145835';
-import {GOODMODEL,FIXMODEL,SLOTS,TAGS,cropModel,MOVING,LH} from './models.js?v=20270101145835';
-import {person,animate} from './folk.js?v=20270101145835';
-import * as Z from './sim.js?v=20270101145835';
-import {FIX,GOODS} from './data.js?v=20270101145835';
-import {rig} from './thumbs.js?v=20270101145835';import * as Isle from './island.js?v=20270101145835';
+import {T,Kit,MAT,SWAY,OUT,INK,INKOUT,INKSWAY,ink,U,SM,WOOD,CLOTH,METAL,STONE,ORG,FUR,GLAZE,LEAF,STRIPE,BRICK,shape,hash,shade} from './art.js?v=20270101150823';
+import {GOODMODEL,FIXMODEL,SLOTS,TAGS,cropModel,MOVING,LH} from './models.js?v=20270101150823';
+import {person,animate} from './folk.js?v=20270101150823';
+import * as Z from './sim.js?v=20270101150823';
+import {FIX,GOODS} from './data.js?v=20270101150823';
+import {rig} from './thumbs.js?v=20270101150823';import * as Isle from './island.js?v=20270101150823';
 const H=2.6,N=Z.N,lv=Z.lv,PX=Z.flat,PY=x=>lv(x)*LH;export const cur0=()=>lv(Z.S.x);const fl=f=>FIX[f.type].wall?lv(+f.k.slice(1).split(',')[0]):lv(f.x),seen=f=>{const d=cur0()-fl(f);return d===0||(d===1&&f.type==='stairs')};export let R,scene,cam;let sun,hemi,pts=[],shop,fixG,goodsG,tagG,folkG,rain,snow,dust,shafts,lampGlow,signTex,signC;
 export const view={title:0,yaw:.62,pit:.8,dist:13.5,tx:6.5,tz:7.4,follow:1};
 const mesh=(k,m=MAT,c=1,r=1)=>{const q=new T.Mesh(k instanceof Kit?k.build():k,m);q.castShadow=!!c;q.receiveShadow=!!r;return q};
