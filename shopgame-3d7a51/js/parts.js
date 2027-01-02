@@ -1,5 +1,5 @@
 // Menu furniture: wood boards, awnings, shelves and signs, made from the same models and paint as the town.
-import {T,Kit,INK,WOOD,CLOTH,METAL,SM,GLAZE,shape,hash,shade} from './art.js?v=20270102114025';import {flat} from './thumbs.js?v=20270102114025';
+import {T,Kit,INK,WOOD,CLOTH,METAL,SM,GLAZE,shape,hash,shade} from './art.js?v=20270102120151';import {flat} from './thumbs.js?v=20270102120151';
 const M=k=>new T.Mesh(k.build(),INK),nail=(k,x,y)=>k.sph(.035,.035,.03,'#ffc23d',METAL,{p:[x,y,.14]});
 export function parts(R,set){R.setPixelRatio(1);R.setSize(1024,768,false);
   {const k=new Kit();for(let i=0;i<8;i++)k.box(4,.47,.1,shade('#2f9a93',.86+.22*hash(i*3)),WOOD,{p:[0,-1.68+i*.48,0],b:.03});for(const s of [-1,1]){k.box(.3,4.1,.2,'#ffcf8c',WOOD,{p:[s*1.86,0,.04],b:.06});k.box(4.05,.3,.22,'#ffd79a',WOOD,{p:[0,s*1.86,.05],b:.06});for(const q of [-1,1])nail(k,s*1.86,q*1.86)}set('board',flat(R,M(k),4.12,4.12,512,512))}
