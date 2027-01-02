@@ -1,10 +1,10 @@
 // Draws the shop, the street and everyone in it. It only looks at the rules in sim.js, never changes them.
-import {T,Kit,MAT,SWAY,OUT,INK,INKOUT,INKSWAY,ink,U,SM,WOOD,CLOTH,METAL,STONE,ORG,FUR,GLAZE,LEAF,STRIPE,BRICK,shape,hash,shade} from './art.js?v=20270102104215';
-import {EGGMODEL,WORKMODEL} from './more.js?v=20270102104215';import {person as figure} from './folk.js?v=20270102104215';import {GOODMODEL,FIXMODEL,SLOTS,TAGS,cropModel,MOVING,LH} from './models.js?v=20270102104215';
-import {person,animate,TOOLS} from './folk.js?v=20270102104215';
-import * as Z from './sim.js?v=20270102104215';
-import {FIX,GOODS} from './data.js?v=20270102104215';
-import {rig} from './thumbs.js?v=20270102104215';import * as Isle from './island.js?v=20270102104215';export const PAIR=Isle.PAIR,CTOP=.96,workGeo=n=>WORKMODEL[n]().build();
+import {T,Kit,MAT,SWAY,OUT,INK,INKOUT,INKSWAY,ink,U,SM,WOOD,CLOTH,METAL,STONE,ORG,FUR,GLAZE,LEAF,STRIPE,BRICK,shape,hash,shade} from './art.js?v=20270102112258';
+import {EGGMODEL,WORKMODEL} from './more.js?v=20270102112258';import {person as figure} from './folk.js?v=20270102112258';import {GOODMODEL,FIXMODEL,SLOTS,TAGS,cropModel,MOVING,LH} from './models.js?v=20270102112258';
+import {person,animate,TOOLS} from './folk.js?v=20270102112258';
+import * as Z from './sim.js?v=20270102112258';
+import {FIX,GOODS} from './data.js?v=20270102112258';
+import {rig} from './thumbs.js?v=20270102112258';import * as Isle from './island.js?v=20270102112258';export const PAIR=Isle.PAIR,CTOP=.96,workGeo=n=>WORKMODEL[n]().build();
 const H=2.6,N=Z.N,lv=Z.lv,PX=Z.flat,PY=x=>lv(x)*LH;export const cur0=()=>lv(Z.S.x);const fl=f=>FIX[f.type].wall?lv(+f.k.slice(1).split(',')[0]):lv(f.x),seen=f=>{const d=cur0()-fl(f);return d===0||(d===1&&f.type==='stairs')};export let R,scene,cam;let sun,hemi,pts=[],shop,fixG,goodsG,tagG,folkG,rain,snow,dust,shafts,lampGlow,signTex,signC;
 export const view={title:0,yaw:.62,pit:.8,dist:13.5,tx:6.5,tz:7.4,follow:1};
 const mesh=(k,m=MAT,c=1,r=1)=>{const q=new T.Mesh(k instanceof Kit?k.build():k,m);q.castShadow=!!c;q.receiveShadow=!!r;return q};
@@ -215,6 +215,9 @@ export function showGhost(f,bad){if(ghost){scene.remove(ghost)}ghost=null;if(!f)
 export function gridOn(v){if(!v){if(grid)grid.visible=false;return}const W=Z.NX,D=N;if(grid&&grid.userData.k!==W+','+D){scene.remove(grid);grid=null}if(!grid){const p=[];for(let i=0;i<=W;i++)p.push(i,.03,0,i,.03,D);for(let i=0;i<=D;i++)p.push(0,.03,i,W,.03,i);grid=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(p,3)),new T.LineBasicMaterial({color:'#fff6da',transparent:true,opacity:.5}));grid.userData.k=W+','+D;scene.add(grid)}grid.position.y=cur0()*LH;grid.visible=true}
 function ghostTick(t){ghost.userData.m.position.y=ghost.userData.y+.06+Math.sin(t*4)*.025}
 export function select(f){if(sel){scene.remove(sel);sel=null}if(!f||FIX[f.type].wall)return;const [w,d]=Z.dims(f);const s=new T.Shape();const a=w/2+.06,b=d/2+.06;s.moveTo(-a,-b);s.lineTo(a,-b);s.lineTo(a,b);s.lineTo(-a,b);const h=new T.Path();h.moveTo(-a+.06,-b+.06);h.lineTo(a-.06,-b+.06);h.lineTo(a-.06,b-.06);h.lineTo(-a+.06,b-.06);s.holes.push(h);sel=new T.Mesh(new T.ShapeGeometry(s),new T.MeshBasicMaterial({color:'#ffd467',transparent:true,depthWrite:false}));sel.rotation.x=-Math.PI/2;sel.position.set(PX(f.x)+w/2,PY(f.x)+.05,f.z+d/2);scene.add(sel)}
+// while removing tiles, every tile that can go is marked, so there's no guessing
+let cutG=null;export function showCuts(on){if(cutG){scene.remove(cutG);cutG=null}if(!on)return;cutG=new T.Group();const u=cur0()*Z.UP;for(let z=0;z<N;z++)for(let q=0;q<Z.NX;q++){const x=q+u;if(!Z.inside(x,z))continue;const p=Z.cutPlan(x,z);if(p.e)continue;const m=new T.Mesh(cutGeo,p.solid.length?cutAsk:cutYes);m.rotation.x=-Math.PI/2;m.position.set(PX(x)+.5,PY(x)+.055,z+.5);cutG.add(m)}scene.add(cutG)}
+const cutGeo=new T.PlaneGeometry(.86,.86),cm=(c,o)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false}),cutYes=cm('#ff6a5a',.42),cutAsk=cm('#ffc23d',.5);
 let mark;export function hover(o,bad){if(mark)scene.remove(mark);mark=null;if(!o)return;const m=bad?noM:okM;if(o.k){const e=o;mark=new T.Mesh(new T.BoxGeometry(1,e.tall?H:.5,.3),m);if(e.o==='h')mark.position.set(PX(e.x)+.5,e.tall?H/2:.25,e.z);else{mark.position.set(PX(e.x),e.tall?H/2:.25,e.z+.5);mark.rotation.y=Math.PI/2}}else{mark=new T.Mesh(new T.PlaneGeometry(.94,.94),m);mark.rotation.x=-Math.PI/2;mark.position.set(PX(o.x)+.5,.06,o.z+.5)}mark.position.y+=PY(o.x);scene.add(mark)}
 export function quality(f){R.setPixelRatio(Math.max(.75,R.getPixelRatio()*f))}
 
