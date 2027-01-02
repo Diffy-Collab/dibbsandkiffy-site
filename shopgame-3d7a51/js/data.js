@@ -20,6 +20,9 @@ export const GOODS=Object.fromEntries([
  // island goods. boat: only the fruit boats sell them
  G('orange','Bitter oranges','food',1,5,9,7,{boat:1,use:'Three make a jar of marmalade at the stove.'}),G('mango','Mangoes','food',1,9,15,7,{boat:1}),G('coconut','Coconuts','food',1,12,20,6,{boat:1}),
  G('peel','Bitter orange peel','res',1,7,12,5,{boat:1,use:'Two go into blue cordial at the alchemy table.'}),
+ G('globe','Globes','home',31,300,470,5),G('spyglass','Spyglasses','tool',33,345,545,5,{at:'forge',make:{iron:3,leather:1,lantern:1},time:14}),G('wedding','Wedding cakes','food',36,390,620,5,{at:'stove',make:{honeycake:2,eggs:3,flour:2},time:15}),
+ G('violin','Violins','home',41,620,960,4),G('gown','Ball gowns','cloth',43,690,1080,4,{at:'loom',make:{linen:4,cloak:1,wool:2},time:16}),G('starlight','Bottled starlight','elix',46,760,1200,4,{at:'still',make:{potion:1,lantern:1,honey:2},time:16}),
+ G('bluebird','Clockwork birds','tool',51,1150,1760,4,{at:'forge',make:{musicbox:1,iron:4,coal:2},time:18}),G('tiara','Pearl tiaras','cloth',53,1300,2000,4),G('moonwine','Moon cordial','elix',56,1450,2250,4,{at:'still',make:{cordial:2,starlight:1},time:18}),
  G('marmalade','Orange marmalade','food',6,20,33,8,{at:'stove',make:{orange:3},time:6}),G('cordial','Blue orange cordial','elix',9,30,51,6,{at:'still',make:{peel:2,pot:1},time:8}),
 ]);
 // buying finished goods in costs more than making them, so a workshop earns its keep
@@ -33,6 +36,10 @@ export const FIX=Object.fromEntries([
  F('pallet','Storage pallet','store',1,20,1,1,{hold:15}),F('stairs','Stairs up','store',6,300,1,2,{stairs:1,appeal:6}),F('chest','Storage chest','store',5,75,1,1,{hold:35,appeal:2}),
  F('planter','Planter','craft',2,30,1,1,{garden:1,appeal:2}),
  F('forge','Forge','craft',5,150,2,1,{station:1,appeal:10}),F('stove','Stove','craft',5,150,2,1,{station:1,appeal:10}),F('loom','Tailor\'s desk','craft',5,150,2,1,{station:1,appeal:10}),F('still','Alchemy table','craft',5,150,1,1,{station:1,appeal:10}),
+ F('cabinet','Pearl cabinet','sell',32,2600,2,1,{slots:3,cap:7,appeal:70}),F('island','Marble island','sell',42,18000,2,2,{slots:4,cap:9,sides:1,appeal:130}),F('roundabout','Turning display','sell',52,70000,2,2,{slots:5,cap:12,sides:1,appeal:230}),
+ F('rack','Storage rack','store',31,900,2,1,{hold:110,appeal:4}),F('cellar','Cellar hatch','store',41,7000,2,1,{hold:260,appeal:6}),F('lift','Goods lift','store',51,30000,1,1,{hold:600,appeal:20}),
+ F('trough','Kitchen garden','craft',34,1400,2,1,{garden:2,appeal:12}),F('glasshouse','Glasshouse','craft',44,14000,2,2,{garden:5,appeal:60}),F('orchard','Walled orchard','craft',54,60000,2,2,{garden:10,appeal:140}),
+ F('candelabra','Candelabra','decor',33,2200,1,1,{appeal:135}),F('harp','Golden harp','decor',37,3900,1,1,{appeal:175}),F('swan','Marble swan','decor',43,16000,1,1,{appeal:250}),F('orrery','Brass planets','decor',47,28000,2,2,{appeal:360}),F('shellseat','Shell throne','decor',53,70000,1,1,{appeal:430}),F('tideclock','Tide clock','decor',57,120000,2,1,{appeal:620}),
  F('fern','Potted fern','decor',1,12,1,1,{appeal:5}),F('rug','Woven rug','decor',2,30,2,2,{flat:1,appeal:10}),F('flowers','Flower barrel','decor',3,40,1,1,{appeal:13}),
  F('painting','Painting','decor',3,35,1,1,{wall:1,appeal:11}),F('wreath','Berry wreath','decor',4,45,1,1,{wall:1,appeal:13}),F('lamp','Standing lamp','decor',5,70,1,1,{appeal:18}),
  F('bunting','Bunting','decor',6,65,1,1,{wall:1,appeal:16}),F('sconce','Wall lantern','decor',7,90,1,1,{wall:1,appeal:20}),F('chair','Reading chair','decor',8,130,1,1,{appeal:27}),
@@ -44,15 +51,16 @@ for(const [k,v] of [
  F('boat','Rowing-boat shelf','find',1,240,2,1,{from:0,slots:3,cap:4,appeal:24}),F('spud','The Great Potato','find',1,320,2,2,{from:1,appeal:40}),F('candletree','Candle tree','find',1,380,1,1,{from:2,appeal:38}),
  F('teapot','Teapot fountain','find',1,560,2,2,{from:3,appeal:62}),F('butler','Tin butler','find',1,520,1,1,{from:4,appeal:52}),F('appletree','Indoor apple tree','find',1,640,2,2,{from:5,appeal:70}),
  F('gnome','Grumpy gnome','find',1,260,1,1,{from:7,appeal:30}),F('tank','Grand aquarium','find',1,1400,2,1,{from:8,appeal:120}),F('parrot','Rude parrot','find',1,780,1,1,{from:9,appeal:75}),
- F('train','Tabletop railway','find',1,1600,2,2,{from:11,appeal:130}),F('horse','Carousel horse','find',1,1900,2,1,{from:13,appeal:150}),F('piano','Harbor piano','find',1,2600,2,2,{from:13,appeal:190,rank:9}),F('goose','The golden goose','find',1,6000,1,1,{from:14,appeal:320,rank:4})])FIX[k]={...v,sides:1};
+ F('train','Tabletop railway','find',1,1600,2,2,{from:11,appeal:130}),F('horse','Carousel horse','find',1,1900,2,1,{from:13,appeal:150,std:4}),F('piano','Harbor piano','find',1,2600,2,2,{from:13,appeal:190,rank:9,std:5}),F('goose','The golden goose','find',1,6000,1,1,{from:14,appeal:320,rank:4,std:6})])FIX[k]={...v,sides:1};
 export const XWALLS={tartan:{n:'Tartan paper',from:6,cost:450},stars:{n:'Night-sky paper',from:12,cost:1200}};
-export const XHATS={captain:{n:'Captain\'s hat',from:0,cost:150},flower:{n:'Flower crown',from:5,cost:220},wizard:{n:'Star hat',from:12,cost:600},crown:{n:'Harbor crown',from:14,cost:3000,rank:6}};
-export const WALLS=[{id:'plaster',n:'Lime plaster',cost:0,lvl:1},{id:'sage',n:'Sage paint',cost:180,lvl:4},{id:'rose',n:'Rose paint',cost:600,lvl:8},{id:'stripe',n:'Striped paper',cost:1500,lvl:12},{id:'brick',n:'Old brick',cost:3500,lvl:17},{id:'blue',n:'Delft blue',cost:7000,lvl:22}];
-export const FLOORS=[{id:'plank',n:'Pine boards',cost:1,lvl:1},{id:'flag',n:'Flagstones',cost:2,lvl:3},{id:'check',n:'Checker tiles',cost:4,lvl:7},{id:'walnut',n:'Dark walnut',cost:5,lvl:10},{id:'patch',n:'Patchwork floor',cost:3,lvl:1,from:10,buy:500},{id:'starry',n:'Star floor',cost:4,lvl:1,from:12,buy:900}];
-export const MODES={relaxed:{n:'Relaxed',debt:0,cost:1,day:150,say:'No debt, so you can\'t lose.'},easy:{n:'Easy',debt:.7,cost:.95,day:150,say:'Small payments, longer days.'},normal:{n:'Normal',debt:1,cost:1,day:130,say:'The proper way to begin.'},hard:{n:'Hard',debt:1.4,cost:1.05,day:120,say:'Bigger payments, thinner profits.'},veryhard:{n:'Very hard',debt:1.9,cost:1.1,day:110,say:'For seasoned shopkeepers.'},creative:{n:'Creative',debt:0,cost:1,day:150,free:1,say:'Everything is free. Build away.'}};
-export const PAYMENTS=20,EVERY=5;export const payment=i=>Math.round(70*Math.pow(1.21,i)/5)*5;
-export const LEVELS=[0,0];for(let l=2;l<=30;l++)LEVELS[l]=LEVELS[l-1]+Math.round(28*Math.pow(l-1,1.62));
-export const APPEAL=[0];for(let l=1;l<=30;l++)APPEAL[l]=APPEAL[l-1]+Math.round(9+l*4.2);
+export const XHATS={captain:{n:'Captain\'s hat',from:0,cost:150},flower:{n:'Flower crown',from:5,cost:220},wizard:{n:'Star hat',from:12,cost:600,std:4},crown:{n:'Harbor crown',from:14,cost:3000,rank:6,std:5},pearl:{n:'Pearl coronet',from:14,cost:60000,rank:3,std:6}};
+export const WALLS=[{id:'plaster',n:'Lime plaster',cost:0,lvl:1},{id:'sage',n:'Sage paint',cost:180,lvl:4},{id:'rose',n:'Rose paint',cost:600,lvl:8},{id:'stripe',n:'Striped paper',cost:1500,lvl:12},{id:'brick',n:'Old brick',cost:3500,lvl:17},{id:'blue',n:'Delft blue',cost:7000,lvl:22},{id:'damask',n:'Plum damask',cost:24000,lvl:31},{id:'shell',n:'Shell pink panels',cost:110000,lvl:41},{id:'gold',n:'Gilded paper',cost:400000,lvl:51}];
+export const FLOORS=[{id:'plank',n:'Pine boards',cost:1,lvl:1},{id:'flag',n:'Flagstones',cost:2,lvl:3},{id:'check',n:'Checker tiles',cost:4,lvl:7},{id:'walnut',n:'Dark walnut',cost:5,lvl:10},{id:'patch',n:'Patchwork floor',cost:3,lvl:1,from:10,buy:500},{id:'starry',n:'Star floor',cost:4,lvl:1,from:12,buy:900},{id:'mosaic',n:'Harbor mosaic',cost:40,lvl:32},{id:'marble',n:'White marble',cost:90,lvl:42},{id:'pearl',n:'Mother of pearl',cost:200,lvl:52}];
+export const MODES={relaxed:{n:'Relaxed',debt:0,cost:1,day:150,say:'No rent to pay.'},easy:{n:'Easy',debt:.7,cost:.95,day:150,say:'Low rent, longer days.'},normal:{n:'Normal',debt:1,cost:1,day:130,say:'The proper way to begin.'},hard:{n:'Hard',debt:1.4,cost:1.05,day:120,say:'High rent, thinner profits.'},veryhard:{n:'Very hard',debt:1.9,cost:1.1,day:110,say:'For seasoned shopkeepers.'},creative:{n:'Creative',debt:0,cost:1,day:150,free:1,say:'Everything is free. Build away.'}};
+// Rent is due at the end of every month. A month is five days, so there are twelve in a year, and the shop is yours after two years
+export const PAYMENTS=24,EVERY=5,TWO=120;export const payment=i=>i>=PAYMENTS?0:60+20*i+2.5*i*i;export const SHARE=i=>.06+.007*i;
+export const LEVELS=[0,0];for(let l=2;l<=61;l++)LEVELS[l]=LEVELS[l-1]+Math.round(28*Math.pow(l-1,1.62)*(1+Math.max(0,l-6)*.11));
+export const APPEAL=[0];for(let l=1;l<=46;l++)APPEAL[l]=APPEAL[l-1]+Math.round(9+l*4.2);
 export const SEASONS=['Spring','Summer','Autumn','Winter'],SDAYS=15;
 // price swings: cat or good -> multiplier on what people pay
 export const SEASONAL=[{veg:.85,tool:1.15,rope:1.2,herbs:1.25},{food:1.1,shirt:1.2,cloth:.85,honey:1.2},{veg:1.2,apple:.8,pie:1.25,home:1.1},{cloth:1.25,wood:1.35,coal:1.35,veg:1.35,elix:1.2,candle:1.2}];
@@ -63,10 +71,10 @@ export const GOALS=[['Order 6 goods at the counter','order',6,10],['Put goods on
 
 // The other shops on the street. cat: what they mostly sell. pol: how dear they are. lvl: how far along they start.
 export const RIVALS=[['Cheap as Chaff','res',.9,1,'mouse','#a37a35','cap'],['The Second Potato','veg',.92,2,'rabbit','#5f9a4a','straw'],['Wick & Wax','home',1,2,'goose','#b06a7c','bonnet'],['The Leaky Ladle','food',.94,3,'badger','#a8433a','none'],['Clank & Daughter','tool',1.04,4,'bear','#4d5b8c','none'],['Root Cellar','veg',1.02,5,'hedgehog','#40706b','cap'],['Bolt & Button','cloth',.98,6,'fox','#76577f','scarf'],['Grumble\'s Goods','home',1.1,7,'frog','#7c7468','top'],['Moss & Mortar','elix',1.05,8,'mouse','#40706b','glasses'],['The Proud Pigeon','food',1.08,9,'goose','#3f6f86','top'],['Thrice Stitched','cloth',.95,11,'mouse','#a8433a','bonnet'],['Soot & Sons','tool',.97,13,'badger','#7c7468','cap'],['Madam Fizz','elix',1.12,15,'fox','#b06a7c','top'],['Odds & Evens','home',1.03,18,'penguin','#e07b2a','glasses'],['The Gilded Goose','cloth',1.18,22,'goose','#a37a35','top']].map(([n,cat,pol,lvl,sp,coat,hat],i)=>({id:i,n,cat,pol,lvl,look:{sp,coat,hat}}));
-export const rivalTake=l=>54*Math.pow(l,1.25);
+export const rivalTake=l=>54*Math.pow(l,1.25)*(1+(l/40)**2);
 GOALS.splice(6,0,['Visit another shop on the street','visited',1,15]);GOALS.splice(16,0,['Climb to 12th on the street','rank12',1,80]);GOALS.splice(26,0,['Climb to 6th on the street','rank6',1,300]);GOALS.push(['Become the best shop on the street','rank1',1,3000]);
 
-export const ONLY=[...Object.values(FIX).filter(f=>f.from!=null).map(f=>({k:'fix',id:f.id,n:f.n,from:f.from,cost:f.cost,rank:f.rank,appeal:f.appeal})),...Object.entries(XWALLS).map(([id,w])=>({k:'wall',id,...w})),...FLOORS.filter(f=>f.from!=null).map(f=>({k:'floor',id:f.id,n:f.n,from:f.from,cost:f.buy})),...Object.entries(XHATS).map(([id,h])=>({k:'hat',id,...h}))];
+export const ONLY=[...Object.values(FIX).filter(f=>f.from!=null).map(f=>({k:'fix',id:f.id,n:f.n,from:f.from,cost:f.cost,rank:f.rank,std:f.std,appeal:f.appeal})),...Object.entries(XWALLS).map(([id,w])=>({k:'wall',id,...w})),...FLOORS.filter(f=>f.from!=null).map(f=>({k:'floor',id:f.id,n:f.n,from:f.from,cost:f.buy})),...Object.entries(XHATS).map(([id,h])=>({k:'hat',id,...h}))];
 export const FOLK={
  bramble:{n:'Bramble',sp:'badger',job:'beekeeper',coat:'#b8862f',hat:'straw',likes:['bread','honey','rope'],perk:'Honey costs 30% less',disc:{honey:.7},
   talk:['My bees don\'t like strangers. They like you, though.','Your great-aunt sold me my first hive, you know. On credit. I still feel bad.','I named a queen after your shop. Highest honor a bee can get.']},
@@ -86,7 +94,7 @@ export const FOLK={
   talk:['I only came in to measure your curtains. For professional reasons.','I tried to copy your window display. Mine looked like a jumble sale.','I\'m knitting you something. It has three sleeves. Don\'t ask yet.']},
 };
 for(const k in FOLK)FOLK[k].id=k;
-for(const k in FOLK)FOLK[k].id=k;export const HEARTS=[0,4,10,20,34,50];
+for(const k in FOLK)FOLK[k].id=k;export const HEARTS=[0,4,10,20,34,50,80,120,170];
 export const EGGS={honeymoon:['The honeymoon bench','Some evenings, the bench by the water is taken.','Kiffy and Dibbs came here on their honeymoon. In a way, they never left.'],bottle:['A message in a bottle','Something bobs in the canal now and then.','It says: \u201cSend more biscuits.\u201d There\u2019s no address.'],ants:['Small visitors','Look down. They carry more than they weigh.','They marched all the way from under somebody\u2019s shoe.'],bee:['A very small customer','Flowers bring more than people.','She didn\u2019t buy anything, but she danced on the way out.'],cat:['The cat\u2019s gift','Be very, very nice to the cat.','It\u2019s a button. You\u2019re not sure whose.'],penguins:['The makers','Two penguins like to drop by. One wears a bow.','Kiffy and Dibbs made this place. They tip well.'],name:['What\u2019s in a name','Some shop names have been used before.','That name has history. The door sticks a little, respectfully.'],monster:['The canal looks back','Some nights, don\u2019t look at the canal. Or do.','It winked. Nobody will believe you.'],fireworks:['Last night of the year','Come down to the quay when the year turns.','Happy New Year from everyone on the quay.']};
 GOALS.splice(9,0,['Buy a showpiece from another shop','only',1,40]);GOALS.push(['Build an upstairs','upstairs',1,150]);GOALS.push(['Put a rival out of business','bust',1,300],['Move into better premises','moved',1,200]);GOALS.push(['Own 8 showpieces','only',8,1500]);
 export const NEWCOMERS=['Fresh Paint','Second Wind','The Hopeful Newt','Beginner\'s Luck','Plan B','Third Time Lucky','The Brave Turnip','Clean Slate'];
@@ -130,3 +138,39 @@ export const SHOPS='Copper Crooked Merry Salty Sleepy Velvet Lucky Tin Dancing H
 // What the other shopkeepers say when they ring, by trade
 export const RINGS={res:'Overbought again. Take it off my hands?',veg:'Dug up this morning. Far too many, as usual.',home:'My shelves are full and my broom has nowhere to go. Interested?',food:'Still warm! Well, it was when I picked up the phone.',tool:'Sturdy stuff, this. I dropped one on my foot to check.',cloth:'Last season\'s colors, this season\'s price.',elix:'Perfectly safe. Mostly. Shall I send some over?'};
 GOALS.push(['Own a second shop','second',1,500],['Knock two shops into one','joined',1,1000]);
+
+// Standing: how the street sees you. Each rung asks for a few things, and opens the next layer of everything. Rungs 1 to 4 fill the two years of rent; 5 to 7 are for afterwards.
+// need: [words, counter to watch, how much]
+export const STAND=[{n:'Newcomer'},
+ {n:'Stallkeeper',need:[['See out your first season','month',3],['Sell 40 goods','sold',40],['Reach appeal level 4','appeal',4]],opens:[['st:dot','First helpers'],['st:squeak','Greeters and cleaners']]},
+ {n:'Shopkeeper',need:[['Trade for three seasons','month',9],['Sell 350 goods','sold',350],['Climb to 11th on the street','climb',6],['Reach appeal level 9','appeal',9]],opens:[['f:stairs','An upstairs'],['st:stacker','Skilled helpers']]},
+ {n:'Merchant',need:[['Trade for five seasons','month',15],['Sell 1,200 goods','sold',1200],['Climb to 8th on the street','climb',9],['Show 12 kinds of goods at once','kinds',12]],opens:[['st:sterling','The best helpers in town'],['f:glass','The grocer\'s trust']]},
+ {n:'Freeholder',need:[['Pay two years of rent','free',1]],opens:[['p:shop','Second shops'],['f:stairs','A third floor'],['s:penguin','The bench by the water'],['f:cabinet','New furniture'],['globe','New goods'],['st:rivet','Training']]},
+ {n:'Guild Member',need:[['Build the Pearl Fountain','built',1],['Reach shop level 36','level',36],['Reach appeal level 32','appeal',32],['Craft 3 things of quality VIII','q8',3]],opens:[['p:shop','Knock two shops into one'],['f:stairs','A fourth floor'],['f:island','Grander furniture'],['violin','Finer goods'],['st:madrigal','Better training']]},
+ {n:'Harbor Master',need:[['Build the bandstand','built',2],['Reach shop level 46','level',46],['Reach six hearts with 3 regulars','six',3],['Train your helpers 8 times','trained',8]],opens:[['orange','Your own fruit boat'],['f:stairs','A fifth floor'],['f:roundabout','The grandest furniture'],['bluebird','The rarest goods'],['f:forge','Master tools']]},
+ {n:'Legend of the Lane',need:[['Build the clock tower','built',3],['Reach shop level 56','level',56],['Be the best shop on the street','climb',16],['Craft something of quality X','q10',1]],opens:[['s:goose','A statue of you on the quay'],['candle','Fireworks at every season\'s end']]}];
+// What the town builds with your help, one after the other. Everyone on the street can see them
+export const WORKS=[{id:'fountain',n:'The Pearl Fountain',cost:80000,say:'The green behind the shops has always wanted a fountain.'},{id:'bandstand',n:'The bandstand',cost:350000,say:'Somewhere for Toot to play all three songs.'},{id:'tower',n:'The clock tower',cost:1200000,say:'So nobody can say they thought you were still open.'}];
+export const TOOLCOST=[12000,60000,240000],TRAINCOST=[4000,20000,80000];
+
+// Nods to shows and a stage musical the makers love. All in our own words and drawings: no names, quotes or logos
+Object.assign(EGGS,{
+ duel:['Ten paces','On gray days something gets settled behind the fence.','Two snails, two very small pistols. They have been walking ten paces since spring.'],
+ quill:['Running out of ink','Some nights, a desk by the water never rests.','Fifty-one essays, all about money. He did the other fellows\' share as well.'],
+ room:['The room','A decision was made. You weren\'t there.','It\'s just a door. Something enormous was agreed behind it, and nobody will say what.'],
+ mittens:['A quieter cat','Is your cat making too much noise?','Tiny knitted mittens, so you never hear the cat coming. This feels like a mistake.'],
+ string:['It all connects','Somebody has pinned up a great deal of mail.','Red string everywhere. His theory: half the people who get letters here don\'t exist.'],
+ menu:['Today\'s special','A café board with only one dish on it.','Steak, simmered in milk, with the finest jellybeans on the side. Nobody has ordered it twice.'],
+ rats:['Cellar work','Somebody left a tool by the drain.','A stick with nails in it, some cheese, and a sign. The spelling is a cry for help.'],
+ jelly:['Not again','Look closely at your own counter. Someone\'s been busy.','Your stapler, set in lemon jelly. You know exactly who did this.'],
+ chili:['Made with love','Something went badly wrong on the cobbles.','The whole pot. He was up all night with it. Best not to say anything.'],
+ beets:['Root vegetables','A crate nobody ordered, and its guard.','Farm beets, and a wooden bear to protect them. The note ranks every kind of bear.'],
+ mug:['Employee appreciation','A boss with three helpers deserves a mug.','It says THE LANE\'S MOST OKAY BOSS. You bought it for yourself.'],
+ pony:['The smallest legend','Once in a while, the town stops for someone very small.','A tiny horse, and a great many candles. Grown bears are weeping. You had to be there.'],
+ pit:['Coming soon','There\'s a hole behind the fence. It has big dreams.','PARK COMING SOON, says the sign. The paint is years old. Somebody never gave up.'],
+ waffles:['Breakfast for dinner','Follow the smell of syrup.','A tower of waffles under a mountain of whipped cream. No salad. She checked.'],
+ raccoons:['The night council','Someone runs the bins after dark.','Three raccoons and a very serious meeting. This end of town belongs to them now.'],
+ foot:['Lost property','Odd things turn up among the goods.','A wooden foot. That\'s the third this year, and nobody will talk about it.'],
+ apron:['Who are you today?','A blue apron hangs by the water. Check the name tag.','Different name from yesterday. Nobody who shops here has ever noticed.'],
+ stars:['Stars indoors','Look up after closing time.','Paper stars that glow in the dark. Somebody wanted the long shift to have one lovely moment.'],
+ cart:['We never close','After a big storm, check the trees.','A shopping cart, up a tree. The receipt is still in it. The shop stayed open throughout.']});

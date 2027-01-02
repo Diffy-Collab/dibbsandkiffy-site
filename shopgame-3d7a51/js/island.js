@@ -1,8 +1,8 @@
 // The waterfront: curvy white-trimmed gables, the floating bridge, the fruit boats and the bench by the water.
-import {T,Kit,INK,INKOUT,SM,WOOD,CLOTH,METAL,STONE,ORG,GLAZE,LEAF,shape,hash,shade} from './art.js?v=20270102095225';
-import {GOODMODEL,FIXMODEL} from './models.js?v=20270102095225';
-import {person,animate} from './folk.js?v=20270102095225';
-import * as Z from './sim.js?v=20270102095225';
+import {T,Kit,INK,INKOUT,SM,WOOD,CLOTH,METAL,STONE,ORG,GLAZE,LEAF,shape,hash,shade} from './art.js?v=20270102104215';
+import {GOODMODEL,FIXMODEL} from './models.js?v=20270102104215';
+import {person,animate} from './folk.js?v=20270102104215';
+import * as Z from './sim.js?v=20270102104215';
 const FURRY=6,K=()=>new Kit(),N=Z.N,WT='#fff8ec';
 /* ---------- island goods ---------- */
 const citrus=(k,x,y,z,r,c,leaf)=>{k.sph(r,r*.94,r,c,ORG,{p:[x,y,z]});k.cyl(r*.12,r*.16,r*.16,'#6f8a3a',LEAF,{p:[x,y+r*.95,z],n:6});if(leaf)k.sph(r*.55,r*.08,r*.24,'#4fa85a',LEAF,{p:[x+r*.45,y+r*1.05,z],r:[0,.5,.25]})};
@@ -42,6 +42,9 @@ function bench(){const k=K();for(const s of [-.62,.62]){k.tube([[s,0,.24],[s,.3,
  const h=[];for(let i=0;i<=24;i++){const a=i/24*6.2832;h.push([.0062*16*Math.sin(a)**3,.0062*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))])}k.ext(shape(h),.06,'#ff4f6e',GLAZE,{p:[0,.745,-.235],r:[-.15,0,0],b:.006});return k}
 function heart(){const k=K(),h=[];for(let i=0;i<=24;i++){const a=i/24*6.2832;h.push([.009*16*Math.sin(a)**3,.009*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))])}k.ext(shape(h),.06,'#ff5f7e',GLAZE,{b:.02,em:.3});return k}
 const M=(k,i=INKOUT)=>{const m=new T.Mesh(k.build(),i);m.castShadow=m.receiveShadow=true;return m};
+// who sits on the bench: Kiffy and Dibbs, or whoever the player puts there once the shop is paid off
+export const PAIR=[{sp:'penguin',coat:'#5f9a4a',hat:'bonnet',n:'Kiffy'},{sp:'penguin',coat:'#e07b2a',hat:'cap',n:'Dibbs'}];const who=()=>!Z.S?.demo&&Z.S?.bench||PAIR;
+function seat(){const l=who(),k=JSON.stringify(l);if(I.tk===k)return;I.tk=k;for(const p of I.two||[])g.remove(p);I.two=l.map((o,i)=>{const x=i?.36:-.34,p=person(o);p.position.set(3.95+x,.42,N+4.2);p.rotation.z=x<0?-.09:.09;g.add(p);return p})}
 export const W0={show:0};let g,I;export const MARKET=[-1.9,1.35];
 export function tick(t,scene,title,up,late){if(!g){g=new T.Group();scene.add(g);I={};
   I.b=new T.Group();I.b.add(M(bridgeKit()));I.b.position.set(HX,-.06,HZ);g.add(I.b);I.barge=M(barge());I.barge.scale.setScalar(1.15);g.add(I.barge);
@@ -49,14 +52,14 @@ export function tick(t,scene,title,up,late){if(!g){g=new T.Group();scene.add(g);
   {const p=K();p.box(.24,1.0,.24,'#4f9fd8',WOOD,{p:[0,.5,0]});p.box(.3,.1,.3,WT,WOOD,{p:[0,1.02,0]});const m=M(p);m.position.set(Z.BX-BW/2-.25,-.04,N+4.75);g.add(m);const q=K();for(let i=0;i<8;i++)q.box(.34,.11,.11,i%2?WT:'#ff5f4e',WOOD,{p:[.17+i*.34,0,0],b:.01,ao:0});q.sph(.1,.1,.1,'#ffd23d',GLAZE,{p:[2.8,0,0],em:.5});I.pole=M(q);I.pole.position.set(Z.BX-BW/2-.25,.84,N+4.9);g.add(I.pole)}
   I.fruit=MARKET.map((x,i)=>{const o=new T.Group(),p=person({sp:i?'frog':'hedgehog',coat:i?'#ff7f6e':'#ffc94f',hat:'straw'});o.add(M(fruitBoat(i)));p.position.set(1.15,.5,.1);o.add(p);o.userData.p=p;o.position.set(x,-.44,N+6.35+i*.12);o.rotation.y=i?.05:-.04;g.add(o);return o});
   const bn=M(bench());bn.position.set(3.95,-.02,N+4.22);bn.scale.setScalar(1.08);g.add(bn);
-  I.two=[['#5f9a4a','bonnet',-.34],['#e07b2a','cap',.36]].map(([coat,hat,x],i)=>{const p=person({sp:'penguin',coat,hat});p.position.set(3.95+x,.42,N+4.2);p.rotation.z=x<0?-.09:.09;g.add(p);return p});const hk=heart().build();I.h=[0,1,2].map(()=>{const m=new T.Mesh(hk,INK);g.add(m);return m})}
+  seat();const hk=heart().build();I.h=[0,1,2].map(()=>{const m=new T.Mesh(hk,INK);g.add(m);return m})}
  const home=title||Z.here()===Z.HOME;g.visible=home&&!up;if(!g.visible)return;
  const k=title?0:Z.swing(),b=!title&&Z.L.br;I.b.rotation.y=k*1.5;I.b.position.y=-.06+Math.sin(t*1.1)*.012*(1+k*2);const down=!title&&Z.barred()?1:0;I.pd=(I.pd??0)+(down-(I.pd??0))*.06;I.pole.rotation.z=1.45*(1-I.pd);
  const q=b&&b.p===2?(b.t-1.2)/13.2:-1;I.barge.visible=q>=0&&q<=1;if(I.barge.visible){I.barge.position.set(-16+q*44,-.3+Math.sin(t*1.4)*.05,N+10.2);I.barge.rotation.z=Math.sin(t*1.1)*.02}
  const mk=title||Z.boatsIn()||W0.show;I.fruit.forEach((o,i)=>{o.visible=mk;if(!mk)return;o.position.y=-.44+Math.sin(t*1.2+i*2)*.035;o.rotation.z=Math.sin(t*.9+i)*.02;animate(o.userData.p,t+i*3,0,{cheer:Math.sin(t*.5+i*2)>.8})});
- const two=title||pair(late)||W0.show;I.two.forEach((p,i)=>{p.visible=two;if(!two)return;animate(p,t,0);p.userData.feet.forEach((f,j)=>{f.position.z=.16;f.position.y=-.04+Math.sin(t*1.7+j*1.5+i)*.02;f.rotation.x=-.5});p.userData.head.rotation.y=(i?-1:1)*(.25+.3*Math.max(0,Math.sin(t*.35)));p.userData.head.rotation.z=(i?1:-1)*.06});
+ seat();const two=title||pair(late)||W0.show;I.two.forEach((p,i)=>{p.visible=two;if(!two)return;animate(p,t,0);p.userData.feet.forEach((f,j)=>{f.position.z=.16;f.position.y=-.04+Math.sin(t*1.7+j*1.5+i)*.02;f.rotation.x=-.5});p.userData.head.rotation.y=(i?-1:1)*(.25+.3*Math.max(0,Math.sin(t*.35)));p.userData.head.rotation.z=(i?1:-1)*.06});
  I.h.forEach((m,i)=>{const f=(t*.22+i/3)%1;m.visible=two;m.position.set(3.97+Math.sin(t*1.3+i*2)*.1,1.5+f*1.1,N+4.2);m.rotation.y=Math.sin(t+i)*.5;m.scale.setScalar(.9*Math.sin(Math.min(1,f*1.02)*3.1416)+.001)})}
 // Kiffy and Dibbs take the bench every third evening, and on New Year's Eve
 // never while they're out shopping: nobody can be in two places at once
-export const pair=late=>!Z.V&&late&&!Z.L.folk.some(c=>c.maker)&&(Z.S.day%3===0||Z.nye());
+export const pair=late=>!Z.V&&late&&!Z.L.folk.some(c=>c.maker)&&(Z.S.day%3===0||Z.S.bench||Z.nye());
 export const clear=(x,z)=>x>Z.BX-3.4&&x<Z.BX+13||x>-5.5&&x<5;

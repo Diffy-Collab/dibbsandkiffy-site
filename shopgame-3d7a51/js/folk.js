@@ -1,5 +1,5 @@
 // The townsfolk and the two shopkeepers. Each is built from a body, a head, two arms and two feet that move separately.
-import {T,Kit,MAT,INK,SM,WOOD,CLOTH,METAL,ORG,FUR,GLAZE,LEAF,shape,shade,hash} from './art.js?v=20270102095225';
+import {T,Kit,MAT,INK,SM,WOOD,CLOTH,METAL,ORG,FUR,GLAZE,LEAF,shape,shade,hash} from './art.js?v=20270102104215';
 const K=()=>new Kit();const BR='#c9983f';
 const eyes=(k,x,y,z,r=.03,o={})=>{for(const s of [-1,1]){if(o.w)k.sph(r*1.6,r*1.7,r*.8,'#fbf5e8',GLAZE,{p:[s*x,y,z-.008],ao:0});k.sph(r,r*1.15,r*.7,'#1d1411',GLAZE,{p:[s*x,y,z],ro:.05,ao:0});k.sph(r*.34,r*.34,r*.25,'#ffffff',SM,{p:[s*x+r*.3,y+r*.45,z+r*.62],em:.8,ao:0});
   k.box(r*1.5,.01,.012,o.brow||'#3a241a',FUR,{p:[s*x,y+r*2.25,z-.004],r:[0,s*.2,s*-.02],b:.004})}};
@@ -26,11 +26,12 @@ const HATS={none(){},cap(k,c,y){k.sph(.2,.1,.2,c,CLOTH,{p:[0,y,-.02]});k.sph(.13
  flower(k,c,y){for(let i=0;i<11;i++){const a=i/11*6.283,q=['#ff7f8e','#ffd23d','#fff','#c9a4f0'][i%4];for(let p=0;p<5;p++)k.sph(.03,.03,.016,q,ORG,{p:[Math.sin(a)*.185+Math.cos(a)*Math.cos(p*1.257)*.03,y-.05+Math.sin(p*1.257)*.03,Math.cos(a)*.185],r:[0,a,0],ink:.3});k.sph(.016,.016,.02,'#ff9d2e',ORG,{p:[Math.sin(a)*.2,y-.05,Math.cos(a)*.2],ink:0});k.sph(.05,.014,.025,'#5fb56a',LEAF,{p:[Math.sin(a+.28)*.18,y-.06,Math.cos(a+.28)*.18],r:[0,a,.4],ink:.2})}},
  wizard(k,c,y){k.lat([[.32,-.03],[.3,-.01],[.17,.02],[.13,.16],[.09,.3],[.05,.42],[0,.5]],['#4a3fa0','#7a6ce0'],CLOTH,{p:[0,y,-.02],sm:0});for(let i=0;i<9;i++){const a=i*2.4,h=.05+i*.04,r=.17-h*.28;k.sph(.022,.022,.012,'#ffe07a',METAL,{p:[Math.sin(a)*r,y+h,Math.cos(a)*r-.02],em:.6,ink:0})}k.tor(.16,.02,'#ffc23d',CLOTH,{p:[0,y+.03,-.02],r:[1.57,0,0]})},
  crown(k,c,y){k.cyl(.17,.155,.09,['#e89a18','#ffe07a'],METAL,{p:[0,y+.01,-.01],n:20});for(let i=0;i<7;i++){const a=i/7*6.283;k.cone(.04,.11,['#e89a18','#ffe07a'],METAL,{p:[Math.sin(a)*.155,y+.1,Math.cos(a)*.155-.01],n:6});k.sph(.022,.022,.022,['#ff5a6a','#5cc0f0','#7ae08a'][i%3],GLAZE,{p:[Math.sin(a)*.158,y+.165,Math.cos(a)*.158-.01],ink:.3})}k.sph(.14,.1,.14,'#c9506a',CLOTH,{p:[0,y+.04,-.01]})},
+ pearl(k,c,y){k.tor(.165,.02,['#e89a18','#ffe07a'],METAL,{p:[0,y-.02,-.01],r:[1.57,0,0]});for(let i=0;i<11;i++){const a=(i-5)*.42,h=.15-Math.abs(i-5)*.02;k.cone(.022,h,['#e89a18','#ffe07a'],METAL,{p:[Math.sin(a)*.165,y+h/2-.01,Math.cos(a)*.165-.01],n:6});k.sph(.026,.026,.026,['#f6c8dc','#fff2f6'],GLAZE,{p:[Math.sin(a)*.165,y+h,Math.cos(a)*.165-.01],ink:.4})}},
  glasses(k,c,y,sp){const [x,h,z,r]=EYE[sp],by=sp==='goose'?.034:.012,w=x+r;for(const e of [-1,1]){k.tor(r,.0095,BR,METAL,{p:[e*x,h,z],r:[0,e*.16,0]});k.tube([[e*w,h+.004,z-.012],[e*(w+.035),h+.008,z-.07],[e*(w+.03),h+.01,z-.16]],.0075,BR,METAL)}k.tube([[-(x-r),h+by*.6,z+.006],[0,h+by*1.5,z+.02],[x-r,h+by*.6,z+.006]],.0075,BR,METAL)}};
 // where each animal's eyes are (across, up, in front) and how big their glasses are
 const EYE={badger:[.094,.2,.236,.058],rabbit:[.095,.205,.196,.05],goose:[.094,.262,.186,.045],mouse:[.085,.19,.19,.05],bear:[.09,.22,.222,.05],frog:[.131,.298,.142,.07],hedgehog:[.083,.19,.202,.048],fox:[.09,.205,.203,.05],penguin:[.08,.212,.244,.05]};
 // a frog's eyes are on top of its head, so its hats rest on them
-const FROGY={cap:.425,straw:.395,captain:.44,flower:.44,wizard:.4,crown:.4};
+const FROGY={cap:.425,straw:.395,captain:.44,flower:.44,wizard:.4,crown:.4,pearl:.42};
 const HATY={badger:.36,rabbit:.33,goose:.35,mouse:.3,bear:.385,frog:.31,hedgehog:.38,fox:.34,penguin:.37};
 const SKIN={badger:'#5d5a58',rabbit:'#c4a27c',goose:'#f3eee2',mouse:'#9c8f86',bear:'#6f4b32',frog:'#7aa848',hedgehog:'#cfa97f',fox:'#5a3626',penguin:'#26323d'};
 const FAT={bear:1.2,badger:1.1,goose:1.1,mouse:.88,penguin:1.14,frog:1.04};

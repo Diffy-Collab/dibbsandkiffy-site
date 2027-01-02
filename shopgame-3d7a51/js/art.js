@@ -1,6 +1,6 @@
 // The paint box: one shared material whose shader draws wood grain, cloth weave, stone, fur and glaze,
 // so nothing in the game is ever a flat colour. Every object is built from small shaped parts.
-import * as T from '../vendor/three.js?v=20270102095225';
+import * as T from '../vendor/three.js?v=20270102104215';
 export {T};
 export const SM=0,WOOD=1,CLOTH=2,METAL=3,STONE=4,ORG=5,FUR=6,GLAZE=7,LEAF=8,STRIPE=9,BRICK=10;
 export const U={time:{value:0},snow:{value:0},aut:{value:0}};
