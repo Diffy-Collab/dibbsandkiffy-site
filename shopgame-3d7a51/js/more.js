@@ -1,6 +1,6 @@
 // Things for the later years: finer goods, grander furniture, what the town builds, and a few things hidden along the lane.
-import {T,Kit,SM,WOOD,CLOTH,METAL,STONE,ORG,FUR,GLAZE,LEAF,shape,hash,shade} from './art.js?v=20270102121723';
-import {GOODMODEL,FIXMODEL,SLOTS,TAGS} from './models.js?v=20270102121723';
+import {T,Kit,SM,WOOD,CLOTH,METAL,STONE,ORG,FUR,GLAZE,LEAF,shape,hash,shade} from './art.js?v=20270102123054';
+import {GOODMODEL,FIXMODEL,SLOTS,TAGS} from './models.js?v=20270102123054';
 const K=()=>new Kit(),BR=['#e0a024','#ffe08a'],WT='#fff8ec',INKY='#33204d',MB=['#e4dcf2','#ffffff'],PL=['#f6c8dc','#fff2f6'],WD=['#8a4a2a','#c07a48'];
 const ring=(n,r,y,f,o=0)=>{for(let i=0;i<n;i++){const a=i/n*6.2832+o;f(Math.sin(a)*r,y,Math.cos(a)*r,a,i)}};
 const pearl=(k,x,y,z,r=.03)=>k.sph(r,r,r,PL,GLAZE,{p:[x,y,z],ro:.15,ink:.5});

@@ -1,5 +1,5 @@
 // The rules of the game. No drawing here, so a computer player can test it at high speed.
-import {GOODS,FIX,WALLS,FLOORS,MODES,PAYMENTS,EVERY,payment,LEVELS,APPEAL,SEASONS,SDAYS,SEASONAL,EVENTS,STAFF,SHOPS,NAMES,GOALS,CATS,RIVALS,rivalTake,ONLY,FOLK,HEARTS,EGGS,STAND,WORKS,TOOLCOST,TRAINCOST,VENUES,CAFE,DECK,DRINKS,FAVE,FESTS,GOSSIP,TWO,SHARE,XWALLS,XHATS,NEWCOMERS} from './data.js?v=20270102121723';
+import {GOODS,FIX,WALLS,FLOORS,MODES,PAYMENTS,EVERY,payment,LEVELS,APPEAL,SEASONS,SDAYS,SEASONAL,EVENTS,STAFF,SHOPS,NAMES,GOALS,CATS,RIVALS,rivalTake,ONLY,FOLK,HEARTS,EGGS,STAND,WORKS,TOOLCOST,TRAINCOST,VENUES,CAFE,DECK,DRINKS,FAVE,FESTS,GOSSIP,TWO,SHARE,XWALLS,XHATS,NEWCOMERS} from './data.js?v=20270102123054';
 let R=Math.random;export const setRandom=f=>R=f;const pick=a=>a[Math.floor(R()*a.length)],U=(a,b)=>a+R()*(b-a);
 export const listeners=[];let quiet=0;const LOUD=['stand','built','money','level','goal','goals','heart','egg'];const emit=(t,d={})=>{if(quiet){if(t==='sold')t='money';else if(!LOUD.includes(t))return}for(const f of listeners)f(t,d)};
 export let S=null,L=null,V=null,home=null;export const N=12,REACH=2.3;export const DIR=[[0,1],[1,0],[0,-1],[-1,0]];
@@ -11,11 +11,16 @@ export const mode=()=>MODES[S.mode];const free=()=>!!mode().free;
 export const shopName=()=>pick(SHOPS);export const SPEC=['fox','rabbit','badger','mouse','bear','frog','hedgehog','goose','penguin'],COAT=['#5f9a4a','#e07b2a','#a8433a','#3f6f86','#a37a35','#76577f','#40706b','#b06a7c','#4d5b8c','#7c7468'],HAT=['none','cap','straw','scarf','bonnet','top','glasses'];
 export const LOOK={sp:'fox',coat:'#3f6f86',hat:'none'};
 export const randomLook=()=>({sp:SPEC[Math.floor(R()*8)],coat:pick(COAT),hat:pick(HAT)});
-export function newGame(name,m,look){setW(N);L2=null;S={sk:Math.floor(Math.random()*9999),v:3,name:name||'The Copper Kettle',mode:m||'normal',look:look||LOOK,day:1,phase:'night',coins:MODES[m||'normal'].free?99999:110,xp:0,lvl:1,uid:10,grade:0,wall:'plaster',cells:Array(NN).fill(0),edge:{},fix:[],inv:{},sales:{},craftxp:{},points:0,stations:[],st:{},goal:0,done:[],mult:{},friends:[],paid:0,late:0,missed:0,event:null,seenEvent:0,x:6.5,z:8.4,hist:[],cat:{}};
+export function newGame(name,m,look){setW(N);L2=null;S={gid:Math.random().toString(36).slice(2,10),sk:Math.floor(Math.random()*9999),v:3,name:name||'The Copper Kettle',mode:m||'normal',look:look||LOOK,day:1,phase:'night',coins:MODES[m||'normal'].free?99999:110,xp:0,lvl:1,uid:10,grade:0,wall:'plaster',cells:Array(NN).fill(0),edge:{},fix:[],inv:{},sales:{},craftxp:{},points:0,stations:[],st:{},goal:0,done:[],mult:{},friends:[],paid:0,late:0,missed:0,event:null,seenEvent:0,x:6.5,z:8.4,hist:[],cat:{}};
   for(let x=4;x<9;x++)for(let z=5;z<9;z++)S.cells[id(x,z)]=1;S.edge={'h6,9':'door','h5,5':'window','h7,5':'window','v4,6':'window'};
   put('counter',7,7,2);put('table',4,5,0);put('table',7,5,0);put('crate',4,7,1);home=null;V=null;fresh();live();emit('layout');return S}
 function put(type,x,z,r,extra){const t=FIX[type],f={id:S.uid++,type,x,z,r,...extra};if(t.slots)f.slots=Array.from({length:t.slots},()=>({g:null,it:[]}));if(t.garden)f.crop=null;S.fix.push(f);return f}
-export function load(o){home=null;V=null;S=o;L2=null;cache2=null;setW(S.wd);fresh();live();emit('layout');emit('stock');return S}export const save=()=>JSON.stringify(home?{...S,...pickHome()}:S);
+export function load(o){home=null;V=null;S=o;L2=null;cache2=null;setW(S.wd);fresh();const now=S.now;delete S.now;S.gid??=Math.random().toString(36).slice(2,10);live();if(S.phase==='day'){if(now)resume(now);else S.phase='night'}emit('layout');emit('stock');return S}
+// A shop has one story and it only goes forward. Saved in the middle of a day, the day carries on from that minute, so closing the game never buys a second go
+const packL=l=>{const o={};for(const k of ['t','log','box','rush','rushOn','br','regs','mk','closing'])if(l[k]!=null)o[k]=l[k];o.calls=l.calls||[];o.orders=l.orders.map(q=>({...q,out:0,t:Math.min(q.t,2)}));o.sched=[...l.sched];let n=0;for(const c of l.folk){const k=c.trader?'t':c.st==='town'?'p':c.staff||c.courier||c.st==='out'||c.st==='sit'||c.st==='band'||c.st==='owner'?0:'c';if(k)o.sched.push([l.t+.6+.5*n++,k]);if(k==='c'&&o.log)o.log={...o.log,visit:Math.max(0,(o.log===l.log?l.log.visit:o.log.visit)-1)}}for(const k of l.far||[])o.sched.push([l.t+.6+.5*n++,k]);o.sched.sort((a,b)=>a[0]-b[0]);return o};
+const unpack=p=>{Object.assign(L,p);L.far=[];L.ring=null;L.craft=null;if(L.br&&L.br.p!==3)L.br=L.br.p?{p:3,t:0,k:0,at:1e9}:L.br;for(const r of onDuty())clockIn(r)};
+function resume(now){unpack(now.a);if(S.b2&&now.b)inOther(()=>{live();unpack(now.b)})}
+export const save=()=>{const o=home?{...S,...pickHome(),x:6.5,z:N+.7}:S;return JSON.stringify(S.phase==='day'&&!S.demo?{...o,now:{a:packL(home?homeL:L),b:L2?packL(L2):null}}:o)};
 function live(){L={door:null,t:0,folk:[],orders:[],box:[],sched:[],n:0,log:null,path:[],goto:null,face:0,moving:0,craft:null,hold:0,trader:null,wait:[]};paths();bounds()}
 /* ---------- floor plan: cells, walls, doors ---------- */
 export const edgeAt=(ax,az,bx,bz)=>az===bz?'v'+Math.max(ax,bx)+','+az:'h'+ax+','+Math.max(az,bz);

@@ -1,5 +1,5 @@
 // The townsfolk and the two shopkeepers. Each is built from a body, a head, two arms and two feet that move separately.
-import {T,Kit,MAT,INK,SM,WOOD,CLOTH,METAL,ORG,FUR,GLAZE,LEAF,shape,shade,hash} from './art.js?v=20270102121723';
+import {T,Kit,MAT,INK,SM,WOOD,CLOTH,METAL,ORG,FUR,GLAZE,LEAF,shape,shade,hash} from './art.js?v=20270102123054';
 const K=()=>new Kit();const BR='#c9983f';
 const eyes=(k,x,y,z,r=.03,o={})=>{for(const s of [-1,1]){if(o.w)k.sph(r*1.6,r*1.7,r*.8,'#fbf5e8',GLAZE,{p:[s*x,y,z-.008],ao:0});k.sph(r,r*1.15,r*.7,'#1d1411',GLAZE,{p:[s*x,y,z],ro:.05,ao:0});k.sph(r*.34,r*.34,r*.25,'#ffffff',SM,{p:[s*x+r*.3,y+r*.45,z+r*.62],em:.8,ao:0});
   k.box(r*1.5,.01,.012,o.brow||'#3a241a',FUR,{p:[s*x,y+r*2.25,z-.004],r:[0,s*.2,s*-.02],b:.004})}};
