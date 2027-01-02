@@ -1,8 +1,8 @@
 // The waterfront: curvy white-trimmed gables, the floating bridge, the fruit boats and the bench by the water.
-import {T,Kit,INK,INKOUT,SM,WOOD,CLOTH,METAL,STONE,ORG,GLAZE,LEAF,shape,hash,shade} from './art.js?v=20270101180731';
-import {GOODMODEL,FIXMODEL} from './models.js?v=20270101180731';
-import {person,animate} from './folk.js?v=20270101180731';
-import * as Z from './sim.js?v=20270101180731';
+import {T,Kit,INK,INKOUT,SM,WOOD,CLOTH,METAL,STONE,ORG,GLAZE,LEAF,shape,hash,shade} from './art.js?v=20270102095225';
+import {GOODMODEL,FIXMODEL} from './models.js?v=20270102095225';
+import {person,animate} from './folk.js?v=20270102095225';
+import * as Z from './sim.js?v=20270102095225';
 const FURRY=6,K=()=>new Kit(),N=Z.N,WT='#fff8ec';
 /* ---------- island goods ---------- */
 const citrus=(k,x,y,z,r,c,leaf)=>{k.sph(r,r*.94,r,c,ORG,{p:[x,y,z]});k.cyl(r*.12,r*.16,r*.16,'#6f8a3a',LEAF,{p:[x,y+r*.95,z],n:6});if(leaf)k.sph(r*.55,r*.08,r*.24,'#4fa85a',LEAF,{p:[x+r*.45,y+r*1.05,z],r:[0,.5,.25]})};

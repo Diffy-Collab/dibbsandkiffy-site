@@ -1,5 +1,5 @@
 // The soundtrack. Two players take turns, so one song can fade out while the next fades in. Each song picks up where it left off.
-import * as Z from './sim.js?v=20270101180731';import {wx} from './world.js?v=20270101180731';
+import * as Z from './sim.js?v=20270102095225';
 const KEY='tuppenny_music_v1',LV=[0,.28,.6],NAME=['off','soft','full'];let lvl=2;try{const s=localStorage.getItem(KEY);if(s!=null&&LV[+s]!=null)lvl=+s}catch(e){}
 export const musicName=()=>NAME[lvl];export function cycle(){lvl=(lvl+2)%3;try{localStorage.setItem(KEY,lvl)}catch(e){}if(master)master.gain.value=LV[lvl];if(!lvl)P.forEach(p=>p.a.pause());else if(cur)cur.a.play().catch(()=>{})}
 let c,master,P=[],cur=null,at=-1e9,clock=0,once=null,fail=0;const pos={};
@@ -9,7 +9,7 @@ export function wake(){if(c){if(c.state==='suspended'&&!document.hidden)c.resume
 // Each part of the game has its own stack of songs. A stack plays right through, shuffled, before anything comes round again
 export const SONGS={theme:'The Caper',doors:'Doors Open',window:'Window Shopping',fresh:'Fresh Stock',drawer:'Button Drawer',almonds:'Sugared Almonds',regulars:'The Regulars',haggler:'The Haggler',tuesday:'Slow Tuesday',rain:'Rain on the Awning',snow:'Snow on the Quay',awnings:'Striped Awnings',harvest:'Harvest Market',street:'Casing the Street',stroll:'Quayside Stroll',bridge:'The Floating Bridge',boats:'Fruit Boats',night:'After Hours',lamp:'Lamplighter',candle:'Ledger by Candlelight',rush:'Midday Rush',feud:'The Feud',pennies:'Counting Pennies',top:'Top of the Street',hands:'Sign Changes Hands'};
 const SEASON=[null,'awnings','harvest','snow'],stack={day:()=>['doors','window','fresh','drawer','almonds','regulars','haggler','tuesday',SEASON[Z.season()]].filter(Boolean),street:()=>['street','stroll','bridge',...(Z.boatsIn()?['boats']:[])],night:()=>['night','lamp','candle']},bag={},now={};
-const wet=()=>['rain','snow'].includes(wx(Z.S));let wetDay=0;
+const wet=()=>Z.rainy()||Z.snowy();let wetDay=0;
 function deal(k){const all=stack[k]();let b=(bag[k]||[]).filter(x=>all.includes(x));if(!b.length){b=all.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}if(b.length>1&&b[0]===now[k])b.push(b.shift())}now[k]=b.shift();bag[k]=b;return now[k]}
 function song(k){if(k==='day'&&wet()&&wetDay!==Z.S.day){wetDay=Z.S.day;now.day=Z.season()===3?'snow':'rain';bag.day=(bag.day||[]).filter(x=>x!==now.day)}const all=stack[k]();if(!now[k]||(!all.includes(now[k])&&!(now[k]==='rain'&&wet())))deal(k);return now[k]}
 const group=k=>['day','street','night'].find(g=>now[g]===k);
