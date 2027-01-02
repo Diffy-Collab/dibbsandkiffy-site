@@ -1,10 +1,10 @@
 // Draws the shop, the street and everyone in it. It only looks at the rules in sim.js, never changes them.
-import {T,Kit,MAT,SWAY,OUT,INK,INKOUT,INKSWAY,ink,U,SM,WOOD,CLOTH,METAL,STONE,ORG,FUR,GLAZE,LEAF,STRIPE,BRICK,shape,hash,shade} from './art.js?v=20270102112258';
-import {EGGMODEL,WORKMODEL} from './more.js?v=20270102112258';import {person as figure} from './folk.js?v=20270102112258';import {GOODMODEL,FIXMODEL,SLOTS,TAGS,cropModel,MOVING,LH} from './models.js?v=20270102112258';
-import {person,animate,TOOLS} from './folk.js?v=20270102112258';
-import * as Z from './sim.js?v=20270102112258';
-import {FIX,GOODS} from './data.js?v=20270102112258';
-import {rig} from './thumbs.js?v=20270102112258';import * as Isle from './island.js?v=20270102112258';export const PAIR=Isle.PAIR,CTOP=.96,workGeo=n=>WORKMODEL[n]().build();
+import {T,Kit,MAT,SWAY,OUT,INK,INKOUT,INKSWAY,ink,U,SM,WOOD,CLOTH,METAL,STONE,ORG,FUR,GLAZE,LEAF,STRIPE,BRICK,shape,hash,shade} from './art.js?v=20270102114025';
+import {EGGMODEL,WORKMODEL,packet} from './more.js?v=20270102114025';import {person as figure} from './folk.js?v=20270102114025';import {GOODMODEL,FIXMODEL,SLOTS,TAGS,cropModel,MOVING,LH} from './models.js?v=20270102114025';
+import {person,animate,TOOLS} from './folk.js?v=20270102114025';
+import * as Z from './sim.js?v=20270102114025';
+import {FIX,GOODS} from './data.js?v=20270102114025';
+import {rig} from './thumbs.js?v=20270102114025';import * as Isle from './island.js?v=20270102114025';export const PAIR=Isle.PAIR,CTOP=.96,workGeo=n=>WORKMODEL[n]().build(),seedGeo=g=>packet(g).build();
 const H=2.6,N=Z.N,lv=Z.lv,PX=Z.flat,PY=x=>lv(x)*LH;export const cur0=()=>lv(Z.S.x);const fl=f=>FIX[f.type].wall?lv(+f.k.slice(1).split(',')[0]):lv(f.x),seen=f=>{const d=cur0()-fl(f);return d===0||(d===1&&f.type==='stairs')};export let R,scene,cam;let sun,hemi,pts=[],shop,fixG,goodsG,tagG,folkG,rain,snow,dust,shafts,lampGlow,signTex,signC;
 export const view={title:0,yaw:.62,pit:.8,dist:13.5,tx:6.5,tz:7.4,follow:1};
 const mesh=(k,m=MAT,c=1,r=1)=>{const q=new T.Mesh(k instanceof Kit?k.build():k,m);q.castShadow=!!c;q.receiveShadow=!!r;return q};
@@ -251,3 +251,4 @@ function eggs(t){if(view.title||cur0()){eggG.visible=false;return}eggG.visible=t
   const show=!day&&(Z.nye()||S.st.party===S.day);fw.visible=show;if(show){const P=fw.geometry.attributes.position,C=fw.geometry.attributes.color,c=new T.Color();for(let b=0;b<6;b++){const per=2.6,k=(t+b*.47)/per,n=Math.floor(k),f=k-n,sd=n*7+b*31,cx=view.tx-7+hash(sd)*14,cy=1.6+hash(sd+1)*3.2,cz=N+7+hash(sd+2)*4;c.set(['#ff7f6e','#ffd23d','#7fe0c8','#ff9fd0','#9fc8ff'][Math.floor(hash(sd+3)*5)]);for(let i=0;i<150;i++){const a=i*2.4,y=1-i/149*2,r=Math.sqrt(1-y*y),e=1-Math.pow(1-f,3),R=e*(1.7+hash(sd+4)),j=b*150+i;P.setXYZ(j,cx+Math.cos(a)*r*R,cy+y*R-f*f*1.1,cz+Math.sin(a)*r*R);const v=Math.max(0,1-f)*(.7+.3*Math.sin(t*30+i));C.setXYZ(j,c.r*v,c.g*v,c.b*v)}}P.needsUpdate=C.needsUpdate=true;if(!Z.V&&S.z>N+3.2)Z.egg('fireworks')}}
 
 export const eggTick=t=>eggs(t),eggOf=n=>egm[n];
+export const px=x=>PX(x);

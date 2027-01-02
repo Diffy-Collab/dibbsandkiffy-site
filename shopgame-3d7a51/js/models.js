@@ -1,5 +1,5 @@
 // Everything you can sell or furnish the shop with.
-import {T,Kit,SM,WOOD,CLOTH,METAL,STONE,ORG,FUR,GLAZE,LEAF,shape,hash,shade} from './art.js?v=20270102112258';
+import {T,Kit,SM,WOOD,CLOTH,METAL,STONE,ORG,FUR,GLAZE,LEAF,shape,hash,shade} from './art.js?v=20270102114025';
 const O='#8a5a34',OD='#5d3a22',OL='#b98452',BR='#c9983f',CU='#b8653a',IR='#4a4d52',CR='#f1e3c4';
 const K=()=>new Kit();
 export const GOODMODEL={
