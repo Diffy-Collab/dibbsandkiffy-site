@@ -1,5 +1,5 @@
 // The townsfolk and the two shopkeepers. Each is built from a body, a head, two arms and two feet that move separately.
-import {T,Kit,MAT,INK,SM,WOOD,CLOTH,METAL,ORG,FUR,GLAZE,LEAF,shape,shade,hash} from './art.js?v=20270102123054';
+import {T,Kit,MAT,INK,SM,WOOD,CLOTH,METAL,ORG,FUR,GLAZE,LEAF,shape,shade,hash} from './art.js?v=20270102124427';
 const K=()=>new Kit();const BR='#c9983f';
 const eyes=(k,x,y,z,r=.03,o={})=>{for(const s of [-1,1]){if(o.w)k.sph(r*1.6,r*1.7,r*.8,'#fbf5e8',GLAZE,{p:[s*x,y,z-.008],ao:0});k.sph(r,r*1.15,r*.7,'#1d1411',GLAZE,{p:[s*x,y,z],ro:.05,ao:0});k.sph(r*.34,r*.34,r*.25,'#ffffff',SM,{p:[s*x+r*.3,y+r*.45,z+r*.62],em:.8,ao:0});
   k.box(r*1.5,.01,.012,o.brow||'#3a241a',FUR,{p:[s*x,y+r*2.25,z-.004],r:[0,s*.2,s*-.02],b:.004})}};
@@ -63,8 +63,8 @@ export function person(o){const key=[o.sp,o.coat,o.hat].join();let g=cache.get(k
   const r=new T.Group(),m=x=>{const q=new T.Mesh(x,INK);q.castShadow=true;q.receiveShadow=true;return q};const pen=o.sp==='penguin';
   const body=new T.Group();body.add(m(g.b));const head=m(g.h);head.position.y=pen?.5:.49;body.add(head);const arms=[-1,1].map(s=>{const a=m(g.a);a.position.set(s*(pen?.235:.19*g.f),pen?.44:.43,0);body.add(a);return a});const feet=[-1,1].map(s=>{const q=m(g.ft);q.position.set(s*(pen?.1:.09*g.f),0,0);r.add(q);return q});r.add(body);
   r.scale.setScalar((o.s||1)*1.12);r.userData={body,head,arms,feet,ph:hash(cache.size+Math.random())*6,sp:o.sp};return r}
-export function animate(r,t,walk,o={}){const u=r.userData,p=t*9+u.ph;u.w=(u.w||0)+((walk?1:0)-(u.w||0))*.2;const w=u.w,idle=Math.sin(t*2.1+u.ph);
+export function animate(r,t,walk,o={}){const u=r.userData;u.j=(u.j||0)+((o.jog&&walk?1:0)-(u.j||0))*.15;u.jt=(u.jt||0)+Math.min(.1,Math.max(0,t-(u.lt??t)))*5*u.j;u.lt=t;const p=t*9+u.ph+u.jt;u.w=(u.w||0)+((walk?1:0)-(u.w||0))*.2;const w=u.w,idle=Math.sin(t*2.1+u.ph);
   u.feet.forEach((f,i)=>{const s=Math.sin(p+i*Math.PI);f.position.z=s*.12*w;f.position.y=Math.max(0,Math.cos(p+i*Math.PI))*.08*w;f.rotation.x=-s*.35*w});
-  u.body.position.y=Math.abs(Math.sin(p))*.035*w;u.body.rotation.z=Math.sin(p)*(u.sp==='penguin'||u.sp==='goose'?.12:.05)*w;u.body.scale.y=1+idle*.012*(1-w);
+  u.body.position.y=Math.abs(Math.sin(p))*.035*w;u.body.rotation.z=Math.sin(p)*(u.sp==='penguin'||u.sp==='goose'?.12:.05)*w;u.body.rotation.x=.17*u.j*w;u.body.scale.y=1+idle*.012*(1-w);
   const A=o.busy?-1.25+Math.sin(t*14)*.35:o.carry?-1.1:0;u.arms.forEach((a,i)=>{const s=i?1:-1;a.rotation.x=A||Math.sin(p+(i?0:Math.PI))*.6*w;a.rotation.z=s*(.16+(o.cheer?2.3+Math.sin(t*12)*.2:0))});
   u.head.rotation.x=o.busy?.25:idle*.03;u.head.rotation.y=(1-w)*Math.sin(t*.7+u.ph)*.28;u.head.rotation.z=(1-w)*Math.sin(t*.5+u.ph*2)*.05}
